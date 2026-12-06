@@ -10,34 +10,52 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Pre-seed winCodeSign cache (skip macOS symlinks)
+        shell: pwsh
+        run: |
+          $cacheDir = "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign\winCodeSign-2.6.0"
+          if (-not (Test-Path $cacheDir)) {
+            New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+            $archive = "$env:TEMP\winCodeSign-2.6.0.7z"
+            Invoke-WebRequest -Uri "https://github.com/electron-userland/electron-builder-binaries/releases/download/winCodeSign-2.6.0/winCodeSign-2.6.0.7z" -OutFile $archive
+            $sevenZip = if (Get-Command 7z -ErrorAction SilentlyContinue) { "7z" } else { "C:\Program Files\7-Zip\7z.exe" }
+            & $sevenZip x $archive "-o$cacheDir" "-x!darwin" -y | Out-Null
+          }
 
       - name: Install dependencies & compile Windows EXE
         shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
+          $ErrorActionPreference = "Stop"
           if (Test-Path "package.json") {
             $projDir = "."
           } elseif (Test-Path "one-zenvarex-windows/package.json") {
             $projDir = "one-zenvarex-windows"
           } else {
-            Write-Error "Could not find package.json"
-            Get-ChildItem
+            Write-Error "Could not find package.json in repo root or one-zenvarex-windows/."
+            Get-ChildItem -Force
             exit 1
           }
           Push-Location $projDir
           npm install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/release" | Out-Null
           Copy-Item "$projDir/dist/*.exe" "$env:GITHUB_WORKSPACE/release/"
 
       - name: Upload One Zenvarex Windows EXE (Installer & Portable)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: One-Zenvarex-Windows-EXE
           path: release/*.exe
