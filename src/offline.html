@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — One Zenvarex</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0c1b24 0%, #15316b 55%, #20419a 100%);
+      color: #f8fafc;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(12, 27, 36, 0.88);
+      border: 1px solid rgba(21, 189, 211, 0.4);
+      border-top: 4px solid #15bdd3;
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(21, 189, 211, 0.16);
+      border: 1px solid rgba(103, 232, 249, 0.35);
+      color: #67e8f9;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 10px; font-size: 22px; font-weight: 800; color: #ffffff; }
+    p { margin: 0 0 22px; font-size: 14px; color: #cbd5e1; line-height: 1.55; }
+    button {
+      height: 42px;
+      padding: 0 24px;
+      border: none;
+      border-radius: 10px;
+      background: #15bdd3;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #0ea5b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">One Zenvarex</div>
+    <h1>Unable to Connect</h1>
+    <p>Check your internet connection to sync live ZENVAREX courses, registrations, training materials, and certificates.</p>
+    <button type="button" id="retryBtn">Retry Connection</button>
+  </div>
+  <script>
+    document.getElementById("retryBtn").addEventListener("click", function () {
+      if (window.ONE_ZENVAREX_DESKTOP) {
+        window.ONE_ZENVAREX_DESKTOP.retryOnline();
+      } else {
+        location.reload();
+      }
+    });
+  </script>
+</body>
+</html>
