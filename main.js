@@ -27,27 +27,65 @@ const ROUTE_TITLES = {
   plugins: "WordPress Plugins"
 };
 
-// Core workspace tabs to keep warm in memory for instant 0ms switching
 const PREWARM_ORDER = ["materials", "certificates", "settings"];
 
-// Clean Desktop CSS: injected at dom-ready AND backed by server-side admin_head CSS in WP plugin v4.8.7
+// Injected with cssOrigin: "user" (beats every WordPress.com Nav Unification / Jetpack author stylesheet)
 const CLEAN_DESKTOP_CSS = `
-  html.wp-toolbar { padding-top: 0 !important; }
+  :root {
+    --masterbar-height: 0px !important;
+    --wp-admin--admin-bar--height: 0px !important;
+    --sidebar-width: 0px !important;
+  }
+  html, html.wp-toolbar, html.wp-toolbar body.wp-admin {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
   html, body, #wpwrap, #wpcontent, #wpbody, #wpbody-content {
     box-sizing: border-box !important;
     max-width: 100% !important;
   }
-  body.wp-admin {
+  html body.wp-admin, html body.wp-admin.wp-core-ui {
     background: #eef3f8 !important;
     overflow-x: hidden !important;
   }
-  #wpadminbar, #adminmenumain, #adminmenuback, #adminmenuwrap, #wpfooter,
-  .update-nag, .notice-warning.is-dismissible, #screen-meta-links {
+  html body.wp-admin #wpadminbar,
+  html.wp-toolbar body.wp-admin #wpadminbar,
+  html body.wp-admin #wpwrap #adminmenumain,
+  html body.wp-admin #wpwrap #adminmenuback,
+  html body.wp-admin #wpwrap #adminmenuwrap,
+  html body.wp-admin #wpwrap #adminmenu,
+  html body.wp-admin #wpwrap #wpfooter,
+  html body.wp-admin.is-nav-unification #wpwrap #adminmenumain,
+  html body.wp-admin.is-nav-unification #wpwrap #adminmenuwrap,
+  html body.wp-admin.is-nav-unification #wpadminbar,
+  html body.wp-admin .update-nag,
+  html body.wp-admin .notice-warning.is-dismissible,
+  html body.wp-admin #screen-meta-links,
+  html body.wp-admin #screen-meta {
     display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
-  #wpcontent, #wpfooter { margin-left: 0 !important; padding-left: 0 !important; }
-  #wpbody { padding-top: 0 !important; }
-  #wpbody-content {
+  html body.wp-admin #wpwrap #wpcontent,
+  html body.wp-admin.wp-core-ui #wpwrap #wpcontent,
+  html body.wp-admin.is-nav-unification #wpwrap #wpcontent,
+  html body.wp-admin.folded #wpwrap #wpcontent,
+  html body.wp-admin #wpwrap #wpfooter {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+  }
+  html body.wp-admin #wpwrap #wpbody {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+  html body.wp-admin #wpwrap #wpbody-content {
     width: 100% !important;
     padding: 12px 20px 32px !important;
     float: none !important;
@@ -75,7 +113,7 @@ let prewarmStarted = false;
 let prewarmIndex = 0;
 let prewarmTimer = null;
 
-// Pool of persistent WebContentsViews: tabKey -> { view, ready, loading, cssKey, lastUrl, revealTimer }
+// Persistent tab pool: tabKey -> { view, ready, loading, cssKey, lastUrl, revealTimer, isPrewarm }
 const tabPool = new Map();
 
 let appState = {
@@ -124,17 +162,18 @@ function saveAppState() {
   } catch (_) {}
 }
 
-// Keep a session cookie synced so WordPress Plugin v4.8.7 renders Clean Mode server-side with 0ms flash
-function syncCleanModeCookie() {
+async function syncCleanModeCookie() {
   const val = appState.cleanAppMode ? "1" : "0";
-  session.defaultSession.cookies.set({
-    url: PRIMARY_ORIGIN,
-    name: "zx_desktop_clean",
-    value: val,
-    path: "/",
-    secure: true,
-    sameSite: "lax"
-  }).catch(() => {});
+  try {
+    await session.defaultSession.cookies.set({
+      url: PRIMARY_ORIGIN,
+      name: "zx_desktop_clean",
+      value: val,
+      path: "/",
+      secure: true,
+      sameSite: "lax"
+    });
+  } catch (_) {}
 }
 
 function isInAppUrl(urlString) {
@@ -262,12 +301,15 @@ async function syncDesktopCssForEntry(entry) {
 
   if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
     try {
-      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS);
+      // User-origin !important beats every author !important rule (including WordPress.com Nav Unification)
+      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "user" });
     } catch (_) {}
   } else if (!appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
-    // If server-side early clean <style id="zx-cm-desktop-early-clean"> was rendered, remove it cleanly on live toggle
     try {
-      await wc.executeJavaScript('var s=document.getElementById("zx-cm-desktop-early-clean");if(s)s.remove();', true);
+      await wc.executeJavaScript(
+        'document.querySelectorAll("#zx-cm-desktop-early-clean").forEach(function(el){el.remove();});',
+        true
+      );
     } catch (_) {}
   }
 }
@@ -287,13 +329,12 @@ function scheduleNextPrewarm() {
     } else {
       scheduleNextPrewarm();
     }
-  }, 350);
+  }, 300);
 }
 
 function maybeStartPrewarming(urlString) {
   if (prewarmStarted) return;
   if (!urlString) return;
-  // Only pre-warm background tabs once authenticated inside WP Admin (never while on wp-login.php)
   if (urlString.includes("/wp-admin/") && !urlString.includes("wp-login.php")) {
     prewarmStarted = true;
     scheduleNextPrewarm();
@@ -396,9 +437,24 @@ function attachShortcuts(wc) {
   });
 }
 
+function armRevealGuard(tabKey) {
+  const entry = tabPool.get(tabKey);
+  if (!entry) return;
+  entry.ready = false;
+  if (entry.revealTimer) clearTimeout(entry.revealTimer);
+  entry.revealTimer = setTimeout(() => {
+    if (!entry.ready) revealTabIfActive(tabKey);
+  }, 5500);
+  if (activeTab === tabKey) {
+    updateAllViewBounds();
+    pushShellState();
+  }
+}
+
 function reloadActiveTab(hard) {
   const entry = getActiveEntry();
   if (!entry || entry.view.webContents.isDestroyed()) return;
+  armRevealGuard(activeTab);
   if (hard) entry.view.webContents.reloadIgnoringCache();
   else entry.view.webContents.reload();
 }
@@ -454,11 +510,7 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
   const wc = view.webContents;
   wc.setUserAgent(wc.getUserAgent() + " OneZenvarexWindows/" + app.getVersion());
   attachShortcuts(wc);
-
-  // Safety reveal fallback in case an external resource delays dom-ready
-  entry.revealTimer = setTimeout(() => {
-    if (!entry.ready) revealTabIfActive(tabKey);
-  }, 5500);
+  armRevealGuard(tabKey);
 
   // Native Windows Right-Click Context Menu
   wc.on("context-menu", (_event, params) => {
@@ -478,7 +530,7 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     }
     if (items.length) items.push({ type: "separator" });
     items.push(
-      { label: "Refresh Current Tab", click: () => wc.reload() },
+      { label: "Refresh Current Tab", click: () => reloadActiveTab(false) },
       { label: "Print / Save as PDF", click: () => wc.print({ printBackground: true }) }
     );
     Menu.buildFromTemplate(items).popup({ window: mainWindow });
@@ -489,7 +541,14 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     if (activeTab === tabKey) pushShellState();
   });
 
-  // ZERO-FLASH ENGINE: Inject Clean Desktop CSS immediately on dom-ready BEFORE revealing view!
+  // Zero-flash guard on full-document reload or filter submit inside a tab
+  wc.on("did-start-navigation", (_ev, url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace && appState.cleanAppMode && isZenvarexAdminUrl(url)) {
+      armRevealGuard(tabKey);
+    }
+  });
+
+  // Inject user-origin Clean Desktop CSS immediately on dom-ready BEFORE revealing view
   wc.on("dom-ready", async () => {
     entry.cssKey = null;
     await syncDesktopCssForEntry(entry);
@@ -503,7 +562,6 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
 
-    // Continue sequential background pre-warming cleanly one tab at a time
     if (entry.isPrewarm) {
       entry.isPrewarm = false;
       scheduleNextPrewarm();
@@ -533,7 +591,6 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
       shell.openExternal(url);
       return;
     }
-    // If user clicked a cross-tab navigation button inside WordPress, switch seamlessly to that cached tab!
     const destKey = detectRouteKey(url);
     if (destKey && destKey !== tabKey && isSimpleTabSwitchUrl(url, destKey)) {
       event.preventDefault();
@@ -593,14 +650,12 @@ function switchToTab(tabKey) {
   activeTab = tabKey;
 
   if (!tabPool.has(tabKey)) {
-    // Hide currently visible view immediately so shell.html shimmer skeleton shows cleanly while new tab initializes
     updateAllViewBounds();
     pushShellState();
     createTabView(tabKey, false);
     return;
   }
 
-  // Instant 0ms swap to already-warmed WebContentsView!
   updateAllViewBounds();
   pushShellState();
 }
@@ -615,9 +670,9 @@ function handleRouteKey(key) {
   }
 }
 
-function createWindow() {
+async function createWindow() {
   loadAppState();
-  syncCleanModeCookie();
+  await syncCleanModeCookie();
   const iconPath = path.join(__dirname, "icon.ico");
 
   mainWindow = new BrowserWindow({
@@ -652,7 +707,6 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   attachShortcuts(mainWindow.webContents);
 
-  // Smart Windows Downloads with auto-deduplication & topbar notification pill
   session.defaultSession.on("will-download", (_event, item) => {
     const downloadsDir = app.getPath("downloads");
     const filename = item.getFilename();
@@ -698,13 +752,11 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
-    // Load initial Registrations tab immediately
     createTabView("registrations", false);
     pushShellState();
   });
 }
 
-// Single-instance lock
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -730,7 +782,6 @@ if (!gotLock) {
   });
 }
 
-// IPC Handlers
 ipcMain.on("zx-shell-ready", () => {
   updateAllViewBounds();
   pushShellState();
@@ -744,8 +795,8 @@ ipcMain.on("zx-nav-action", (_ev, act) => {
   const wc = entry.view.webContents;
   if (act === "back" && wc.canGoBack()) wc.goBack();
   else if (act === "forward" && wc.canGoForward()) wc.goForward();
-  else if (act === "reload") wc.reload();
-  else if (act === "hard-reload") wc.reloadIgnoringCache();
+  else if (act === "reload") reloadActiveTab(false);
+  else if (act === "hard-reload") reloadActiveTab(true);
   else if (act === "print") wc.print({ printBackground: true });
   else if (act === "open-external") {
     const cur = wc.getURL();
@@ -771,8 +822,7 @@ ipcMain.on("zx-toggle-sidebar", () => {
 
 ipcMain.on("zx-toggle-wp-chrome", async () => {
   appState.cleanAppMode = !appState.cleanAppMode;
-  syncCleanModeCookie();
-  // Sync live across every cached tab in the pool!
+  await syncCleanModeCookie();
   for (const entry of tabPool.values()) {
     await syncDesktopCssForEntry(entry);
   }
@@ -784,6 +834,7 @@ ipcMain.on("zx-retry-online", () => {
   const entry = getActiveEntry();
   if (!entry || entry.view.webContents.isDestroyed()) return;
   const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[activeTab] || ROUTES.registrations);
+  armRevealGuard(activeTab);
   entry.view.webContents.loadURL(target).catch(() => {});
 });
 
