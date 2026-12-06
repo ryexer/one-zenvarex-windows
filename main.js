@@ -12,12 +12,22 @@ const ROUTES = {
   verify: "https://zenvarex.com/verify/"
 };
 
-// Default landing view on Windows PC: Full Executive WordPress Registrations / Course Manager
-// Users can switch instantly between Desktop Admin pages and the One Zenvarex Companion View (Ctrl+1..6)
 const START_URL = ROUTES.registrations;
 
 let mainWindow = null;
 let lastTargetUrl = START_URL;
+
+function resolveAsset(filename) {
+  const candidates = [
+    path.join(__dirname, filename),
+    path.join(__dirname, "build", filename),
+    path.join(__dirname, "..", "build", filename)
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return candidates[0];
+}
 
 function getStatePath() {
   return path.join(app.getPath("userData"), "window-state.json");
@@ -150,6 +160,7 @@ function buildAppMenu() {
 
 function createWindow() {
   const st = loadWindowState();
+  const iconPath = resolveAsset("icon.ico");
 
   mainWindow = new BrowserWindow({
     title: "One Zenvarex",
@@ -160,7 +171,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: "#0c1b24",
-    icon: path.join(__dirname, "..", "build", "icon.ico"),
+    icon: iconPath,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -187,10 +198,8 @@ function createWindow() {
   mainWindow.on("close", () => saveWindowState(mainWindow));
   mainWindow.on("closed", () => { mainWindow = null; });
 
-  // Handle in-app links vs external links (mailto, tel, Zoom, Drive, etc.)
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (!url) return { action: "deny" };
-    // Printable certificates & verification pages open in a clean child window with print support
     if (isInAppUrl(url) && (url.includes("zx_print_cert=") || url.includes("zx_cm_hub"))) {
       return {
         action: "allow",
@@ -199,7 +208,7 @@ function createWindow() {
           width: 1120,
           height: 820,
           backgroundColor: "#ffffff",
-          icon: path.join(__dirname, "..", "build", "icon.ico"),
+          icon: iconPath,
           autoHideMenuBar: false,
           webPreferences: {
             contextIsolation: true,
@@ -228,13 +237,11 @@ function createWindow() {
   });
 
   mainWindow.webContents.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
-    // Ignore aborted navigations (-3)
     if (isMainFrame && errorCode !== -3 && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
     }
   });
 
-  // Save CSV exports, Badge PNGs, and School IDs cleanly into Windows Downloads
   session.defaultSession.on("will-download", (_event, item) => {
     const downloadsDir = app.getPath("downloads");
     const filename = item.getFilename();
@@ -247,7 +254,6 @@ function createWindow() {
   mainWindow.loadURL(START_URL).catch(() => {});
 }
 
-// Single-instance lock so clicking the desktop icon focuses the running window
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
