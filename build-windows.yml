@@ -1,0 +1,44 @@
+name: Build One Zenvarex Windows PC App
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies & compile Windows EXE
+        shell: pwsh
+        run: |
+          if (Test-Path "package.json") {
+            $projDir = "."
+          } elseif (Test-Path "one-zenvarex-windows/package.json") {
+            $projDir = "one-zenvarex-windows"
+          } else {
+            Write-Error "Could not find package.json"
+            Get-ChildItem
+            exit 1
+          }
+          Push-Location $projDir
+          npm install
+          npm run build:win
+          Pop-Location
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/release" | Out-Null
+          Copy-Item "$projDir/dist/*.exe" "$env:GITHUB_WORKSPACE/release/"
+
+      - name: Upload One Zenvarex Windows EXE (Installer & Portable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: One-Zenvarex-Windows-EXE
+          path: release/*.exe
+          retention-days: 90
