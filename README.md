@@ -1,15 +1,24 @@
-# One Zenvarex — Windows PC Desktop App (v1.1.0 — Flat Structure)
+# One Zenvarex — Windows PC Desktop App (v1.2.0 — Executive Native UI)
 
-All 6 application files sit flat at the root (no `src/` or `build/` folders required), so uploading via GitHub's web uploader (`choose your files`) works reliably every time.
+Native Windows 10/11 Electron desktop shell with a custom frameless titlebar, collapsible left navigation sidebar, automatic Clean Desktop Mode (hides cluttered WordPress admin bars on ZENVAREX dashboards with a 1-click toggle), native right-click context menus, live PHT clock, and smart download notifications.
 
-## Files Included
-- `package.json` — Electron & Windows `.exe` builder config (v1.1.0)
-- `main.js` — Desktop window, navigation shortcuts (`Ctrl+1` to `Ctrl+6`), print-to-PDF support, persistent login
-- `preload.js` — Secure IPC bridge
-- `offline.html` — Branded offline retry screen
-- `icon.ico` & `icon.png` — Seamless `#06BCD3` ZENVAREX Windows icon (zero dark edges)
-- `.github/workflows/build-windows.yml` — Self-healing Node 24 GitHub Actions builder
+## Flat Root Files (Upload via GitHub "choose your files")
+1. `package.json`
+2. `main.js`
+3. `preload.js`
+4. `shell.html`
+5. `offline.html`
+6. `icon.ico`
+7. `icon.png`
 
-## Outputs Produced by GitHub Actions
-- **`One-Zenvarex-Setup-1.1.0.exe`** (Full Windows installer with Desktop & Start Menu shortcuts)
-- **`One-Zenvarex-Portable-1.1.0.exe`** (Standalone portable app — double-click to run)
+## Keyboard Shortcuts
+- `Ctrl + 1` — Registrations Dashboard
+- `Ctrl + 2` — Training Materials Manager
+- `Ctrl + 3` — Certificates & Digital Badges
+- `Ctrl + 4` — Course Settings
+- `Ctrl + 5` — One Zenvarex Card View
+- `Ctrl + 6` — Public `/verify/` Portal
+- `Ctrl + B` — Collapse / Expand Left Sidebar
+- `Ctrl + P` — Print / Save Certificate PDF
+- `F5` / `Ctrl + R` — Reload (`Ctrl + Shift + R` Hard Reload)
+- `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` — Zoom In / Out / Reset

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Zenvarex</title>
+  <style>
+    :root {
+      --zx-topbar-h: 44px;
+      --zx-side-w: 226px;
+      --zx-navy-950: #09151d;
+      --zx-navy-900: #0c1b24;
+      --zx-navy-800: #112438;
+      --zx-blue: #20419a;
+      --zx-cyan: #06bcd3;
+      --zx-cyan-soft: rgba(6, 188, 211, 0.16);
+      --zx-border: rgba(148, 163, 184, 0.16);
+      --zx-text: #f1f5f9;
+      --zx-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--zx-navy-900);
+      color: var(--zx-text);
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Native Windows 11 Custom Titlebar (44px) */
+    .zxd-topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--zx-topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 144px 0 12px; /* Right reserve for Windows 11 TitleBarOverlay buttons */
+      background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #142f5c 100%);
+      border-bottom: 1px solid rgba(6, 188, 211, 0.22);
+      -webkit-app-region: drag;
+      z-index: 30;
+    }
+    .zxd-top-left, .zxd-top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .zxd-no-drag { -webkit-app-region: no-drag; }
+
+    .zxd-brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 10px;
+      margin-right: 2px;
+      border-right: 1px solid var(--zx-border);
+      flex-shrink: 0;
+    }
+    .zxd-brand-pill img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: block;
+    }
+    .zxd-brand-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+    .zxd-brand-ver {
+      font-size: 10px;
+      font-weight: 700;
+      color: #67e8f9;
+      background: rgba(6, 188, 211, 0.16);
+      border: 1px solid rgba(103, 232, 249, 0.28);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .zxd-tbtn {
+      width: 30px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color .14s ease, color .14s ease, border-color .14s ease;
+    }
+    .zxd-tbtn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .zxd-tbtn:disabled {
+      opacity: 0.34;
+      cursor: default;
+    }
+    .zxd-tbtn.is-spinning svg {
+      animation: zxdSpin .75s linear infinite;
+    }
+    @keyframes zxdSpin { to { transform: rotate(360deg); } }
+
+    .zxd-page-crumb {
+      margin-left: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+
+    /* Download Notification Pill inside Topbar (never obscured by WebContentsView) */
+    .zxd-dl-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      height: 28px;
+      padding: 0 8px 0 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #d1fae5;
+      font-size: 11.5px;
+      font-weight: 600;
+      max-width: 280px;
+    }
+    .zxd-dl-pill.is-show { display: inline-flex; }
+    .zxd-dl-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .zxd-dl-open {
+      border: none;
+      border-radius: 999px;
+      background: #10b981;
+      color: #052e16;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .zxd-dl-open:hover { background: #34d399; }
+
+    .zxd-clock {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .zxd-clock-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
+    }
+
+    /* Animated 2.5px Cyan Progress Bar Along Bottom Edge of Titlebar */
+    .zxd-progress {
+      position: fixed;
+      top: 41.5px;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      z-index: 40;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity .18s ease;
+    }
+    .zxd-progress.is-loading { opacity: 1; }
+    .zxd-progress-bar {
+      width: 38%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent 0%, #06bcd3 45%, #67e8f9 100%);
+      animation: zxdSlide 1.15s ease-in-out infinite;
+    }
+    @keyframes zxdSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(320%); }
+    }
+
+    /* Executive Left Navigation Sidebar */
+    .zxd-sidebar {
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: 0;
+      bottom: 0;
+      width: var(--zx-side-w);
+      background: linear-gradient(180deg, #0c1b24 0%, #0f2131 65%, #11243a 100%);
+      border-right: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px 12px;
+      z-index: 20;
+      overflow: hidden;
+    }
+    .zxd-sec-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 8px 10px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .zxd-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .zxd-nav-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      height: 39px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color .14s ease, color .14s ease, border-color .14s ease;
+    }
+    .zxd-nav-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      stroke: #94a3b8;
+      transition: stroke .14s ease;
+    }
+    .zxd-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .zxd-nav-btn:hover svg { stroke: #e2e8f0; }
+    .zxd-nav-btn.is-active {
+      background: linear-gradient(90deg, rgba(6, 188, 211, 0.2) 0%, rgba(32, 65, 154, 0.24) 100%);
+      border-color: rgba(6, 188, 211, 0.36);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .zxd-nav-btn.is-active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 0 4px 4px 0;
+      background: var(--zx-cyan);
+    }
+    .zxd-nav-btn.is-active svg { stroke: #67e8f9; }
+    .zxd-nav-txt {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .zxd-kbd {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 1px 5px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .zxd-nav-btn.is-active .zxd-kbd {
+      color: #a5f3fc;
+      border-color: rgba(103, 232, 249, 0.28);
+    }
+
+    .zxd-divider {
+      height: 1px;
+      background: var(--zx-border);
+      margin: 10px 6px;
+    }
+
+    .zxd-side-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--zx-border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .zxd-mode-pill {
+      display: inline-block;
+      margin-left: auto;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(6, 188, 211, 0.18);
+      color: #67e8f9;
+      flex-shrink: 0;
+    }
+    .zxd-mode-pill.is-wp {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    /* Collapsed Icon-Only Sidebar (64px) */
+    body.is-collapsed { --zx-side-w: 64px; }
+    body.is-collapsed .zxd-sidebar { padding: 12px 8px; }
+    body.is-collapsed .zxd-sec-label,
+    body.is-collapsed .zxd-nav-txt,
+    body.is-collapsed .zxd-kbd,
+    body.is-collapsed .zxd-mode-pill { display: none; }
+    body.is-collapsed .zxd-nav-btn { justify-content: center; padding: 0; }
+  </style>
+</head>
+<body>
+  <!-- Custom Windows 11 Titlebar -->
+  <header class="zxd-topbar">
+    <div class="zxd-top-left">
+      <div class="zxd-brand-pill">
+        <img src="icon.png" alt="One Zenvarex" />
+        <span class="zxd-brand-name">One Zenvarex</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.2</span>
+      </div>
+
+      <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button type="button" id="btn-fwd" class="zxd-tbtn zxd-no-drag" title="Forward (Alt+Right)" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+      <button type="button" id="btn-reload" class="zxd-tbtn zxd-no-drag" title="Reload (F5 / Shift+Click Hard Reload)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+      </button>
+
+      <span class="zxd-page-crumb" id="zxd-crumb">Registrations Dashboard</span>
+    </div>
+
+    <div class="zxd-top-right zxd-no-drag">
+      <div id="zxd-dl-pill" class="zxd-dl-pill" role="status">
+        <span id="zxd-dl-name" class="zxd-dl-name">Saved</span>
+        <button type="button" id="zxd-dl-open" class="zxd-dl-open">Show</button>
+      </div>
+
+      <button type="button" id="btn-print" class="zxd-tbtn" title="Print / Save as PDF (Ctrl+P)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+      </button>
+      <button type="button" id="btn-ext" class="zxd-tbtn" title="Open Current Page in Browser">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+      </button>
+
+      <div class="zxd-clock" title="Philippine Standard Time (GMT+8)">
+        <span class="zxd-clock-dot"></span>
+        <span id="zxd-pht-time">PHT</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="zxd-progress" class="zxd-progress" aria-hidden="true">
+    <div class="zxd-progress-bar"></div>
+  </div>
+
+  <!-- Collapsible Executive Left Navigation Rail -->
+  <aside class="zxd-sidebar" aria-label="Workspace Navigation">
+    <div class="zxd-sec-label">Workspace</div>
+    <nav class="zxd-nav-group">
+      <button type="button" class="zxd-nav-btn is-active" data-route="registrations" title="Registrations (Ctrl+1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span class="zxd-nav-txt">Registrations</span>
+        <span class="zxd-kbd">^1</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="materials" title="Training Materials (Ctrl+2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span class="zxd-nav-txt">Materials</span>
+        <span class="zxd-kbd">^2</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="certificates" title="Certificates &amp; Badges (Ctrl+3)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+        <span class="zxd-nav-txt">Certificates</span>
+        <span class="zxd-kbd">^3</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+4)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span class="zxd-nav-txt">Courses</span>
+        <span class="zxd-kbd">^4</span>
+      </button>
+    </nav>
+
+    <div class="zxd-divider"></div>
+    <div class="zxd-sec-label">Quick Views</div>
+    <nav class="zxd-nav-group">
+      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View (Ctrl+5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+        <span class="zxd-nav-txt">Card View</span>
+        <span class="zxd-kbd">^5</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="plugins" title="WordPress Plugins (Upload Plugin Updates)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span class="zxd-nav-txt">WP Plugins</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal (Ctrl+6)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+        <span class="zxd-nav-txt">/verify/ Portal</span>
+      </button>
+    </nav>
+
+    <div class="zxd-side-foot">
+      <button type="button" id="btn-wp-chrome" class="zxd-nav-btn" title="Toggle Clean Desktop Mode vs Full WordPress Admin Bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        <span class="zxd-nav-txt">WP Menu</span>
+        <span id="zxd-mode-pill" class="zxd-mode-pill">Clean</span>
+      </button>
+
+      <button type="button" id="btn-collapse" class="zxd-nav-btn" title="Collapse / Expand Sidebar (Ctrl+B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+        <span class="zxd-nav-txt">Collapse</span>
+        <span class="zxd-kbd">^B</span>
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      const api = window.ONE_ZENVAREX_DESKTOP;
+      if (!api) return;
+
+      const btnBack = document.getElementById("btn-back");
+      const btnFwd = document.getElementById("btn-fwd");
+      const btnReload = document.getElementById("btn-reload");
+      const btnPrint = document.getElementById("btn-print");
+      const btnExt = document.getElementById("btn-ext");
+      const btnWpChrome = document.getElementById("btn-wp-chrome");
+      const btnCollapse = document.getElementById("btn-collapse");
+      const modePill = document.getElementById("zxd-mode-pill");
+      const crumbEl = document.getElementById("zxd-crumb");
+      const progEl = document.getElementById("zxd-progress");
+      const dlPill = document.getElementById("zxd-dl-pill");
+      const dlName = document.getElementById("zxd-dl-name");
+      const dlOpen = document.getElementById("zxd-dl-open");
+      const clockEl = document.getElementById("zxd-pht-time");
+
+      let lastDlPath = "";
+      let dlTimer = null;
+
+      function updatePhtClock() {
+        try {
+          const fmt = new Intl.DateTimeFormat("en-PH", {
+            timeZone: "Asia/Manila",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+          });
+          clockEl.textContent = fmt.format(new Date()) + " PHT";
+        } catch (_) {
+          clockEl.textContent = "PHT";
+        }
+      }
+      updatePhtClock();
+      setInterval(updatePhtClock, 15000);
+
+      document.querySelectorAll("[data-route]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          api.navigate(btn.getAttribute("data-route"));
+        });
+      });
+
+      btnBack.addEventListener("click", () => api.goBack());
+      btnFwd.addEventListener("click", () => api.goForward());
+      btnReload.addEventListener("click", (e) => api.reload(!!e.shiftKey));
+      btnPrint.addEventListener("click", () => api.printPage());
+      btnExt.addEventListener("click", () => api.openExternalCurrent());
+      btnWpChrome.addEventListener("click", () => api.toggleWpChrome());
+      btnCollapse.addEventListener("click", () => api.toggleSidebar());
+      dlOpen.addEventListener("click", () => {
+        if (lastDlPath) api.showDownloadedFile(lastDlPath);
+      });
+
+      api.onStateUpdate((st) => {
+        if (!st) return;
+        document.body.classList.toggle("is-collapsed", !!st.sidebarCollapsed);
+        btnBack.disabled = !st.canGoBack;
+        btnFwd.disabled = !st.canGoForward;
+        progEl.classList.toggle("is-loading", !!st.isLoading);
+        btnReload.classList.toggle("is-spinning", !!st.isLoading);
+        if (st.title) crumbEl.textContent = st.title;
+        if (st.version) document.getElementById("zxd-ver").textContent = "v" + st.version;
+
+        modePill.textContent = st.cleanAppMode ? "Clean" : "WP Full";
+        modePill.classList.toggle("is-wp", !st.cleanAppMode);
+
+        document.querySelectorAll("[data-route]").forEach((btn) => {
+          btn.classList.toggle("is-active", btn.getAttribute("data-route") === st.activeRoute);
+        });
+      });
+
+      api.onDownloadDone((info) => {
+        if (!info || !info.filename) return;
+        lastDlPath = info.savePath || "";
+        dlName.textContent = "Saved: " + info.filename;
+        dlPill.classList.add("is-show");
+        if (dlTimer) clearTimeout(dlTimer);
+        dlTimer = setTimeout(() => dlPill.classList.remove("is-show"), 9000);
+      });
+
+      api.requestInitState();
+    })();
+  </script>
+</body>
+</html>

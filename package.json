@@ -1,8 +1,8 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "1.1.0",
-  "description": "One Zenvarex \u2014 Windows Desktop Course, Registration, Materials & Certificate Manager",
+  "version": "1.2.0",
+  "description": "One Zenvarex \u2014 Native Windows 10/11 Executive Desktop App for ZENVAREX Course Manager",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",
   "scripts": {
@@ -24,6 +24,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "shell.html",
       "offline.html",
       "icon.ico",
       "icon.png",
