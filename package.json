@@ -1,8 +1,8 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "1.4.0",
-  "description": "One Zenvarex \u2014 Instant-Load Native Windows 10/11 Executive Desktop App for ZENVAREX Course Manager",
+  "version": "1.5.0",
+  "description": "One Zenvarex \u2014 Native Windows 10/11 Executive Desktop App for ZENVAREX Course Manager",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",
   "scripts": {
@@ -32,6 +32,7 @@
     ],
     "win": {
       "icon": "icon.ico",
+      "requestedExecutionLevel": "asInvoker",
       "target": [
         {
           "target": "nsis",
@@ -40,7 +41,7 @@
           ]
         },
         {
-          "target": "portable",
+          "target": "zip",
           "arch": [
             "x64"
           ]
@@ -49,14 +50,12 @@
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "One Zenvarex",
       "artifactName": "One-Zenvarex-Setup-${version}.exe"
-    },
-    "portable": {
-      "artifactName": "One-Zenvarex-Portable-${version}.exe"
     }
   }
 }

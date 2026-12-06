@@ -3,7 +3,6 @@ const path = require("path");
 const fs = require("fs");
 
 const PRIMARY_HOST = "zenvarex.com";
-const PRIMARY_ORIGIN = "https://zenvarex.com";
 const TOPBAR_HEIGHT = 44;
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
@@ -27,9 +26,6 @@ const ROUTE_TITLES = {
   plugins: "WordPress Plugins"
 };
 
-const PREWARM_ORDER = ["materials", "certificates", "settings"];
-
-// Injected with cssOrigin: "user" (beats every WordPress.com Nav Unification / Jetpack author stylesheet)
 const CLEAN_DESKTOP_CSS = `
   :root {
     --masterbar-height: 0px !important;
@@ -109,11 +105,9 @@ const CLEAN_DESKTOP_CSS = `
 
 let mainWindow = null;
 let activeTab = "registrations";
-let prewarmStarted = false;
-let prewarmIndex = 0;
-let prewarmTimer = null;
+let baseUserAgent = "";
 
-// Persistent tab pool: tabKey -> { view, ready, loading, cssKey, lastUrl, revealTimer, isPrewarm }
+// Lazy on-click tab pool: views are ONLY created when the user opens a tab, then kept warm for instant return switching
 const tabPool = new Map();
 
 let appState = {
@@ -162,18 +156,10 @@ function saveAppState() {
   } catch (_) {}
 }
 
-async function syncCleanModeCookie() {
-  const val = appState.cleanAppMode ? "1" : "0";
-  try {
-    await session.defaultSession.cookies.set({
-      url: PRIMARY_ORIGIN,
-      name: "zx_desktop_clean",
-      value: val,
-      path: "/",
-      secure: true,
-      sameSite: "lax"
-    });
-  } catch (_) {}
+function getEffectiveUserAgent() {
+  return appState.cleanAppMode
+    ? baseUserAgent + " OneZenvarexWindows/" + app.getVersion()
+    : baseUserAgent;
 }
 
 function isInAppUrl(urlString) {
@@ -301,43 +287,8 @@ async function syncDesktopCssForEntry(entry) {
 
   if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
     try {
-      // User-origin !important beats every author !important rule (including WordPress.com Nav Unification)
       entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "user" });
     } catch (_) {}
-  } else if (!appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
-    try {
-      await wc.executeJavaScript(
-        'document.querySelectorAll("#zx-cm-desktop-early-clean").forEach(function(el){el.remove();});',
-        true
-      );
-    } catch (_) {}
-  }
-}
-
-function scheduleNextPrewarm() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (prewarmIndex >= PREWARM_ORDER.length) return;
-  const nextKey = PREWARM_ORDER[prewarmIndex++];
-  if (tabPool.has(nextKey)) {
-    scheduleNextPrewarm();
-    return;
-  }
-  prewarmTimer = setTimeout(() => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (!tabPool.has(nextKey)) {
-      createTabView(nextKey, true);
-    } else {
-      scheduleNextPrewarm();
-    }
-  }, 300);
-}
-
-function maybeStartPrewarming(urlString) {
-  if (prewarmStarted) return;
-  if (!urlString) return;
-  if (urlString.includes("/wp-admin/") && !urlString.includes("wp-login.php")) {
-    prewarmStarted = true;
-    scheduleNextPrewarm();
   }
 }
 
@@ -473,7 +424,7 @@ function revealTabIfActive(tabKey) {
   pushShellState();
 }
 
-function createTabView(tabKey, isBackgroundPrewarm = false) {
+function createTabView(tabKey) {
   if (!mainWindow || mainWindow.isDestroyed()) return null;
   if (tabPool.has(tabKey)) return tabPool.get(tabKey);
 
@@ -502,17 +453,16 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     loading: true,
     cssKey: null,
     lastUrl: targetUrl,
-    revealTimer: null,
-    isPrewarm: !!isBackgroundPrewarm
+    revealTimer: null
   };
   tabPool.set(tabKey, entry);
 
   const wc = view.webContents;
-  wc.setUserAgent(wc.getUserAgent() + " OneZenvarexWindows/" + app.getVersion());
+  if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
+  wc.setUserAgent(getEffectiveUserAgent());
   attachShortcuts(wc);
   armRevealGuard(tabKey);
 
-  // Native Windows Right-Click Context Menu
   wc.on("context-menu", (_event, params) => {
     const items = [];
     if (params.isEditable) {
@@ -541,19 +491,16 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     if (activeTab === tabKey) pushShellState();
   });
 
-  // Zero-flash guard on full-document reload or filter submit inside a tab
   wc.on("did-start-navigation", (_ev, url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace && appState.cleanAppMode && isZenvarexAdminUrl(url)) {
       armRevealGuard(tabKey);
     }
   });
 
-  // Inject user-origin Clean Desktop CSS immediately on dom-ready BEFORE revealing view
   wc.on("dom-ready", async () => {
     entry.cssKey = null;
     await syncDesktopCssForEntry(entry);
     revealTabIfActive(tabKey);
-    maybeStartPrewarming(wc.getURL() || "");
   });
 
   wc.on("did-finish-load", async () => {
@@ -561,13 +508,6 @@ function createTabView(tabKey, isBackgroundPrewarm = false) {
     await syncDesktopCssForEntry(entry);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
-
-    if (entry.isPrewarm) {
-      entry.isPrewarm = false;
-      scheduleNextPrewarm();
-    } else {
-      maybeStartPrewarming(wc.getURL() || "");
-    }
   });
 
   wc.on("did-stop-loading", () => {
@@ -652,7 +592,7 @@ function switchToTab(tabKey) {
   if (!tabPool.has(tabKey)) {
     updateAllViewBounds();
     pushShellState();
-    createTabView(tabKey, false);
+    createTabView(tabKey);
     return;
   }
 
@@ -670,9 +610,8 @@ function handleRouteKey(key) {
   }
 }
 
-async function createWindow() {
+function createWindow() {
   loadAppState();
-  await syncCleanModeCookie();
   const iconPath = path.join(__dirname, "icon.ico");
 
   mainWindow = new BrowserWindow({
@@ -734,10 +673,7 @@ async function createWindow() {
   mainWindow.on("restore", refreshBounds);
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
-  mainWindow.on("close", () => {
-    if (prewarmTimer) clearTimeout(prewarmTimer);
-    saveAppState();
-  });
+  mainWindow.on("close", saveAppState);
   mainWindow.on("closed", () => {
     tabPool.clear();
     mainWindow = null;
@@ -752,7 +688,7 @@ async function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
-    createTabView("registrations", false);
+    createTabView("registrations");
     pushShellState();
   });
 }
@@ -822,9 +758,14 @@ ipcMain.on("zx-toggle-sidebar", () => {
 
 ipcMain.on("zx-toggle-wp-chrome", async () => {
   appState.cleanAppMode = !appState.cleanAppMode;
-  await syncCleanModeCookie();
-  for (const entry of tabPool.values()) {
+  const ua = getEffectiveUserAgent();
+  for (const [k, entry] of tabPool.entries()) {
+    if (!entry || entry.view.webContents.isDestroyed()) continue;
+    entry.view.webContents.setUserAgent(ua);
     await syncDesktopCssForEntry(entry);
+    if (k === activeTab && isZenvarexAdminUrl(entry.view.webContents.getURL() || "")) {
+      entry.view.webContents.reload();
+    }
   }
   pushShellState();
   saveAppState();
