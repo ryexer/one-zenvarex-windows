@@ -9,7 +9,10 @@ const SIDEBAR_COLLAPSED = 64;
 
 const ROUTES = {
   registrations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-registrations",
+  attendance: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-attendance",
   materials: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-materials",
+  exams: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-exams",
+  coaching: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-coaching",
   certificates: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-certificates",
   settings: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-course-manager",
   app: "https://zenvarex.com/?zx_cm_app=1",
@@ -19,7 +22,10 @@ const ROUTES = {
 
 const ROUTE_TITLES = {
   registrations: "Registrations Dashboard",
+  attendance: "Attendance Tracker",
   materials: "Training Materials Manager",
+  exams: "Exams & Tier 2 Projects",
+  coaching: "Coaching Scheduler",
   certificates: "Certificates & Digital Badges",
   settings: "Course Settings",
   app: "One Zenvarex Card View",
@@ -94,7 +100,8 @@ const CLEAN_DESKTOP_CSS = `
   }
   .zx-cm-kpi-grid > *, .zx-cm-belt-switcher > * { min-width: 0 !important; }
   .zx-cm-header-actions a[href*="page=zenvarex-"],
-  .zx-cm-header-actions a[href*="zx_cm_app=1"] {
+  .zx-cm-header-actions a[href*="zx_cm_app=1"],
+  .zx-cm-header-actions .zx-cm-hdr-nav-drop {
     display: none !important;
   }
   ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -183,7 +190,10 @@ function isZenvarexAdminUrl(urlString) {
   if (!urlString) return false;
   return (
     urlString.includes("page=zenvarex-registrations") ||
+    urlString.includes("page=zenvarex-attendance") ||
     urlString.includes("page=zenvarex-materials") ||
+    urlString.includes("page=zenvarex-exams") ||
+    urlString.includes("page=zenvarex-coaching") ||
     urlString.includes("page=zenvarex-certificates") ||
     urlString.includes("page=zenvarex-course-manager")
   );
@@ -192,7 +202,10 @@ function isZenvarexAdminUrl(urlString) {
 function detectRouteKey(urlString) {
   if (!urlString) return "";
   if (urlString.includes("page=zenvarex-registrations")) return "registrations";
+  if (urlString.includes("page=zenvarex-attendance")) return "attendance";
   if (urlString.includes("page=zenvarex-materials")) return "materials";
+  if (urlString.includes("page=zenvarex-exams")) return "exams";
+  if (urlString.includes("page=zenvarex-coaching")) return "coaching";
   if (urlString.includes("page=zenvarex-certificates")) return "certificates";
   if (urlString.includes("page=zenvarex-course-manager")) return "settings";
   if (urlString.includes("zx_cm_app=1")) return "app";
@@ -206,7 +219,10 @@ function isSimpleTabSwitchUrl(urlString, targetKey) {
     if (targetKey === "app") return u.searchParams.get("zx_cm_app") === "1";
     const allowedPages = {
       registrations: "zenvarex-registrations",
+      attendance: "zenvarex-attendance",
       materials: "zenvarex-materials",
+      exams: "zenvarex-exams",
+      coaching: "zenvarex-coaching",
       certificates: "zenvarex-certificates",
       settings: "zenvarex-course-manager"
     };
@@ -314,11 +330,14 @@ function attachShortcuts(wc) {
 
     if (ctrl && !alt && !shift) {
       if (key === "1") { event.preventDefault(); handleRouteKey("registrations"); return; }
-      if (key === "2") { event.preventDefault(); handleRouteKey("materials"); return; }
-      if (key === "3") { event.preventDefault(); handleRouteKey("certificates"); return; }
-      if (key === "4") { event.preventDefault(); handleRouteKey("settings"); return; }
-      if (key === "5") { event.preventDefault(); handleRouteKey("app"); return; }
-      if (key === "6") { event.preventDefault(); handleRouteKey("verify"); return; }
+      if (key === "2") { event.preventDefault(); handleRouteKey("attendance"); return; }
+      if (key === "3") { event.preventDefault(); handleRouteKey("materials"); return; }
+      if (key === "4") { event.preventDefault(); handleRouteKey("exams"); return; }
+      if (key === "5") { event.preventDefault(); handleRouteKey("coaching"); return; }
+      if (key === "6") { event.preventDefault(); handleRouteKey("certificates"); return; }
+      if (key === "7") { event.preventDefault(); handleRouteKey("settings"); return; }
+      if (key === "8") { event.preventDefault(); handleRouteKey("app"); return; }
+      if (key === "9") { event.preventDefault(); handleRouteKey("verify"); return; }
       if (key === "b") {
         event.preventDefault();
         appState.sidebarCollapsed = !appState.sidebarCollapsed;
@@ -550,16 +569,22 @@ function createTabView(tabKey) {
 
   wc.setWindowOpenHandler(({ url }) => {
     if (!url) return { action: "deny" };
-    if (isInAppUrl(url) && (url.includes("zx_print_cert=") || url.includes("zx_cm_hub"))) {
+    if (isInAppUrl(url) && (url.includes("zx_cert_print=") || url.includes("zx_print_cert=") || url.includes("zx_cm_hub") || url.includes("zx_cm_exam") || url.includes("zx_cm_coach") || url.includes("zx_cm_attend"))) {
+      let popTitle = "One Zenvarex — Certificate Preview";
+      if (url.includes("zx_cm_hub")) popTitle = "One Zenvarex — Cohort Resource Hub";
+      else if (url.includes("zx_cm_exam_key")) popTitle = "One Zenvarex — Official Exam Answer Key";
+      else if (url.includes("zx_cm_exam")) popTitle = "One Zenvarex — Tier 1 Exam & Project Portal";
+      else if (url.includes("zx_cm_coach")) popTitle = "One Zenvarex — Coaching Booking Portal";
+      else if (url.includes("zx_cm_attend")) popTitle = "One Zenvarex — Session Attendance Check-In";
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
-          title: "One Zenvarex — Print Preview",
-          width: 1160,
-          height: 840,
-          backgroundColor: "#ffffff",
+          title: popTitle,
+          width: 1140,
+          height: 820,
+          backgroundColor: "#0c1b24",
           icon: iconPath,
-          autoHideMenuBar: false,
+          autoHideMenuBar: true,
           webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,

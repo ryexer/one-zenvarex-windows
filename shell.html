@@ -395,7 +395,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.5</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.6.1</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -446,36 +446,57 @@
         <span class="zxd-kbd">^1</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="materials" title="Training Materials (Ctrl+2)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span class="zxd-nav-txt">Materials</span>
+      <button type="button" class="zxd-nav-btn" data-route="attendance" title="Attendance Tracker (Ctrl+2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+        <span class="zxd-nav-txt">Attendance</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^2</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="certificates" title="Certificates &amp; Badges (Ctrl+3)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-        <span class="zxd-nav-txt">Certificates</span>
+      <button type="button" class="zxd-nav-btn" data-route="materials" title="Training Materials (Ctrl+3)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span class="zxd-nav-txt">Materials</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^3</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+4)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-        <span class="zxd-nav-txt">Courses</span>
+      <button type="button" class="zxd-nav-btn" data-route="exams" title="Exams &amp; Tier 2 Projects (Ctrl+4)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        <span class="zxd-nav-txt">Exams &amp; Projects</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^4</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="coaching" title="1-on-1 Coaching Scheduler (Ctrl+5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span class="zxd-nav-txt">Coaching</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
+        <span class="zxd-kbd">^5</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="certificates" title="Certificates &amp; Badges (Ctrl+6)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+        <span class="zxd-nav-txt">Certificates</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
+        <span class="zxd-kbd">^6</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+7)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span class="zxd-nav-txt">Courses</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
+        <span class="zxd-kbd">^7</span>
       </button>
     </nav>
 
     <div class="zxd-divider"></div>
     <div class="zxd-sec-label">Quick Views</div>
     <nav class="zxd-nav-group">
-      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View (Ctrl+5)">
+      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View (Ctrl+8)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
         <span class="zxd-nav-txt">Card View</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^5</span>
+        <span class="zxd-kbd">^8</span>
       </button>
 
       <button type="button" class="zxd-nav-btn" data-route="plugins" title="WordPress Plugins (Upload Plugin Updates)">
@@ -483,7 +504,7 @@
         <span class="zxd-nav-txt">WP Plugins</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal (Ctrl+6)">
+      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal (Ctrl+9)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
         <span class="zxd-nav-txt">/verify/ Portal</span>
       </button>
