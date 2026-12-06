@@ -1,8 +1,9 @@
-const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, dialog, session } = require("electron");
+const { app, BrowserWindow, WebContentsView, Menu, shell, ipcMain, session } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
 const PRIMARY_HOST = "zenvarex.com";
+const PRIMARY_ORIGIN = "https://zenvarex.com";
 const TOPBAR_HEIGHT = 44;
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
@@ -26,21 +27,38 @@ const ROUTE_TITLES = {
   plugins: "WordPress Plugins"
 };
 
-// Injected onto ZENVAREX plugin pages when Clean App Mode is active
+// Core workspace tabs to keep warm in memory for instant 0ms switching
+const PREWARM_ORDER = ["materials", "certificates", "settings"];
+
+// Clean Desktop CSS: injected at dom-ready AND backed by server-side admin_head CSS in WP plugin v4.8.7
 const CLEAN_DESKTOP_CSS = `
   html.wp-toolbar { padding-top: 0 !important; }
+  html, body, #wpwrap, #wpcontent, #wpbody, #wpbody-content {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+  body.wp-admin {
+    background: #eef3f8 !important;
+    overflow-x: hidden !important;
+  }
   #wpadminbar, #adminmenumain, #adminmenuback, #adminmenuwrap, #wpfooter,
   .update-nag, .notice-warning.is-dismissible, #screen-meta-links {
     display: none !important;
   }
   #wpcontent, #wpfooter { margin-left: 0 !important; padding-left: 0 !important; }
   #wpbody { padding-top: 0 !important; }
-  #wpbody-content { padding: 14px 24px 36px !important; float: none !important; }
-  body.wp-admin { background: #eef3f8 !important; }
-  .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page {
-    max-width: 1440px !important;
-    margin: 6px auto 30px !important;
+  #wpbody-content {
+    width: 100% !important;
+    padding: 12px 20px 32px !important;
+    float: none !important;
   }
+  .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page {
+    width: 100% !important;
+    max-width: 1440px !important;
+    margin: 4px auto 28px !important;
+    box-sizing: border-box !important;
+  }
+  .zx-cm-kpi-grid > *, .zx-cm-belt-switcher > * { min-width: 0 !important; }
   .zx-cm-header-actions a[href*="page=zenvarex-"],
   .zx-cm-header-actions a[href*="zx_cm_app=1"] {
     display: none !important;
@@ -52,10 +70,13 @@ const CLEAN_DESKTOP_CSS = `
 `;
 
 let mainWindow = null;
-let contentView = null;
-let lastTargetUrl = ROUTES.registrations;
-let isLoading = false;
-let insertedCssKey = null;
+let activeTab = "registrations";
+let prewarmStarted = false;
+let prewarmIndex = 0;
+let prewarmTimer = null;
+
+// Pool of persistent WebContentsViews: tabKey -> { view, ready, loading, cssKey, lastUrl, revealTimer }
+const tabPool = new Map();
 
 let appState = {
   width: 1380,
@@ -74,8 +95,8 @@ function loadAppState() {
     const raw = fs.readFileSync(getStatePath(), "utf8");
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
-      if (typeof parsed.width === "number") appState.width = Math.max(1024, parsed.width);
-      if (typeof parsed.height === "number") appState.height = Math.max(660, parsed.height);
+      if (typeof parsed.width === "number") appState.width = Math.max(960, parsed.width);
+      if (typeof parsed.height === "number") appState.height = Math.max(640, parsed.height);
       if (typeof parsed.x === "number") appState.x = parsed.x;
       if (typeof parsed.y === "number") appState.y = parsed.y;
       if (typeof parsed.isMaximized === "boolean") appState.isMaximized = parsed.isMaximized;
@@ -93,14 +114,27 @@ function saveAppState() {
     const payload = {
       x: bounds.x,
       y: bounds.y,
-      width: Math.max(1024, bounds.width),
-      height: Math.max(660, bounds.height),
+      width: Math.max(960, bounds.width),
+      height: Math.max(640, bounds.height),
       isMaximized,
       sidebarCollapsed: !!appState.sidebarCollapsed,
       cleanAppMode: !!appState.cleanAppMode
     };
     fs.writeFileSync(getStatePath(), JSON.stringify(payload, null, 2), "utf8");
   } catch (_) {}
+}
+
+// Keep a session cookie synced so WordPress Plugin v4.8.7 renders Clean Mode server-side with 0ms flash
+function syncCleanModeCookie() {
+  const val = appState.cleanAppMode ? "1" : "0";
+  session.defaultSession.cookies.set({
+    url: PRIMARY_ORIGIN,
+    name: "zx_desktop_clean",
+    value: val,
+    path: "/",
+    secure: true,
+    sameSite: "lax"
+  }).catch(() => {});
 }
 
 function isInAppUrl(urlString) {
@@ -131,7 +165,7 @@ function isZenvarexAdminUrl(urlString) {
 }
 
 function detectRouteKey(urlString) {
-  if (!urlString) return "registrations";
+  if (!urlString) return "";
   if (urlString.includes("page=zenvarex-registrations")) return "registrations";
   if (urlString.includes("page=zenvarex-materials")) return "materials";
   if (urlString.includes("page=zenvarex-certificates")) return "certificates";
@@ -141,71 +175,128 @@ function detectRouteKey(urlString) {
   return "";
 }
 
-function updateContentBounds() {
-  if (!mainWindow || mainWindow.isDestroyed() || !contentView) return;
+function isSimpleTabSwitchUrl(urlString, targetKey) {
+  try {
+    const u = new URL(urlString);
+    if (targetKey === "app") return u.searchParams.get("zx_cm_app") === "1";
+    const allowedPages = {
+      registrations: "zenvarex-registrations",
+      materials: "zenvarex-materials",
+      certificates: "zenvarex-certificates",
+      settings: "zenvarex-course-manager"
+    };
+    if (!allowedPages[targetKey]) return false;
+    const keys = Array.from(u.searchParams.keys());
+    return keys.length === 1 && keys[0] === "page" && u.searchParams.get("page") === allowedPages[targetKey];
+  } catch (_) {
+    return false;
+  }
+}
+
+function getContentRect() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT, width: 1000, height: 700 };
+  }
   const [cw, ch] = mainWindow.getContentSize();
   const sideW = appState.sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
-  contentView.setBounds({
+  return {
     x: sideW,
     y: TOPBAR_HEIGHT,
     width: Math.max(200, cw - sideW),
     height: Math.max(200, ch - TOPBAR_HEIGHT)
-  });
+  };
+}
+
+function updateAllViewBounds() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const rect = getContentRect();
+  for (const [key, entry] of tabPool.entries()) {
+    if (!entry || !entry.view) continue;
+    entry.view.setBounds(rect);
+    const shouldShow = (key === activeTab && entry.ready);
+    entry.view.setVisible(shouldShow);
+  }
+}
+
+function getActiveEntry() {
+  return tabPool.get(activeTab) || null;
 }
 
 function pushShellState() {
-  if (!mainWindow || mainWindow.isDestroyed() || !contentView) return;
-  const wc = contentView.webContents;
-  const curUrl = wc.getURL() || lastTargetUrl;
-  const activeRoute = detectRouteKey(curUrl);
-  let title = ROUTE_TITLES[activeRoute] || wc.getTitle() || "One Zenvarex";
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const entry = getActiveEntry();
+  const wc = entry && entry.view && !entry.view.webContents.isDestroyed() ? entry.view.webContents : null;
+  const curUrl = wc ? (wc.getURL() || entry.lastUrl || "") : (ROUTES[activeTab] || "");
+
+  let title = ROUTE_TITLES[activeTab] || (wc ? wc.getTitle() : "") || "One Zenvarex";
   if (curUrl.includes("wp-login.php")) title = "Sign In — One Zenvarex";
-  if (curUrl.startsWith("file://") && curUrl.includes("offline.html")) title = "Offline";
+  else if (curUrl.startsWith("file://") && curUrl.includes("offline.html")) title = "Offline";
+
+  const warmTabs = [];
+  for (const [k, e] of tabPool.entries()) {
+    if (e && e.ready) warmTabs.push(k);
+  }
 
   mainWindow.webContents.send("zx-shell-state", {
     version: app.getVersion(),
     sidebarCollapsed: !!appState.sidebarCollapsed,
     cleanAppMode: !!appState.cleanAppMode,
-    activeRoute,
+    activeRoute: activeTab,
+    warmTabs,
     title,
-    isLoading,
-    canGoBack: wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack(),
-    canGoForward: wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward()
+    isLoading: entry ? (!entry.ready || !!entry.loading) : true,
+    canGoBack: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack()) : false,
+    canGoForward: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward()) : false
   });
 }
 
-async function syncDesktopCss() {
-  if (!contentView || contentView.webContents.isDestroyed()) return;
-  const wc = contentView.webContents;
+async function syncDesktopCssForEntry(entry) {
+  if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
   const curUrl = wc.getURL() || "";
 
-  if (insertedCssKey) {
-    try {
-      await wc.removeInsertedCSS(insertedCssKey);
-    } catch (_) {}
-    insertedCssKey = null;
+  if (entry.cssKey) {
+    try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
+    entry.cssKey = null;
   }
 
   if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
     try {
-      insertedCssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS);
+      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS);
+    } catch (_) {}
+  } else if (!appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
+    // If server-side early clean <style id="zx-cm-desktop-early-clean"> was rendered, remove it cleanly on live toggle
+    try {
+      await wc.executeJavaScript('var s=document.getElementById("zx-cm-desktop-early-clean");if(s)s.remove();', true);
     } catch (_) {}
   }
 }
 
-function navigateTo(url) {
-  if (!contentView || contentView.webContents.isDestroyed()) return;
-  lastTargetUrl = url;
-  contentView.webContents.loadURL(url).catch(() => {});
-}
-
-function handleRouteKey(key) {
-  if (key === "verify") {
-    shell.openExternal(ROUTES.verify);
+function scheduleNextPrewarm() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (prewarmIndex >= PREWARM_ORDER.length) return;
+  const nextKey = PREWARM_ORDER[prewarmIndex++];
+  if (tabPool.has(nextKey)) {
+    scheduleNextPrewarm();
     return;
   }
-  if (ROUTES[key]) {
-    navigateTo(ROUTES[key]);
+  prewarmTimer = setTimeout(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!tabPool.has(nextKey)) {
+      createTabView(nextKey, true);
+    } else {
+      scheduleNextPrewarm();
+    }
+  }, 350);
+}
+
+function maybeStartPrewarming(urlString) {
+  if (prewarmStarted) return;
+  if (!urlString) return;
+  // Only pre-warm background tabs once authenticated inside WP Admin (never while on wp-login.php)
+  if (urlString.includes("/wp-admin/") && !urlString.includes("wp-login.php")) {
+    prewarmStarted = true;
+    scheduleNextPrewarm();
   }
 }
 
@@ -239,99 +330,101 @@ function attachShortcuts(wc) {
       if (key === "b") {
         event.preventDefault();
         appState.sidebarCollapsed = !appState.sidebarCollapsed;
-        updateContentBounds();
+        updateAllViewBounds();
         pushShellState();
         saveAppState();
         return;
       }
       if (key === "r") {
         event.preventDefault();
-        if (contentView) contentView.webContents.reload();
+        reloadActiveTab(false);
         return;
       }
       if (key === "p") {
         event.preventDefault();
-        if (contentView) contentView.webContents.print({ printBackground: true });
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) e.view.webContents.print({ printBackground: true });
         return;
       }
       if (key === "=" || key === "+") {
         event.preventDefault();
-        if (contentView) contentView.webContents.setZoomFactor(Math.min(1.5, contentView.webContents.getZoomFactor() + 0.1));
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) {
+          e.view.webContents.setZoomFactor(Math.min(1.5, e.view.webContents.getZoomFactor() + 0.1));
+        }
         return;
       }
       if (key === "-") {
         event.preventDefault();
-        if (contentView) contentView.webContents.setZoomFactor(Math.max(0.7, contentView.webContents.getZoomFactor() - 0.1));
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) {
+          e.view.webContents.setZoomFactor(Math.max(0.7, e.view.webContents.getZoomFactor() - 0.1));
+        }
         return;
       }
       if (key === "0") {
         event.preventDefault();
-        if (contentView) contentView.webContents.setZoomFactor(1.0);
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) e.view.webContents.setZoomFactor(1.0);
         return;
       }
     }
 
     if (ctrl && shift && key === "r") {
       event.preventDefault();
-      if (contentView) contentView.webContents.reloadIgnoringCache();
+      reloadActiveTab(true);
       return;
     }
 
     if (key === "f5") {
       event.preventDefault();
-      if (contentView) contentView.webContents.reload();
+      reloadActiveTab(false);
       return;
     }
 
-    if (alt && key === "arrowleft" && contentView && contentView.webContents.canGoBack()) {
+    const e = getActiveEntry();
+    const activeWc = e && !e.view.webContents.isDestroyed() ? e.view.webContents : null;
+    if (alt && key === "arrowleft" && activeWc && activeWc.canGoBack()) {
       event.preventDefault();
-      contentView.webContents.goBack();
+      activeWc.goBack();
       return;
     }
-
-    if (alt && key === "arrowright" && contentView && contentView.webContents.canGoForward()) {
+    if (alt && key === "arrowright" && activeWc && activeWc.canGoForward()) {
       event.preventDefault();
-      contentView.webContents.goForward();
+      activeWc.goForward();
     }
   });
 }
 
-function createWindow() {
-  loadAppState();
-  const iconPath = path.join(__dirname, "icon.ico");
+function reloadActiveTab(hard) {
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  if (hard) entry.view.webContents.reloadIgnoringCache();
+  else entry.view.webContents.reload();
+}
 
-  mainWindow = new BrowserWindow({
-    title: "One Zenvarex",
-    width: appState.width,
-    height: appState.height,
-    x: typeof appState.x === "number" ? appState.x : undefined,
-    y: typeof appState.y === "number" ? appState.y : undefined,
-    minWidth: 1024,
-    minHeight: 660,
-    backgroundColor: "#0c1b24",
-    icon: iconPath,
-    titleBarStyle: "hidden",
-    titleBarOverlay: {
-      color: "#11284b",
-      symbolColor: "#e2e8f0",
-      height: TOPBAR_HEIGHT
-    },
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
-  });
-
-  if (appState.isMaximized) {
-    mainWindow.maximize();
+function revealTabIfActive(tabKey) {
+  const entry = tabPool.get(tabKey);
+  if (!entry) return;
+  if (entry.revealTimer) {
+    clearTimeout(entry.revealTimer);
+    entry.revealTimer = null;
   }
+  entry.ready = true;
+  if (activeTab === tabKey) {
+    updateAllViewBounds();
+  }
+  pushShellState();
+}
 
-  Menu.setApplicationMenu(null);
+function createTabView(tabKey, isBackgroundPrewarm = false) {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  if (tabPool.has(tabKey)) return tabPool.get(tabKey);
 
-  contentView = new WebContentsView({
+  const iconPath = path.join(__dirname, "icon.ico");
+  const targetUrl = ROUTES[tabKey] || ROUTES.registrations;
+
+  const view = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -341,13 +434,31 @@ function createWindow() {
     }
   });
 
-  mainWindow.contentView.addChildView(contentView);
+  view.setBackgroundColor("#eef3f8");
+  view.setBounds(getContentRect());
+  view.setVisible(false);
+  mainWindow.contentView.addChildView(view);
 
-  const wc = contentView.webContents;
+  const entry = {
+    key: tabKey,
+    view,
+    ready: false,
+    loading: true,
+    cssKey: null,
+    lastUrl: targetUrl,
+    revealTimer: null,
+    isPrewarm: !!isBackgroundPrewarm
+  };
+  tabPool.set(tabKey, entry);
+
+  const wc = view.webContents;
   wc.setUserAgent(wc.getUserAgent() + " OneZenvarexWindows/" + app.getVersion());
-
-  attachShortcuts(mainWindow.webContents);
   attachShortcuts(wc);
+
+  // Safety reveal fallback in case an external resource delays dom-ready
+  entry.revealTimer = setTimeout(() => {
+    if (!entry.ready) revealTabIfActive(tabKey);
+  }, 5500);
 
   // Native Windows Right-Click Context Menu
   wc.on("context-menu", (_event, params) => {
@@ -367,40 +478,52 @@ function createWindow() {
     }
     if (items.length) items.push({ type: "separator" });
     items.push(
-      { label: "Reload", click: () => wc.reload() },
+      { label: "Refresh Current Tab", click: () => wc.reload() },
       { label: "Print / Save as PDF", click: () => wc.print({ printBackground: true }) }
     );
     Menu.buildFromTemplate(items).popup({ window: mainWindow });
   });
 
-  // Loading & Navigation state syncing
   wc.on("did-start-loading", () => {
-    isLoading = true;
-    pushShellState();
+    entry.loading = true;
+    if (activeTab === tabKey) pushShellState();
+  });
+
+  // ZERO-FLASH ENGINE: Inject Clean Desktop CSS immediately on dom-ready BEFORE revealing view!
+  wc.on("dom-ready", async () => {
+    entry.cssKey = null;
+    await syncDesktopCssForEntry(entry);
+    revealTabIfActive(tabKey);
+    maybeStartPrewarming(wc.getURL() || "");
+  });
+
+  wc.on("did-finish-load", async () => {
+    entry.loading = false;
+    await syncDesktopCssForEntry(entry);
+    if (!entry.ready) revealTabIfActive(tabKey);
+    else if (activeTab === tabKey) pushShellState();
+
+    // Continue sequential background pre-warming cleanly one tab at a time
+    if (entry.isPrewarm) {
+      entry.isPrewarm = false;
+      scheduleNextPrewarm();
+    } else {
+      maybeStartPrewarming(wc.getURL() || "");
+    }
   });
 
   wc.on("did-stop-loading", () => {
-    isLoading = false;
-    pushShellState();
-  });
-
-  wc.on("did-finish-load", () => {
-    insertedCssKey = null;
-    syncDesktopCss();
-    pushShellState();
+    entry.loading = false;
+    if (activeTab === tabKey) pushShellState();
   });
 
   wc.on("did-navigate", (_ev, url) => {
-    if (url && url.startsWith("http")) lastTargetUrl = url;
-    pushShellState();
+    if (url && url.startsWith("http")) entry.lastUrl = url;
+    if (activeTab === tabKey) pushShellState();
   });
 
   wc.on("did-navigate-in-page", () => {
-    pushShellState();
-  });
-
-  wc.on("page-title-updated", () => {
-    pushShellState();
+    if (activeTab === tabKey) pushShellState();
   });
 
   wc.on("will-navigate", (event, url) => {
@@ -408,16 +531,23 @@ function createWindow() {
     if (!isInAppUrl(url)) {
       event.preventDefault();
       shell.openExternal(url);
-    } else {
-      lastTargetUrl = url;
+      return;
     }
+    // If user clicked a cross-tab navigation button inside WordPress, switch seamlessly to that cached tab!
+    const destKey = detectRouteKey(url);
+    if (destKey && destKey !== tabKey && isSimpleTabSwitchUrl(url, destKey)) {
+      event.preventDefault();
+      switchToTab(destKey);
+      return;
+    }
+    entry.lastUrl = url;
   });
 
   wc.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
     if (isMainFrame && errorCode !== -3 && !wc.isDestroyed()) {
-      isLoading = false;
+      entry.loading = false;
       wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
-      pushShellState();
+      revealTabIfActive(tabKey);
     }
   });
 
@@ -442,12 +572,85 @@ function createWindow() {
       };
     }
     if (isInAppUrl(url)) {
-      navigateTo(url);
+      const destKey = detectRouteKey(url);
+      if (destKey && isSimpleTabSwitchUrl(url, destKey)) {
+        switchToTab(destKey);
+      } else {
+        wc.loadURL(url).catch(() => {});
+      }
       return { action: "deny" };
     }
     shell.openExternal(url);
     return { action: "deny" };
   });
+
+  wc.loadURL(targetUrl).catch(() => {});
+  return entry;
+}
+
+function switchToTab(tabKey) {
+  if (!ROUTES[tabKey] || tabKey === "verify") return;
+  activeTab = tabKey;
+
+  if (!tabPool.has(tabKey)) {
+    // Hide currently visible view immediately so shell.html shimmer skeleton shows cleanly while new tab initializes
+    updateAllViewBounds();
+    pushShellState();
+    createTabView(tabKey, false);
+    return;
+  }
+
+  // Instant 0ms swap to already-warmed WebContentsView!
+  updateAllViewBounds();
+  pushShellState();
+}
+
+function handleRouteKey(key) {
+  if (key === "verify") {
+    shell.openExternal(ROUTES.verify);
+    return;
+  }
+  if (ROUTES[key]) {
+    switchToTab(key);
+  }
+}
+
+function createWindow() {
+  loadAppState();
+  syncCleanModeCookie();
+  const iconPath = path.join(__dirname, "icon.ico");
+
+  mainWindow = new BrowserWindow({
+    title: "One Zenvarex",
+    width: appState.width,
+    height: appState.height,
+    x: typeof appState.x === "number" ? appState.x : undefined,
+    y: typeof appState.y === "number" ? appState.y : undefined,
+    minWidth: 960,
+    minHeight: 640,
+    backgroundColor: "#0c1b24",
+    icon: iconPath,
+    titleBarStyle: "hidden",
+    titleBarOverlay: {
+      color: "#11284b",
+      symbolColor: "#e2e8f0",
+      height: TOPBAR_HEIGHT
+    },
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  if (appState.isMaximized) {
+    mainWindow.maximize();
+  }
+
+  Menu.setApplicationMenu(null);
+  attachShortcuts(mainWindow.webContents);
 
   // Smart Windows Downloads with auto-deduplication & topbar notification pill
   session.defaultSession.on("will-download", (_event, item) => {
@@ -467,34 +670,37 @@ function createWindow() {
     }
   });
 
-  // Keep WebContentsView bounds locked to client area across all resize/maximize events
   const refreshBounds = () => {
-    updateContentBounds();
-    setTimeout(updateContentBounds, 60);
+    updateAllViewBounds();
+    setTimeout(updateAllViewBounds, 60);
   };
-  mainWindow.on("resize", updateContentBounds);
+  mainWindow.on("resize", updateAllViewBounds);
   mainWindow.on("maximize", refreshBounds);
   mainWindow.on("unmaximize", refreshBounds);
   mainWindow.on("restore", refreshBounds);
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
-  mainWindow.on("close", saveAppState);
+  mainWindow.on("close", () => {
+    if (prewarmTimer) clearTimeout(prewarmTimer);
+    saveAppState();
+  });
   mainWindow.on("closed", () => {
-    contentView = null;
+    tabPool.clear();
     mainWindow = null;
   });
 
   mainWindow.once("ready-to-show", () => {
-    updateContentBounds();
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.show();
-      setTimeout(updateContentBounds, 50);
+      updateAllViewBounds();
+      setTimeout(updateAllViewBounds, 60);
     }
   });
 
   mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
-    updateContentBounds();
-    wc.loadURL(ROUTES.registrations).catch(() => {});
+    // Load initial Registrations tab immediately
+    createTabView("registrations", false);
+    pushShellState();
   });
 }
 
@@ -526,15 +732,16 @@ if (!gotLock) {
 
 // IPC Handlers
 ipcMain.on("zx-shell-ready", () => {
-  updateContentBounds();
+  updateAllViewBounds();
   pushShellState();
 });
 
 ipcMain.on("zx-open-route", (_ev, key) => handleRouteKey(key));
 
 ipcMain.on("zx-nav-action", (_ev, act) => {
-  if (!contentView || contentView.webContents.isDestroyed()) return;
-  const wc = contentView.webContents;
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
   if (act === "back" && wc.canGoBack()) wc.goBack();
   else if (act === "forward" && wc.canGoForward()) wc.goForward();
   else if (act === "reload") wc.reload();
@@ -547,8 +754,9 @@ ipcMain.on("zx-nav-action", (_ev, act) => {
 });
 
 ipcMain.on("zx-zoom", (_ev, dir) => {
-  if (!contentView || contentView.webContents.isDestroyed()) return;
-  const wc = contentView.webContents;
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
   if (dir === "in") wc.setZoomFactor(Math.min(1.5, wc.getZoomFactor() + 0.1));
   else if (dir === "out") wc.setZoomFactor(Math.max(0.7, wc.getZoomFactor() - 0.1));
   else wc.setZoomFactor(1.0);
@@ -556,20 +764,27 @@ ipcMain.on("zx-zoom", (_ev, dir) => {
 
 ipcMain.on("zx-toggle-sidebar", () => {
   appState.sidebarCollapsed = !appState.sidebarCollapsed;
-  updateContentBounds();
+  updateAllViewBounds();
   pushShellState();
   saveAppState();
 });
 
-ipcMain.on("zx-toggle-wp-chrome", () => {
+ipcMain.on("zx-toggle-wp-chrome", async () => {
   appState.cleanAppMode = !appState.cleanAppMode;
-  syncDesktopCss();
+  syncCleanModeCookie();
+  // Sync live across every cached tab in the pool!
+  for (const entry of tabPool.values()) {
+    await syncDesktopCssForEntry(entry);
+  }
   pushShellState();
   saveAppState();
 });
 
 ipcMain.on("zx-retry-online", () => {
-  navigateTo(lastTargetUrl || ROUTES.registrations);
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[activeTab] || ROUTES.registrations);
+  entry.view.webContents.loadURL(target).catch(() => {});
 });
 
 ipcMain.on("zx-show-file", (_ev, filePath) => {

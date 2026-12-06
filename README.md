@@ -1,6 +1,10 @@
-# One Zenvarex — Windows PC Desktop App (v1.2.0 — Executive Native UI)
+# One Zenvarex — Windows PC Desktop App (v1.3.0 — Instant Tab Cache & Zero-Flash Engine)
 
-Native Windows 10/11 Electron desktop shell with a custom frameless titlebar, collapsible left navigation sidebar, automatic Clean Desktop Mode (hides cluttered WordPress admin bars on ZENVAREX dashboards with a 1-click toggle), native right-click context menus, live PHT clock, and smart download notifications.
+## Performance & Loading Improvements in v1.3.0
+- **Instant 0ms Tab Switching:** Persistent `WebContentsView` tab pool keeps Registrations, Materials, Certificates, and Courses warm in memory—switching tabs no longer triggers a full WordPress page reload.
+- **Background Pre-Warming:** After login, background tabs load sequentially one-by-one (350ms stagger) so even your first click is instant without spiking server load.
+- **Zero-Flash Clean Desktop Mode:** Dual-layer CSS suppression (session cookie `zx_desktop_clean=1` for WordPress plugin v4.8.7 `admin_head` + immediate `dom-ready` Electron injection behind a shimmer skeleton) eliminates the WordPress sidebar/topbar flash completely.
+- **Zero Horizontal Overflow:** Enforced `box-sizing: border-box` on `#wpbody-content` so all 4 KPI cards and 4 Belt cards fit cleanly on 1280px–1366px Windows screens.
 
 ## Flat Root Files (Upload via GitHub "choose your files")
 1. `package.json`
@@ -10,15 +14,3 @@ Native Windows 10/11 Electron desktop shell with a custom frameless titlebar, co
 5. `offline.html`
 6. `icon.ico`
 7. `icon.png`
-
-## Keyboard Shortcuts
-- `Ctrl + 1` — Registrations Dashboard
-- `Ctrl + 2` — Training Materials Manager
-- `Ctrl + 3` — Certificates & Digital Badges
-- `Ctrl + 4` — Course Settings
-- `Ctrl + 5` — One Zenvarex Card View
-- `Ctrl + 6` — Public `/verify/` Portal
-- `Ctrl + B` — Collapse / Expand Left Sidebar
-- `Ctrl + P` — Print / Save Certificate PDF
-- `F5` / `Ctrl + R` — Reload (`Ctrl + Shift + R` Hard Reload)
-- `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` — Zoom In / Out / Reset

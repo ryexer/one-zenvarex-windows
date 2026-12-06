@@ -10,13 +10,10 @@
       --zx-side-w: 226px;
       --zx-navy-950: #09151d;
       --zx-navy-900: #0c1b24;
-      --zx-navy-800: #112438;
-      --zx-blue: #20419a;
       --zx-cyan: #06bcd3;
-      --zx-cyan-soft: rgba(6, 188, 211, 0.16);
       --zx-border: rgba(148, 163, 184, 0.16);
       --zx-text: #f1f5f9;
-      --zx-muted: #94a3b8;
+      --zx-canvas: #eef3f8;
     }
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -25,7 +22,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--zx-navy-900);
+      background: var(--zx-canvas);
       color: var(--zx-text);
       font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -42,7 +39,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 144px 0 12px; /* Right reserve for Windows 11 TitleBarOverlay buttons */
+      padding: 0 144px 0 12px;
       background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #142f5c 100%);
       border-bottom: 1px solid rgba(6, 188, 211, 0.22);
       -webkit-app-region: drag;
@@ -106,13 +103,8 @@
       color: #ffffff;
       border-color: rgba(255, 255, 255, 0.12);
     }
-    .zxd-tbtn:disabled {
-      opacity: 0.34;
-      cursor: default;
-    }
-    .zxd-tbtn.is-spinning svg {
-      animation: zxdSpin .75s linear infinite;
-    }
+    .zxd-tbtn:disabled { opacity: 0.34; cursor: default; }
+    .zxd-tbtn.is-spinning svg { animation: zxdSpin .75s linear infinite; }
     @keyframes zxdSpin { to { transform: rotate(360deg); } }
 
     .zxd-page-crumb {
@@ -126,7 +118,6 @@
       max-width: 320px;
     }
 
-    /* Download Notification Pill inside Topbar (never obscured by WebContentsView) */
     .zxd-dl-pill {
       display: none;
       align-items: center;
@@ -142,11 +133,7 @@
       max-width: 280px;
     }
     .zxd-dl-pill.is-show { display: inline-flex; }
-    .zxd-dl-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .zxd-dl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .zxd-dl-open {
       border: none;
       border-radius: 999px;
@@ -183,7 +170,7 @@
       box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
     }
 
-    /* Animated 2.5px Cyan Progress Bar Along Bottom Edge of Titlebar */
+    /* Animated 2.5px Cyan Progress Bar */
     .zxd-progress {
       position: fixed;
       top: 41.5px;
@@ -194,21 +181,21 @@
       pointer-events: none;
       overflow: hidden;
       opacity: 0;
-      transition: opacity .18s ease;
+      transition: opacity .15s ease;
     }
     .zxd-progress.is-loading { opacity: 1; }
     .zxd-progress-bar {
       width: 38%;
       height: 100%;
       background: linear-gradient(90deg, transparent 0%, #06bcd3 45%, #67e8f9 100%);
-      animation: zxdSlide 1.15s ease-in-out infinite;
+      animation: zxdSlide 1.05s ease-in-out infinite;
     }
     @keyframes zxdSlide {
       0% { transform: translateX(-110%); }
       100% { transform: translateX(320%); }
     }
 
-    /* Executive Left Navigation Sidebar */
+    /* Collapsible Executive Left Navigation Sidebar */
     .zxd-sidebar {
       position: fixed;
       top: var(--zx-topbar-h);
@@ -233,11 +220,7 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    .zxd-nav-group {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
+    .zxd-nav-group { display: flex; flex-direction: column; gap: 3px; }
     .zxd-nav-btn {
       position: relative;
       display: flex;
@@ -264,10 +247,7 @@
       stroke: #94a3b8;
       transition: stroke .14s ease;
     }
-    .zxd-nav-btn:hover {
-      background: rgba(255, 255, 255, 0.07);
-      color: #ffffff;
-    }
+    .zxd-nav-btn:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
     .zxd-nav-btn:hover svg { stroke: #e2e8f0; }
     .zxd-nav-btn.is-active {
       background: linear-gradient(90deg, rgba(6, 188, 211, 0.2) 0%, rgba(32, 65, 154, 0.24) 100%);
@@ -286,11 +266,16 @@
       background: var(--zx-cyan);
     }
     .zxd-nav-btn.is-active svg { stroke: #67e8f9; }
-    .zxd-nav-txt {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .zxd-nav-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .zxd-warm-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: transparent;
+      flex-shrink: 0;
+      transition: background-color .2s ease;
     }
+    .zxd-nav-btn.is-warm .zxd-warm-dot { background: rgba(52, 211, 153, 0.72); }
     .zxd-kbd {
       font-size: 10px;
       font-weight: 700;
@@ -306,11 +291,7 @@
       border-color: rgba(103, 232, 249, 0.28);
     }
 
-    .zxd-divider {
-      height: 1px;
-      background: var(--zx-border);
-      margin: 10px 6px;
-    }
+    .zxd-divider { height: 1px; background: var(--zx-border); margin: 10px 6px; }
 
     .zxd-side-foot {
       margin-top: auto;
@@ -333,10 +314,68 @@
       color: #67e8f9;
       flex-shrink: 0;
     }
-    .zxd-mode-pill.is-wp {
-      background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
+    .zxd-mode-pill.is-wp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    /* Branded Shimmer Loading Canvas (visible ONLY while an uncached tab initializes cleanly before first paint) */
+    .zxd-canvas {
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      bottom: 0;
+      padding: 18px 22px;
+      background: var(--zx-canvas);
+      overflow: hidden;
+      z-index: 5;
     }
+    .zxd-skel-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .zxd-skel {
+      border-radius: 14px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: zxdShimmer 1.3s ease-in-out infinite;
+    }
+    @keyframes zxdShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .zxd-skel-hdr {
+      height: 76px;
+      background: linear-gradient(135deg, #0c1b24 0%, #15316b 55%, #20419a 100%);
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+      gap: 12px;
+      color: #ffffff;
+    }
+    .zxd-skel-spin {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #06bcd3;
+      border-radius: 50%;
+      animation: zxdSpin .75s linear infinite;
+    }
+    .zxd-skel-hdr strong { font-size: 16px; font-weight: 800; }
+    .zxd-skel-hdr span { font-size: 12px; color: #a5f3fc; margin-left: auto; font-weight: 600; }
+    .zxd-skel-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .zxd-skel-kpi {
+      height: 98px;
+      border-top: 4px solid #cbd5e1;
+      background-color: #ffffff;
+    }
+    .zxd-skel-bar { height: 48px; }
+    .zxd-skel-table { height: 340px; }
 
     /* Collapsed Icon-Only Sidebar (64px) */
     body.is-collapsed { --zx-side-w: 64px; }
@@ -344,6 +383,7 @@
     body.is-collapsed .zxd-sec-label,
     body.is-collapsed .zxd-nav-txt,
     body.is-collapsed .zxd-kbd,
+    body.is-collapsed .zxd-warm-dot,
     body.is-collapsed .zxd-mode-pill { display: none; }
     body.is-collapsed .zxd-nav-btn { justify-content: center; padding: 0; }
   </style>
@@ -355,7 +395,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.2</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.3</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -364,7 +404,7 @@
       <button type="button" id="btn-fwd" class="zxd-tbtn zxd-no-drag" title="Forward (Alt+Right)" disabled>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>
-      <button type="button" id="btn-reload" class="zxd-tbtn zxd-no-drag" title="Reload (F5 / Shift+Click Hard Reload)">
+      <button type="button" id="btn-reload" class="zxd-tbtn zxd-no-drag" title="Refresh Active Tab (F5 / Shift+Click Hard Reload)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
       </button>
 
@@ -402,24 +442,28 @@
       <button type="button" class="zxd-nav-btn is-active" data-route="registrations" title="Registrations (Ctrl+1)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         <span class="zxd-nav-txt">Registrations</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^1</span>
       </button>
 
       <button type="button" class="zxd-nav-btn" data-route="materials" title="Training Materials (Ctrl+2)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span class="zxd-nav-txt">Materials</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^2</span>
       </button>
 
       <button type="button" class="zxd-nav-btn" data-route="certificates" title="Certificates &amp; Badges (Ctrl+3)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
         <span class="zxd-nav-txt">Certificates</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^3</span>
       </button>
 
       <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+4)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
         <span class="zxd-nav-txt">Courses</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^4</span>
       </button>
     </nav>
@@ -430,6 +474,7 @@
       <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View (Ctrl+5)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
         <span class="zxd-nav-txt">Card View</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
         <span class="zxd-kbd">^5</span>
       </button>
 
@@ -459,6 +504,25 @@
     </div>
   </aside>
 
+  <!-- Branded Shimmer Loading Canvas (shown ONLY while a tab prepares cleanly before revealing) -->
+  <main class="zxd-canvas" aria-hidden="true">
+    <div class="zxd-skel-inner">
+      <div class="zxd-skel zxd-skel-hdr">
+        <div class="zxd-skel-spin"></div>
+        <strong id="zxd-skel-title">Loading Workspace...</strong>
+        <span>Syncing live from zenvarex.com</span>
+      </div>
+      <div class="zxd-skel-kpis">
+        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#20419a;"></div>
+        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#06bcd3;"></div>
+        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#059669;"></div>
+        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#f59e0b;"></div>
+      </div>
+      <div class="zxd-skel zxd-skel-bar"></div>
+      <div class="zxd-skel zxd-skel-table"></div>
+    </div>
+  </main>
+
   <script>
     (function () {
       const api = window.ONE_ZENVAREX_DESKTOP;
@@ -473,6 +537,7 @@
       const btnCollapse = document.getElementById("btn-collapse");
       const modePill = document.getElementById("zxd-mode-pill");
       const crumbEl = document.getElementById("zxd-crumb");
+      const skelTitle = document.getElementById("zxd-skel-title");
       const progEl = document.getElementById("zxd-progress");
       const dlPill = document.getElementById("zxd-dl-pill");
       const dlName = document.getElementById("zxd-dl-name");
@@ -522,14 +587,20 @@
         btnFwd.disabled = !st.canGoForward;
         progEl.classList.toggle("is-loading", !!st.isLoading);
         btnReload.classList.toggle("is-spinning", !!st.isLoading);
-        if (st.title) crumbEl.textContent = st.title;
+        if (st.title) {
+          crumbEl.textContent = st.title;
+          skelTitle.textContent = "Loading " + st.title + "...";
+        }
         if (st.version) document.getElementById("zxd-ver").textContent = "v" + st.version;
 
         modePill.textContent = st.cleanAppMode ? "Clean" : "WP Full";
         modePill.classList.toggle("is-wp", !st.cleanAppMode);
 
+        const warmList = Array.isArray(st.warmTabs) ? st.warmTabs : [];
         document.querySelectorAll("[data-route]").forEach((btn) => {
-          btn.classList.toggle("is-active", btn.getAttribute("data-route") === st.activeRoute);
+          const r = btn.getAttribute("data-route");
+          btn.classList.toggle("is-active", r === st.activeRoute);
+          btn.classList.toggle("is-warm", warmList.indexOf(r) !== -1);
         });
       });
 
