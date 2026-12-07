@@ -14,7 +14,9 @@ const ROUTES = {
   exams: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-exams",
   coaching: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-coaching",
   certificates: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-certificates",
+  sms: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-sms",
   settings: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-course-manager",
+  backup: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-backup",
   app: "https://zenvarex.com/?zx_cm_app=1",
   plugins: "https://zenvarex.com/wp-admin/plugins.php",
   verify: "https://zenvarex.com/verify/"
@@ -27,7 +29,9 @@ const ROUTE_TITLES = {
   exams: "Exams & Tier 2 Projects",
   coaching: "Coaching Scheduler",
   certificates: "Certificates & Digital Badges",
+  sms: "SMS & Quick-Text (Semaphore)",
   settings: "Course Settings",
+  backup: "Backup, Restore & Data Vault",
   app: "One Zenvarex Card View",
   plugins: "WordPress Plugins"
 };
@@ -195,7 +199,9 @@ function isZenvarexAdminUrl(urlString) {
     urlString.includes("page=zenvarex-exams") ||
     urlString.includes("page=zenvarex-coaching") ||
     urlString.includes("page=zenvarex-certificates") ||
-    urlString.includes("page=zenvarex-course-manager")
+    urlString.includes("page=zenvarex-sms") ||
+    urlString.includes("page=zenvarex-course-manager") ||
+    urlString.includes("page=zenvarex-backup")
   );
 }
 
@@ -207,7 +213,9 @@ function detectRouteKey(urlString) {
   if (urlString.includes("page=zenvarex-exams")) return "exams";
   if (urlString.includes("page=zenvarex-coaching")) return "coaching";
   if (urlString.includes("page=zenvarex-certificates")) return "certificates";
+  if (urlString.includes("page=zenvarex-sms")) return "sms";
   if (urlString.includes("page=zenvarex-course-manager")) return "settings";
+  if (urlString.includes("page=zenvarex-backup")) return "backup";
   if (urlString.includes("zx_cm_app=1")) return "app";
   if (urlString.includes("plugins.php") || urlString.includes("plugin-install.php")) return "plugins";
   return "";
@@ -224,7 +232,9 @@ function isSimpleTabSwitchUrl(urlString, targetKey) {
       exams: "zenvarex-exams",
       coaching: "zenvarex-coaching",
       certificates: "zenvarex-certificates",
-      settings: "zenvarex-course-manager"
+      sms: "zenvarex-sms",
+      settings: "zenvarex-course-manager",
+      backup: "zenvarex-backup"
     };
     if (!allowedPages[targetKey]) return false;
     const keys = Array.from(u.searchParams.keys());
@@ -335,9 +345,9 @@ function attachShortcuts(wc) {
       if (key === "4") { event.preventDefault(); handleRouteKey("exams"); return; }
       if (key === "5") { event.preventDefault(); handleRouteKey("coaching"); return; }
       if (key === "6") { event.preventDefault(); handleRouteKey("certificates"); return; }
-      if (key === "7") { event.preventDefault(); handleRouteKey("settings"); return; }
-      if (key === "8") { event.preventDefault(); handleRouteKey("app"); return; }
-      if (key === "9") { event.preventDefault(); handleRouteKey("verify"); return; }
+      if (key === "7") { event.preventDefault(); handleRouteKey("sms"); return; }
+      if (key === "8") { event.preventDefault(); handleRouteKey("settings"); return; }
+      if (key === "9") { event.preventDefault(); handleRouteKey("backup"); return; }
       if (key === "b") {
         event.preventDefault();
         appState.sidebarCollapsed = !appState.sidebarCollapsed;
@@ -469,6 +479,7 @@ function createTabView(tabKey) {
     key: tabKey,
     view,
     ready: false,
+    hasLoadedOnce: false,
     loading: true,
     cssKey: null,
     lastUrl: targetUrl,
@@ -524,6 +535,8 @@ function createTabView(tabKey) {
 
   wc.on("did-finish-load", async () => {
     entry.loading = false;
+    const loadedUrl = wc.getURL() || "";
+    if (loadedUrl.startsWith("http")) entry.hasLoadedOnce = true;
     await syncDesktopCssForEntry(entry);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
@@ -562,7 +575,9 @@ function createTabView(tabKey) {
   wc.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
     if (isMainFrame && errorCode !== -3 && !wc.isDestroyed()) {
       entry.loading = false;
-      wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
+      if (!entry.hasLoadedOnce) {
+        wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
+      }
       revealTabIfActive(tabKey);
     }
   });

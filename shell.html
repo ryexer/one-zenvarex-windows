@@ -395,7 +395,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.6.1</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.7</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -481,22 +481,35 @@
         <span class="zxd-kbd">^6</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+7)">
+      <button type="button" class="zxd-nav-btn" data-route="sms" title="SMS &amp; Quick-Text via Semaphore (Ctrl+7)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span class="zxd-nav-txt">SMS &amp; Text</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
+        <span class="zxd-kbd">^7</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+8)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span class="zxd-nav-txt">Courses</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^7</span>
+        <span class="zxd-kbd">^8</span>
+      </button>
+
+      <button type="button" class="zxd-nav-btn" data-route="backup" title="Backup, Restore &amp; Redundancy Inspector (Ctrl+9)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+        <span class="zxd-nav-txt">Backup &amp; Data</span>
+        <span class="zxd-warm-dot" aria-hidden="true"></span>
+        <span class="zxd-kbd">^9</span>
       </button>
     </nav>
 
     <div class="zxd-divider"></div>
     <div class="zxd-sec-label">Quick Views</div>
     <nav class="zxd-nav-group">
-      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View (Ctrl+8)">
+      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
         <span class="zxd-nav-txt">Card View</span>
         <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^8</span>
       </button>
 
       <button type="button" class="zxd-nav-btn" data-route="plugins" title="WordPress Plugins (Upload Plugin Updates)">
@@ -504,7 +517,7 @@
         <span class="zxd-nav-txt">WP Plugins</span>
       </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal (Ctrl+9)">
+      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
         <span class="zxd-nav-txt">/verify/ Portal</span>
       </button>
