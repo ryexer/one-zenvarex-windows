@@ -2,8 +2,7 @@ name: Build One Zenvarex Windows PC App
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
@@ -23,54 +22,96 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify required repository structure
-        shell: pwsh
-        run: |
-          $required = @(
-            "package.json",
-            "src/main.js",
-            "src/preload.js",
-            "src/settings.html",
-            "src/offline.html",
-            "assets/icon-192.png",
-            "assets/tray-icon.png",
-            "build/icon.ico"
-          )
-          $missing = @()
-          foreach ($p in $required) {
-            if (-not (Test-Path $p)) { $missing += $p }
-          }
-          if ($missing.Count -gt 0) {
-            Write-Error ("Missing required files: " + ($missing -join ", ") + ". Ensure src/, assets/, and build/ folders are preserved at repo root.")
-            exit 1
-          }
-          Write-Host "All required desktop source & asset files verified."
-
-      - name: Setup Node.js 20
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: Install dependencies & compile Windows EXE
+      - name: Pre-seed winCodeSign cache (skip macOS symlinks)
+        shell: pwsh
+        run: |
+          $cacheDir = "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign\winCodeSign-2.6.0"
+          if (-not (Test-Path $cacheDir)) {
+            New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+            $archive = "$env:TEMP\winCodeSign-2.6.0.7z"
+            Invoke-WebRequest -Uri "https://github.com/electron-userland/electron-builder-binaries/releases/download/winCodeSign-2.6.0/winCodeSign-2.6.0.7z" -OutFile $archive
+            $sevenZip = if (Get-Command 7z -ErrorAction SilentlyContinue) { "7z" } else { "C:\Program Files\7-Zip\7z.exe" }
+            & $sevenZip x $archive "-o$cacheDir" "-xr!darwin" -y | Out-Null
+          }
+
+      - name: Stage flat project & compile Windows EXE
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
-          npm install
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run build:win
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $env:GITHUB_WORKSPACE "_stage"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-      - name: Verify built .exe files
-        shell: pwsh
-        run: |
-          $files = Get-ChildItem -Path dist -Filter "*.exe" -ErrorAction SilentlyContinue
-          if (-not $files -or $files.Count -eq 0) {
-            Write-Error "No .exe files found in dist/"
+          $skipDirs = @(".git", "node_modules", "_stage", "dist", "release", ".github")
+          $allFiles = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -File | Where-Object {
+            $parts = $_.FullName.Split([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+            $excluded = $false
+            foreach ($d in $skipDirs) {
+              if ($parts -contains $d) { $excluded = $true; break }
+            }
+            -not $excluded
+          }
+
+          $needed = @("package.json", "main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png")
+          $missing = @()
+          foreach ($name in $needed) {
+            # Prefer root-level file first (shortest path) so legacy src/ files never override flat v1.9.0 files
+            $match = $allFiles | Where-Object { $_.Name -ieq $name } | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+            if ($null -eq $match) {
+              $missing += $name
+            } else {
+              Write-Host "Staged $name <- $($match.FullName)"
+              Copy-Item -LiteralPath $match.FullName -Destination (Join-Path $stage $name) -Force
+            }
+          }
+
+          if ($missing.Count -gt 0) {
+            Write-Host "=== Files currently in repository ==="
+            $allFiles | ForEach-Object { Write-Host " - $($_.FullName)" }
+            Write-Error ("Missing required file(s): " + ($missing -join ", ") + ". Upload all 7 flat files from one-zenvarex-windows-v1.9.0.zip to your repository root.")
             exit 1
           }
-          $files | Select-Object Name, @{Name="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
+
+          $pkgPath = Join-Path $stage "package.json"
+          $pkg = Get-Content -Raw -LiteralPath $pkgPath | ConvertFrom-Json
+          $pkg.main = "main.js"
+          if (-not $pkg.build) { $pkg | Add-Member -NotePropertyName build -NotePropertyValue ([pscustomobject]@{}) }
+          $pkg.build.asar = $true
+          $pkg.build.publish = $null
+          $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png", "package.json")
+          $pkg.build.directories = [pscustomobject]@{ output = "dist" }
+          if ($pkg.build.win) {
+            $pkg.build.win.icon = "icon.ico"
+          }
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $pkgPath -Encoding utf8NoBOM
+
+          Push-Location $stage
+          Write-Host "=== Staged build files ==="
+          Get-ChildItem | Format-Table Name, Length -AutoSize
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+          $outDir = Join-Path $env:GITHUB_WORKSPACE "release"
+          if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $exes = Get-ChildItem -Path (Join-Path $stage "dist") -File -Filter "*.exe"
+          if (-not $exes -or $exes.Count -eq 0) {
+            Write-Error "No .exe files were produced in dist/"
+            exit 1
+          }
+          $exes | Copy-Item -Destination $outDir -Force
+          Write-Host "=== Compiled EXE artifacts ==="
+          Get-ChildItem $outDir | Select-Object Name, @{Name="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
 
       - name: Free old GitHub Actions artifact storage (clean)
         shell: pwsh
@@ -117,6 +158,6 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            dist/*.exe
+            release/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

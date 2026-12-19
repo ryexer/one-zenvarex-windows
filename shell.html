@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-zx-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,6 +14,15 @@
       --zx-border: rgba(148, 163, 184, 0.16);
       --zx-text: #f1f5f9;
       --zx-canvas: #eef3f8;
+      --zx-skel-a: #e2e8f0;
+      --zx-skel-b: #f1f5f9;
+      --zx-skel-card: #ffffff;
+    }
+    html[data-zx-theme="dark"] {
+      --zx-canvas: #0c1b24;
+      --zx-skel-a: #132736;
+      --zx-skel-b: #1a3346;
+      --zx-skel-card: #122330;
     }
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -48,7 +57,7 @@
     .zxd-top-left, .zxd-top-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
     }
     .zxd-no-drag { -webkit-app-region: no-drag; }
@@ -130,7 +139,7 @@
       color: #d1fae5;
       font-size: 11.5px;
       font-weight: 600;
-      max-width: 280px;
+      max-width: 260px;
     }
     .zxd-dl-pill.is-show { display: inline-flex; }
     .zxd-dl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -206,34 +215,95 @@
       border-right: 1px solid rgba(148, 163, 184, 0.16);
       display: flex;
       flex-direction: column;
-      padding: 12px 10px 12px;
+      padding: 10px 8px 10px;
       z-index: 20;
       overflow: hidden;
     }
+
+    /* Compact Sidebar Filter Box */
+    .zxd-filter-wrap {
+      position: relative;
+      margin: 0 2px 6px;
+      flex-shrink: 0;
+    }
+    .zxd-filter-wrap svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 13px;
+      height: 13px;
+      stroke: #64748b;
+      pointer-events: none;
+    }
+    .zxd-filter-in {
+      width: 100%;
+      height: 30px;
+      padding: 0 28px 0 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f1f5f9;
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+      transition: border-color .14s ease, background-color .14s ease;
+    }
+    .zxd-filter-in::placeholder { color: #64748b; }
+    .zxd-filter-in:focus {
+      border-color: rgba(6, 188, 211, 0.55);
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .zxd-filter-kbd {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    /* Scrollable Middle Module Rail */
+    .zxd-nav-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 2px;
+    }
+    .zxd-nav-scroll::-webkit-scrollbar { width: 5px; }
+    .zxd-nav-scroll::-webkit-scrollbar-track { background: transparent; }
+    .zxd-nav-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 999px; }
+    .zxd-nav-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
     .zxd-sec-label {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
       letter-spacing: 0.09em;
       text-transform: uppercase;
       color: #64748b;
-      padding: 8px 10px 6px;
+      padding: 8px 9px 4px;
       white-space: nowrap;
       overflow: hidden;
     }
-    .zxd-nav-group { display: flex; flex-direction: column; gap: 3px; }
+    .zxd-sec-label:first-child { padding-top: 2px; }
+    .zxd-nav-group { display: flex; flex-direction: column; gap: 2px; }
     .zxd-nav-btn {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       width: 100%;
-      height: 39px;
-      padding: 0 11px;
+      height: 34px;
+      padding: 0 9px;
       border: 1px solid transparent;
-      border-radius: 10px;
+      border-radius: 9px;
       background: transparent;
       color: #cbd5e1;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       text-align: left;
       cursor: pointer;
@@ -241,8 +311,8 @@
       transition: background-color .14s ease, color .14s ease, border-color .14s ease;
     }
     .zxd-nav-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 15.5px;
+      height: 15.5px;
       flex-shrink: 0;
       stroke: #94a3b8;
       transition: stroke .14s ease;
@@ -259,14 +329,34 @@
       content: "";
       position: absolute;
       left: 0;
-      top: 8px;
-      bottom: 8px;
+      top: 7px;
+      bottom: 7px;
       width: 3px;
       border-radius: 0 4px 4px 0;
       background: var(--zx-cyan);
     }
     .zxd-nav-btn.is-active svg { stroke: #67e8f9; }
+    .zxd-nav-btn.is-hidden { display: none; }
     .zxd-nav-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+
+    .zxd-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .zxd-badge.is-show { display: inline-flex; }
+    .zxd-badge.is-amber { background: #f59e0b; color: #0c1b24; }
+
     .zxd-warm-dot {
       width: 5px;
       height: 5px;
@@ -277,13 +367,13 @@
     }
     .zxd-nav-btn.is-warm .zxd-warm-dot { background: rgba(52, 211, 153, 0.72); }
     .zxd-kbd {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #64748b;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(148, 163, 184, 0.14);
-      padding: 1px 5px;
-      border-radius: 5px;
+      padding: 1px 4px;
+      border-radius: 4px;
       flex-shrink: 0;
     }
     .zxd-nav-btn.is-active .zxd-kbd {
@@ -291,15 +381,17 @@
       border-color: rgba(103, 232, 249, 0.28);
     }
 
-    .zxd-divider { height: 1px; background: var(--zx-border); margin: 10px 6px; }
+    .zxd-divider { height: 1px; background: var(--zx-border); margin: 7px 6px; }
+    .zxd-sec-group.is-hidden { display: none; }
 
     .zxd-side-foot {
-      margin-top: auto;
-      padding-top: 10px;
+      margin-top: 6px;
+      padding-top: 8px;
       border-top: 1px solid var(--zx-border);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
+      flex-shrink: 0;
     }
     .zxd-mode-pill {
       display: inline-block;
@@ -316,7 +408,7 @@
     }
     .zxd-mode-pill.is-wp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 
-    /* Branded Shimmer Loading Canvas (visible ONLY while an uncached tab initializes cleanly before first paint) */
+    /* Branded Shimmer Loading Canvas (shown ONLY while an uncached tab initializes cleanly before first paint) */
     .zxd-canvas {
       position: fixed;
       top: var(--zx-topbar-h);
@@ -337,7 +429,7 @@
     }
     .zxd-skel {
       border-radius: 14px;
-      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background: linear-gradient(90deg, var(--zx-skel-a) 25%, var(--zx-skel-b) 50%, var(--zx-skel-a) 75%);
       background-size: 200% 100%;
       animation: zxdShimmer 1.3s ease-in-out infinite;
     }
@@ -372,20 +464,36 @@
     .zxd-skel-kpi {
       height: 98px;
       border-top: 4px solid #cbd5e1;
-      background-color: #ffffff;
+      background-color: var(--zx-skel-card);
     }
     .zxd-skel-bar { height: 48px; }
     .zxd-skel-table { height: 340px; }
 
     /* Collapsed Icon-Only Sidebar (64px) */
     body.is-collapsed { --zx-side-w: 64px; }
-    body.is-collapsed .zxd-sidebar { padding: 12px 8px; }
+    body.is-collapsed .zxd-sidebar { padding: 10px 7px; }
+    body.is-collapsed .zxd-filter-wrap,
     body.is-collapsed .zxd-sec-label,
     body.is-collapsed .zxd-nav-txt,
     body.is-collapsed .zxd-kbd,
     body.is-collapsed .zxd-warm-dot,
     body.is-collapsed .zxd-mode-pill { display: none; }
     body.is-collapsed .zxd-nav-btn { justify-content: center; padding: 0; }
+    body.is-collapsed .zxd-badge.is-show {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      font-size: 9px;
+    }
+
+    /* Edge-to-Edge True Fullscreen (F11) */
+    body.is-fullscreen .zxd-topbar,
+    body.is-fullscreen .zxd-sidebar,
+    body.is-fullscreen .zxd-progress { display: none; }
+    body.is-fullscreen .zxd-canvas { top: 0; left: 0; }
   </style>
 </head>
 <body>
@@ -395,7 +503,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.7</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.9</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -408,7 +516,7 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
       </button>
 
-      <span class="zxd-page-crumb" id="zxd-crumb">Registrations Dashboard</span>
+      <span class="zxd-page-crumb" id="zxd-crumb">Home — Action Inbox</span>
     </div>
 
     <div class="zxd-top-right zxd-no-drag">
@@ -417,6 +525,9 @@
         <button type="button" id="zxd-dl-open" class="zxd-dl-open">Show</button>
       </div>
 
+      <button type="button" id="btn-fs" class="zxd-tbtn" title="Toggle Fullscreen (F11 / Esc to exit)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+      </button>
       <button type="button" id="btn-print" class="zxd-tbtn" title="Print / Save as PDF (Ctrl+P)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
       </button>
@@ -437,91 +548,202 @@
 
   <!-- Collapsible Executive Left Navigation Rail -->
   <aside class="zxd-sidebar" aria-label="Workspace Navigation">
-    <div class="zxd-sec-label">Workspace</div>
-    <nav class="zxd-nav-group">
-      <button type="button" class="zxd-nav-btn is-active" data-route="registrations" title="Registrations (Ctrl+1)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        <span class="zxd-nav-txt">Registrations</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^1</span>
-      </button>
+    <div class="zxd-filter-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" id="zxd-filter" class="zxd-filter-in" placeholder="Jump to module..." autocomplete="off" />
+      <span class="zxd-filter-kbd">^/</span>
+    </div>
 
-      <button type="button" class="zxd-nav-btn" data-route="attendance" title="Attendance Tracker (Ctrl+2)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
-        <span class="zxd-nav-txt">Attendance</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^2</span>
-      </button>
+    <div class="zxd-nav-scroll" id="zxd-nav-scroll">
+      <!-- Core Operations (Ctrl+1 .. Ctrl+9) -->
+      <div class="zxd-sec-group" data-sec="core">
+        <div class="zxd-sec-label">Core Operations</div>
+        <nav class="zxd-nav-group">
+          <button type="button" class="zxd-nav-btn is-active" data-route="home" data-keywords="home inbox pulse dashboard overview" title="Home — Action Inbox (Ctrl+1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span class="zxd-nav-txt">Home</span>
+            <span class="zxd-badge" data-badge="home"></span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^1</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="materials" title="Training Materials (Ctrl+3)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span class="zxd-nav-txt">Materials</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^3</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="registrations" data-keywords="registrations proofs enrollments payments students" title="Registrations &amp; Proofs (Ctrl+2)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span class="zxd-nav-txt">Registrations</span>
+            <span class="zxd-badge is-amber" data-badge="registrations"></span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^2</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="exams" title="Exams &amp; Tier 2 Projects (Ctrl+4)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-        <span class="zxd-nav-txt">Exams &amp; Projects</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^4</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="attendance" data-keywords="attendance schedules zoom sessions qr" title="Attendance &amp; Schedules (Ctrl+3)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+            <span class="zxd-nav-txt">Attendance</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^3</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="coaching" title="1-on-1 Coaching Scheduler (Ctrl+5)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-        <span class="zxd-nav-txt">Coaching</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^5</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="materials" data-keywords="materials files slides handouts library" title="Training Materials (Ctrl+4)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span class="zxd-nav-txt">Materials</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^4</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="certificates" title="Certificates &amp; Badges (Ctrl+6)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-        <span class="zxd-nav-txt">Certificates</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^6</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="exams" data-keywords="assessments exams capstones tier 2 projects quiz" title="Assessments &amp; Capstones (Ctrl+5)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span class="zxd-nav-txt">Assessments</span>
+            <span class="zxd-badge is-amber" data-badge="exams"></span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^5</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="sms" title="SMS &amp; Quick-Text via Semaphore (Ctrl+7)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-        <span class="zxd-nav-txt">SMS &amp; Text</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^7</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="chat" data-keywords="live chat inbox messages support learner" title="Learner Live Chat (Ctrl+6)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span class="zxd-nav-txt">Live Chat</span>
+            <span class="zxd-badge" data-badge="chat"></span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^6</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="settings" title="Course Settings (Ctrl+8)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        <span class="zxd-nav-txt">Courses</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^8</span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="coaching" data-keywords="coaching 1-on-1 booking calendar mentor" title="1-on-1 Coaching (Ctrl+7)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span class="zxd-nav-txt">Coaching</span>
+            <span class="zxd-badge is-amber" data-badge="coaching"></span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^7</span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="backup" title="Backup, Restore &amp; Redundancy Inspector (Ctrl+9)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-        <span class="zxd-nav-txt">Backup &amp; Data</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-        <span class="zxd-kbd">^9</span>
-      </button>
-    </nav>
+          <button type="button" class="zxd-nav-btn" data-route="certificates" data-keywords="certificates badges openbadges pdf credentials" title="Certificates &amp; Badges (Ctrl+8)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            <span class="zxd-nav-txt">Certificates</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^8</span>
+          </button>
 
-    <div class="zxd-divider"></div>
-    <div class="zxd-sec-label">Quick Views</div>
-    <nav class="zxd-nav-group">
-      <button type="button" class="zxd-nav-btn" data-route="app" title="One Zenvarex Card View">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
-        <span class="zxd-nav-txt">Card View</span>
-        <span class="zxd-warm-dot" aria-hidden="true"></span>
-      </button>
+          <button type="button" class="zxd-nav-btn" data-route="courses" data-keywords="courses belts batches rates settings" title="Courses &amp; Batches (Ctrl+9)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+            <span class="zxd-nav-txt">Courses</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">^9</span>
+          </button>
+        </nav>
+      </div>
 
-      <button type="button" class="zxd-nav-btn" data-route="plugins" title="WordPress Plugins (Upload Plugin Updates)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-        <span class="zxd-nav-txt">WP Plugins</span>
-      </button>
+      <!-- Growth & Insights -->
+      <div class="zxd-sec-group" data-sec="growth">
+        <div class="zxd-divider"></div>
+        <div class="zxd-sec-label">Growth &amp; Insights</div>
+        <nav class="zxd-nav-group">
+          <button type="button" class="zxd-nav-btn" data-route="analytics" data-keywords="analytics revenue cashflow funnel metrics intelligence" title="Analytics &amp; Intelligence Hub (Ctrl+Shift+A)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            <span class="zxd-nav-txt">Analytics</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
 
-      <button type="button" class="zxd-nav-btn" data-route="verify" title="Public /verify/ Portal">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-        <span class="zxd-nav-txt">/verify/ Portal</span>
-      </button>
-    </nav>
+          <button type="button" class="zxd-nav-btn" data-route="surveys" data-keywords="surveys csat feedback nps evaluation" title="Surveys &amp; CSAT">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span class="zxd-nav-txt">Surveys</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="corporate" data-keywords="corporate portals b2b enterprise clients" title="Corporate Portals">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            <span class="zxd-nav-txt">Corp. Portals</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="vouchers" data-keywords="promos vouchers coupons discounts codes" title="Promos &amp; Vouchers">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+            <span class="zxd-nav-txt">Promos</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="sms" data-keywords="sms blast text semaphore alerts" title="SMS Blast (Semaphore)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            <span class="zxd-nav-txt">SMS Blast</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="newsletter" data-keywords="newsletter email campaigns broadcasts" title="Newsletter &amp; Email Campaigns">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <span class="zxd-nav-txt">Newsletter</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- AI, Team & System -->
+      <div class="zxd-sec-group" data-sec="system">
+        <div class="zxd-divider"></div>
+        <div class="zxd-sec-label">AI, Team &amp; System</div>
+        <nav class="zxd-nav-group">
+          <button type="button" class="zxd-nav-btn" data-route="master-schedule" data-keywords="master schedule radar swimlane substitute ics facilitator calendar" title="Facilitator Master Schedule &amp; Radar (Ctrl+Shift+M)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
+            <span class="zxd-nav-txt">Master Schedule</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="facilitators" data-keywords="facilitators trainers instructors team roster" title="Facilitators &amp; Team">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span class="zxd-nav-txt">Facilitators</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="vera-studio" data-keywords="ai knowledge vera studio copilot kb prompts" title="AI Knowledge (Vera Studio)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>
+            <span class="zxd-nav-txt">AI Knowledge</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="automations" data-keywords="automations lifecycle reminders cron workflows" title="Automations &amp; Lifecycle Rules">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span class="zxd-nav-txt">Automations</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="theme-studio" data-keywords="zen ui theme studio dark mode colors branding" title="Zen UI Theme Studio">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
+            <span class="zxd-nav-txt">Zen UI</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="backup" data-keywords="smart backup restore vault export import" title="Smart Backup &amp; Vault">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+            <span class="zxd-nav-txt">Smart Backup</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="security" data-keywords="security mfa audit logs lockout health" title="One Security &amp; MFA">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span class="zxd-nav-txt">Security</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Quick Views -->
+      <div class="zxd-sec-group" data-sec="quick">
+        <div class="zxd-divider"></div>
+        <div class="zxd-sec-label">Quick Views</div>
+        <nav class="zxd-nav-group">
+          <button type="button" class="zxd-nav-btn" data-route="app" data-keywords="one zenvarex app card view mobile dock" title="One Zenvarex App (Card View)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+            <span class="zxd-nav-txt">One Zenvarex App</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="plugins" data-keywords="wp plugins upload update zip wordpress" title="WordPress Plugins (Upload Updates)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span class="zxd-nav-txt">WP Plugins</span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="verify" data-keywords="verify portal public certificate lookup" title="Public /verify/ Portal (Browser)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span class="zxd-nav-txt">/verify/ Portal</span>
+          </button>
+        </nav>
+      </div>
+    </div>
 
     <div class="zxd-side-foot">
       <button type="button" id="btn-wp-chrome" class="zxd-nav-btn" title="Toggle Clean Desktop Mode vs Full WordPress Admin Bar">
@@ -543,7 +765,7 @@
     <div class="zxd-skel-inner">
       <div class="zxd-skel zxd-skel-hdr">
         <div class="zxd-skel-spin"></div>
-        <strong id="zxd-skel-title">Loading Workspace...</strong>
+        <strong id="zxd-skel-title">Loading Home...</strong>
         <span>Syncing live from zenvarex.com</span>
       </div>
       <div class="zxd-skel-kpis">
@@ -565,6 +787,7 @@
       const btnBack = document.getElementById("btn-back");
       const btnFwd = document.getElementById("btn-fwd");
       const btnReload = document.getElementById("btn-reload");
+      const btnFs = document.getElementById("btn-fs");
       const btnPrint = document.getElementById("btn-print");
       const btnExt = document.getElementById("btn-ext");
       const btnWpChrome = document.getElementById("btn-wp-chrome");
@@ -577,6 +800,7 @@
       const dlName = document.getElementById("zxd-dl-name");
       const dlOpen = document.getElementById("zxd-dl-open");
       const clockEl = document.getElementById("zxd-pht-time");
+      const filterIn = document.getElementById("zxd-filter");
 
       let lastDlPath = "";
       let dlTimer = null;
@@ -597,6 +821,39 @@
       updatePhtClock();
       setInterval(updatePhtClock, 15000);
 
+      // Instant Sidebar Quick-Filter (filters all 22 modules without overlaying WebContentsView)
+      function applySidebarFilter() {
+        const q = (filterIn.value || "").trim().toLowerCase();
+        document.querySelectorAll(".zxd-sec-group").forEach((sec) => {
+          let visibleCount = 0;
+          sec.querySelectorAll("[data-route]").forEach((btn) => {
+            const label = (btn.querySelector(".zxd-nav-txt")?.textContent || "").toLowerCase();
+            const kw = (btn.getAttribute("data-keywords") || "").toLowerCase();
+            const match = !q || label.includes(q) || kw.includes(q);
+            btn.classList.toggle("is-hidden", !match);
+            if (match) visibleCount++;
+          });
+          sec.classList.toggle("is-hidden", visibleCount === 0);
+        });
+      }
+
+      filterIn.addEventListener("input", applySidebarFilter);
+      filterIn.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          filterIn.value = "";
+          applySidebarFilter();
+          filterIn.blur();
+        } else if (ev.key === "Enter") {
+          const first = document.querySelector(".zxd-nav-btn[data-route]:not(.is-hidden)");
+          if (first) {
+            api.navigate(first.getAttribute("data-route"));
+            filterIn.value = "";
+            applySidebarFilter();
+            filterIn.blur();
+          }
+        }
+      });
+
       document.querySelectorAll("[data-route]").forEach((btn) => {
         btn.addEventListener("click", () => {
           api.navigate(btn.getAttribute("data-route"));
@@ -606,6 +863,7 @@
       btnBack.addEventListener("click", () => api.goBack());
       btnFwd.addEventListener("click", () => api.goForward());
       btnReload.addEventListener("click", (e) => api.reload(!!e.shiftKey));
+      btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
       btnExt.addEventListener("click", () => api.openExternalCurrent());
       btnWpChrome.addEventListener("click", () => api.toggleWpChrome());
@@ -614,9 +872,23 @@
         if (lastDlPath) api.showDownloadedFile(lastDlPath);
       });
 
+      api.onFocusFilter(() => {
+        if (document.body.classList.contains("is-collapsed")) {
+          api.toggleSidebar();
+        }
+        setTimeout(() => {
+          filterIn.focus();
+          filterIn.select();
+        }, 40);
+      });
+
       api.onStateUpdate((st) => {
         if (!st) return;
         document.body.classList.toggle("is-collapsed", !!st.sidebarCollapsed);
+        document.body.classList.toggle("is-fullscreen", !!st.isFullscreen);
+        if (st.theme === "dark" || st.theme === "light") {
+          document.documentElement.setAttribute("data-zx-theme", st.theme);
+        }
         btnBack.disabled = !st.canGoBack;
         btnFwd.disabled = !st.canGoForward;
         progEl.classList.toggle("is-loading", !!st.isLoading);
@@ -635,6 +907,14 @@
           const r = btn.getAttribute("data-route");
           btn.classList.toggle("is-active", r === st.activeRoute);
           btn.classList.toggle("is-warm", warmList.indexOf(r) !== -1);
+        });
+
+        const badges = st.badges || {};
+        document.querySelectorAll("[data-badge]").forEach((el) => {
+          const k = el.getAttribute("data-badge");
+          const val = Number(badges[k] || 0);
+          el.textContent = val > 99 ? "99+" : (val > 0 ? String(val) : "");
+          el.classList.toggle("is-show", val > 0);
         });
       });
 

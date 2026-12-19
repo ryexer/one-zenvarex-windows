@@ -1,31 +1,103 @@
 "use strict";
 
-const path = require("path");
-const fs = require("fs");
 const {
   app,
   BrowserWindow,
+  WebContentsView,
   Menu,
   Tray,
   Notification,
+  nativeImage,
   shell,
   ipcMain,
-  nativeImage,
-  session,
-  dialog
+  session
 } = require("electron");
+const path = require("path");
+const fs = require("fs");
 
-const APP_VERSION = app.getVersion() || "1.8.3";
-const PARTITION = "persist:one-zenvarex";
+const PRIMARY_HOST = "zenvarex.com";
+const TOPBAR_HEIGHT = 44;
+const SIDEBAR_EXPANDED = 226;
+const SIDEBAR_COLLAPSED = 64;
+const MAX_WARM_TABS = 6;
 
-const DEFAULT_CONFIG = {
-  siteUrl: "https://zenvarex.com",
-  startPage: "app-home",       // "app-home" | "wp-home" | "master-schedule"
-  launchMode: "maximized",     // "maximized" | "fullscreen" | "normal"
-  minimizeToTray: true,
-  desktopNotifications: true,
-  pollIntervalSec: 60,
-  zoomFactor: 1.0
+const ROUTES = {
+  home: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-course-manager",
+  registrations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-registrations",
+  attendance: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-attendance",
+  materials: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-materials",
+  exams: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-exams",
+  chat: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-chat",
+  coaching: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-coaching",
+  certificates: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-certificates",
+  courses: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-courses",
+  analytics: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-analytics",
+  surveys: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-surveys",
+  corporate: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-corporate",
+  vouchers: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vouchers",
+  sms: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-sms",
+  newsletter: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-newsletter",
+  "master-schedule": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators&tab=schedule",
+  facilitators: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators",
+  "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vera-studio",
+  automations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-automations",
+  "theme-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-theme-studio",
+  backup: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-backup",
+  security: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-security",
+  app: "https://zenvarex.com/?zx_cm_app=1#home",
+  plugins: "https://zenvarex.com/wp-admin/plugins.php",
+  verify: "https://zenvarex.com/verify/"
+};
+
+const ROUTE_TITLES = {
+  home: "Home — Action Inbox",
+  registrations: "Registrations & Proofs",
+  attendance: "Attendance & Schedules",
+  materials: "Training Materials",
+  exams: "Assessments & Capstones",
+  chat: "Learner Live Chat",
+  coaching: "1-on-1 Coaching",
+  certificates: "Certificates & Badges",
+  courses: "Courses & Batches",
+  analytics: "Analytics & Intelligence Hub",
+  surveys: "Surveys & CSAT",
+  corporate: "Corporate Portals",
+  vouchers: "Promos & Vouchers",
+  sms: "SMS Blast (Semaphore)",
+  newsletter: "Newsletter & Campaigns",
+  "master-schedule": "Facilitator Master Schedule",
+  facilitators: "Facilitators & Team",
+  "vera-studio": "AI Knowledge (Vera Studio)",
+  automations: "Automations & Lifecycle",
+  "theme-studio": "Zen UI Theme Studio",
+  backup: "Smart Backup & Vault",
+  security: "One Security & MFA",
+  app: "One Zenvarex App",
+  plugins: "WordPress Plugins"
+};
+
+const PAGE_TO_ROUTE = {
+  "zenvarex-course-manager": "home",
+  "zenvarex-registrations": "registrations",
+  "zenvarex-attendance": "attendance",
+  "zenvarex-materials": "materials",
+  "zenvarex-exams": "exams",
+  "zenvarex-chat": "chat",
+  "zenvarex-coaching": "coaching",
+  "zenvarex-certificates": "certificates",
+  "zenvarex-courses": "courses",
+  "zenvarex-analytics": "analytics",
+  "zenvarex-surveys": "surveys",
+  "zenvarex-corporate": "corporate",
+  "zenvarex-vouchers": "vouchers",
+  "zenvarex-sms": "sms",
+  "zenvarex-newsletter": "newsletter",
+  "zenvarex-facilitators": "facilitators",
+  "zenvarex-vera-studio": "vera-studio",
+  "zenvarex-automations": "automations",
+  "zenvarex-theme-studio": "theme-studio",
+  "zenvarex-backup": "backup",
+  "zenvarex-security": "security"
 };
 
 const ALLOWED_SSO_DOMAINS = [
@@ -39,159 +111,187 @@ const ALLOWED_SSO_DOMAINS = [
   "login.live.com"
 ];
 
+// Dark-Mode-Safe Clean Desktop Mode CSS (strips WP Admin chrome without clobbering Zen UI dark surfaces)
+const CLEAN_DESKTOP_CSS = `
+  :root {
+    --masterbar-height: 0px !important;
+    --wp-admin--admin-bar--height: 0px !important;
+    --sidebar-width: 0px !important;
+  }
+  html, html.wp-toolbar, html.wp-toolbar body.wp-admin {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+  html, body, #wpwrap, #wpcontent, #wpbody, #wpbody-content {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+  html:not([data-zx-theme="dark"]) body.wp-admin,
+  html:not([data-zx-theme="dark"]) body.wp-admin.wp-core-ui {
+    background: #eef3f8 !important;
+    overflow-x: hidden !important;
+  }
+  html[data-zx-theme="dark"] body.wp-admin,
+  html[data-zx-theme="dark"] body.wp-admin.wp-core-ui {
+    background: #0c1b24 !important;
+    overflow-x: hidden !important;
+  }
+  html body.wp-admin #wpadminbar,
+  html.wp-toolbar body.wp-admin #wpadminbar,
+  html body.wp-admin #wpwrap #adminmenumain,
+  html body.wp-admin #wpwrap #adminmenuback,
+  html body.wp-admin #wpwrap #adminmenuwrap,
+  html body.wp-admin #wpwrap #adminmenu,
+  html body.wp-admin #wpwrap #wpfooter,
+  html body.wp-admin.is-nav-unification #wpwrap #adminmenumain,
+  html body.wp-admin.is-nav-unification #wpwrap #adminmenuwrap,
+  html body.wp-admin.is-nav-unification #wpadminbar,
+  html body.wp-admin .update-nag,
+  html body.wp-admin .notice-warning.is-dismissible,
+  html body.wp-admin #screen-meta-links,
+  html body.wp-admin #screen-meta {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  html body.wp-admin #wpwrap #wpcontent,
+  html body.wp-admin.wp-core-ui #wpwrap #wpcontent,
+  html body.wp-admin.is-nav-unification #wpwrap #wpcontent,
+  html body.wp-admin.folded #wpwrap #wpcontent,
+  html body.wp-admin #wpwrap #wpfooter {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 0 !important;
+  }
+  html body.wp-admin #wpwrap #wpbody {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+  html body.wp-admin #wpwrap #wpbody-content {
+    width: 100% !important;
+    padding: 12px 20px 32px !important;
+    float: none !important;
+  }
+  .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page {
+    width: 100% !important;
+    max-width: 1440px !important;
+    margin: 4px auto 28px !important;
+    box-sizing: border-box !important;
+  }
+  .zx-cm-kpi-grid > *, .zx-cm-belt-switcher > * { min-width: 0 !important; }
+  .zx-cm-header-actions a[href*="page=zenvarex-"],
+  .zx-cm-header-actions a[href*="zx_cm_app=1"],
+  .zx-cm-header-actions .zx-cm-hdr-nav-drop {
+    display: none !important;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-track { background: #eef3f8; }
+  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid #eef3f8; }
+  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  html[data-zx-theme="dark"] ::-webkit-scrollbar-track { background: #0c1b24; }
+  html[data-zx-theme="dark"] ::-webkit-scrollbar-thumb { background: #264054; border-radius: 999px; border: 2px solid #0c1b24; }
+  html[data-zx-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #385c77; }
+`;
+
 let mainWindow = null;
-let settingsWindow = null;
 let tray = null;
 let isQuitting = false;
+let activeTab = "home";
+let baseUserAgent = "";
 let pollTimer = null;
 let lastNotifId = 0;
 
-// Ensure Windows Toast Notifications display proper App Name & Icon
-if (process.platform === "win32") {
-  app.setAppUserModelId("com.zenvarex.onezenvarex.desktop");
-}
+// Lazy LRU-capped tab pool (max MAX_WARM_TABS views kept warm in RAM)
+const tabPool = new Map();
 
-// Single-Instance Lock: focus existing window instead of spawning duplicates
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-  process.exit(0);
-}
+let liveBadges = {
+  home: 0,
+  registrations: 0,
+  chat: 0,
+  exams: 0,
+  coaching: 0
+};
 
-function getConfigPath() {
-  return path.join(app.getPath("userData"), "config.json");
-}
+let appState = {
+  width: 1380,
+  height: 880,
+  isMaximized: true,
+  sidebarCollapsed: false,
+  cleanAppMode: true,
+  startupRoute: "home",          // "home" (Executive Home) | "app" (One Zenvarex App Card View)
+  desktopNotifications: true,
+  minimizeToTray: false,
+  theme: "light"
+};
 
-function getWindowStatePath() {
+function getStatePath() {
   return path.join(app.getPath("userData"), "window-state.json");
 }
 
-function normalizeSiteUrl(raw) {
-  let u = String(raw || "").trim();
-  if (!u) return DEFAULT_CONFIG.siteUrl;
-  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+function loadAppState() {
   try {
-    const parsed = new URL(u);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return DEFAULT_CONFIG.siteUrl;
-    }
-    return parsed.origin;
-  } catch (_) {
-    return DEFAULT_CONFIG.siteUrl;
-  }
-}
-
-function loadConfig() {
-  try {
-    const raw = fs.readFileSync(getConfigPath(), "utf8");
+    const raw = fs.readFileSync(getStatePath(), "utf8");
     const parsed = JSON.parse(raw);
-    const startPage = ["app-home", "wp-home", "master-schedule"].includes(parsed.startPage)
-      ? parsed.startPage
-      : DEFAULT_CONFIG.startPage;
-    const launchMode = ["maximized", "fullscreen", "normal"].includes(parsed.launchMode)
-      ? parsed.launchMode
-      : DEFAULT_CONFIG.launchMode;
-    return {
-      siteUrl: normalizeSiteUrl(parsed.siteUrl || DEFAULT_CONFIG.siteUrl),
-      startPage,
-      launchMode,
-      minimizeToTray: parsed.minimizeToTray !== false,
-      desktopNotifications: parsed.desktopNotifications !== false,
-      pollIntervalSec: Math.max(30, Math.min(300, Number(parsed.pollIntervalSec || 60))),
-      zoomFactor: Math.max(0.75, Math.min(1.5, Number(parsed.zoomFactor || 1.0)))
-    };
-  } catch (_) {
-    return Object.assign({}, DEFAULT_CONFIG);
-  }
-}
-
-function saveConfig(patch) {
-  const cur = loadConfig();
-  const next = Object.assign({}, cur, patch || {});
-  next.siteUrl = normalizeSiteUrl(next.siteUrl);
-  try {
-    fs.writeFileSync(getConfigPath(), JSON.stringify(next, null, 2), "utf8");
-  } catch (_) {}
-  return next;
-}
-
-function loadWindowState() {
-  try {
-    const st = JSON.parse(fs.readFileSync(getWindowStatePath(), "utf8"));
-    return {
-      width: Math.max(900, Number(st.width || 1360)),
-      height: Math.max(640, Number(st.height || 860)),
-      x: typeof st.x === "number" ? st.x : undefined,
-      y: typeof st.y === "number" ? st.y : undefined,
-      isMaximized: st.isMaximized !== false
-    };
-  } catch (_) {
-    return { width: 1360, height: 860, isMaximized: true };
-  }
-}
-
-function saveWindowState(win) {
-  if (!win || win.isDestroyed() || win.isFullScreen()) return;
-  try {
-    const isMax = win.isMaximized();
-    const b = isMax ? win.getNormalBounds() : win.getBounds();
-    fs.writeFileSync(
-      getWindowStatePath(),
-      JSON.stringify({ width: b.width, height: b.height, x: b.x, y: b.y, isMaximized: isMax }, null, 2),
-      "utf8"
-    );
-  } catch (_) {}
-}
-
-function getAppHomeUrl(hashTab) {
-  const cfg = loadConfig();
-  const base = cfg.siteUrl.replace(/\/+$/, "") + "/?zx_cm_app=1";
-  return hashTab ? (base + "#" + encodeURIComponent(hashTab)) : (base + "#home");
-}
-
-function getWpAdminUrl(pageSlug, extraQuery) {
-  const cfg = loadConfig();
-  const origin = cfg.siteUrl.replace(/\/+$/, "");
-  const suffix = extraQuery ? `&${extraQuery}` : "";
-  return `${origin}/wp-admin/admin.php?page=${encodeURIComponent(pageSlug)}&zx_from=app&zx_ret=home${suffix}`;
-}
-
-function getMasterScheduleUrl() {
-  return getWpAdminUrl("zenvarex-facilitators", "tab=schedule");
-}
-
-function getDefaultLaunchUrl() {
-  const cfg = loadConfig();
-  if (cfg.startPage === "wp-home") return getWpAdminUrl("zenvarex-course-manager");
-  if (cfg.startPage === "master-schedule") return getMasterScheduleUrl();
-  return getAppHomeUrl("home");
-}
-
-function getUserAgent(baseUa) {
-  // Exact UA marker recognized by One Zenvarex LMS for Clean Zen UI Electron Mode
-  const cleaned = String(baseUa || "").replace(/Electron\/[^\s]+\s*/g, "");
-  return `${cleaned} OneZenvarexWindows/${APP_VERSION}`.trim();
-}
-
-function isSameOrigin(targetUrl, siteUrl) {
-  try {
-    const a = new URL(targetUrl);
-    const b = new URL(siteUrl);
-    return a.origin === b.origin;
-  } catch (_) {
-    return false;
-  }
-}
-
-function isAllowedAuthUrl(targetUrl) {
-  try {
-    const u = new URL(targetUrl);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
-    const host = u.hostname.toLowerCase();
-    for (const domain of ALLOWED_SSO_DOMAINS) {
-      if (host === domain || host.endsWith("." + domain)) return true;
+    if (parsed && typeof parsed === "object") {
+      if (typeof parsed.width === "number") appState.width = Math.max(960, parsed.width);
+      if (typeof parsed.height === "number") appState.height = Math.max(640, parsed.height);
+      if (typeof parsed.x === "number") appState.x = parsed.x;
+      if (typeof parsed.y === "number") appState.y = parsed.y;
+      if (typeof parsed.isMaximized === "boolean") appState.isMaximized = parsed.isMaximized;
+      if (typeof parsed.sidebarCollapsed === "boolean") appState.sidebarCollapsed = parsed.sidebarCollapsed;
+      if (typeof parsed.cleanAppMode === "boolean") appState.cleanAppMode = parsed.cleanAppMode;
+      if (parsed.startupRoute === "home" || parsed.startupRoute === "app") appState.startupRoute = parsed.startupRoute;
+      if (typeof parsed.desktopNotifications === "boolean") appState.desktopNotifications = parsed.desktopNotifications;
+      if (typeof parsed.minimizeToTray === "boolean") appState.minimizeToTray = parsed.minimizeToTray;
+      if (parsed.theme === "dark" || parsed.theme === "light") appState.theme = parsed.theme;
     }
-    if (host === "github.com" && /^\/(login|session|sessions)(\/|$)/i.test(u.pathname)) {
+  } catch (_) {}
+}
+
+function saveAppState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    const isMaximized = mainWindow.isMaximized();
+    const bounds = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    const payload = {
+      x: bounds.x,
+      y: bounds.y,
+      width: Math.max(960, bounds.width),
+      height: Math.max(640, bounds.height),
+      isMaximized,
+      sidebarCollapsed: !!appState.sidebarCollapsed,
+      cleanAppMode: !!appState.cleanAppMode,
+      startupRoute: appState.startupRoute === "app" ? "app" : "home",
+      desktopNotifications: appState.desktopNotifications !== false,
+      minimizeToTray: !!appState.minimizeToTray,
+      theme: appState.theme === "dark" ? "dark" : "light"
+    };
+    fs.writeFileSync(getStatePath(), JSON.stringify(payload, null, 2), "utf8");
+  } catch (_) {}
+}
+
+function getEffectiveUserAgent() {
+  const cleaned = String(baseUserAgent || "").replace(/Electron\/[^\s]+\s*/g, "").trim();
+  return appState.cleanAppMode
+    ? `${cleaned} OneZenvarexWindows/${app.getVersion()}`.trim()
+    : cleaned;
+}
+
+function isAllowedAuthUrl(urlString) {
+  try {
+    const u = new URL(urlString);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.toLowerCase();
+    for (const domain of ALLOWED_SSO_DOMAINS) {
+      if (h === domain || h.endsWith("." + domain)) return true;
+    }
+    if (h === "github.com" && /^\/(login|session|sessions)(\/|$)/i.test(u.pathname)) {
       return true;
     }
     return false;
@@ -200,67 +300,605 @@ function isAllowedAuthUrl(targetUrl) {
   }
 }
 
-function shouldOpenExternally(targetUrl, siteUrl) {
-  if (!targetUrl) return true;
-  if (/^(mailto:|tel:|sms:|whatsapp:|zoommtg:)/i.test(targetUrl)) return true;
-  if (!/^https?:\/\//i.test(targetUrl)) return false;
-  if (isSameOrigin(targetUrl, siteUrl)) return false;
-  if (isAllowedAuthUrl(targetUrl)) return false;
-  return true;
-}
-
-function cleanWindowTitle(rawTitle, currentUrl) {
+function isPrimarySiteUrl(urlString) {
   try {
-    const u = new URL(currentUrl || "");
-    const host = u.hostname.toLowerCase();
-    if (host === "wordpress.com" || host.endsWith(".wordpress.com") || host === "jetpack.com" || host.endsWith(".jetpack.com")) {
-      return "One Zenvarex — WordPress.com Sign In";
-    }
-    if (host === "accounts.google.com" || host === "appleid.apple.com") {
-      return "One Zenvarex — SSO Sign In";
-    }
-  } catch (_) {}
-
-  let t = String(rawTitle || "").trim();
-  t = t.replace(/\s*[‹<|]\s*[^‹<|]*WordPress\s*$/i, "");
-  t = t.replace(/\s*[—–-]\s*WordPress\s*$/i, "");
-  t = t.replace(/\s*[—–-]\s*ZENVAREX\s*$/i, "");
-  t = t.replace(/^One\s+Zenvarex\s*[·—–-]*\s*/i, "");
-  t = t.trim();
-
-  if (!t || /^one zenvarex$/i.test(t)) {
-    try {
-      const u = new URL(currentUrl || "");
-      const hash = (u.hash || "").replace(/^#/, "").toLowerCase();
-      const map = {
-        home: "Home",
-        registrations: "Registrations",
-        attendance: "Attendance",
-        materials: "Materials",
-        exams: "Assessments",
-        chat: "Live Chat",
-        coaching: "Coaching",
-        certificates: "Certificates",
-        courses: "Courses"
-      };
-      if (map[hash]) return `One Zenvarex — ${map[hash]}`;
-      if (u.searchParams.get("tab") === "schedule") return "One Zenvarex — Master Schedule";
-    } catch (_) {}
-    return "One Zenvarex — Home";
+    const u = new URL(urlString);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.toLowerCase();
+    return h === PRIMARY_HOST || h.endsWith("." + PRIMARY_HOST);
+  } catch (_) {
+    return false;
   }
-  return `One Zenvarex — ${t}`;
 }
 
-function getIconPath() {
-  const ico = path.join(__dirname, "..", "build", "icon.ico");
-  const png = path.join(__dirname, "..", "assets", "icon-512.png");
-  if (process.platform === "win32" && fs.existsSync(ico)) return ico;
-  return png;
+function isInAppUrl(urlString) {
+  return isPrimarySiteUrl(urlString) || isAllowedAuthUrl(urlString);
+}
+
+function isZenvarexAdminUrl(urlString) {
+  if (!urlString) return false;
+  try {
+    const u = new URL(urlString);
+    const page = u.searchParams.get("page") || "";
+    return Object.prototype.hasOwnProperty.call(PAGE_TO_ROUTE, page);
+  } catch (_) {
+    return false;
+  }
+}
+
+function detectRouteKey(urlString) {
+  if (!urlString) return "";
+  try {
+    const u = new URL(urlString);
+    if (!isPrimarySiteUrl(urlString)) return "";
+    const page = u.searchParams.get("page") || "";
+    if (page === "zenvarex-facilitators" && u.searchParams.get("tab") === "schedule") {
+      return "master-schedule";
+    }
+    if (Object.prototype.hasOwnProperty.call(PAGE_TO_ROUTE, page)) {
+      return PAGE_TO_ROUTE[page];
+    }
+    if (u.searchParams.get("zx_cm_app") === "1") return "app";
+    if (u.pathname.includes("plugins.php") || u.pathname.includes("plugin-install.php")) return "plugins";
+  } catch (_) {}
+  return "";
+}
+
+function hasExtraQueryParams(urlString, targetKey) {
+  try {
+    const u = new URL(urlString);
+    const keys = Array.from(u.searchParams.keys()).filter((k) => k !== "zx_from" && k !== "zx_ret");
+    if (targetKey === "master-schedule") {
+      return keys.some((k) => k !== "page" && k !== "tab");
+    }
+    if (targetKey === "app") {
+      return keys.some((k) => k !== "zx_cm_app") || (u.hash && u.hash !== "#home");
+    }
+    return keys.some((k) => k !== "page");
+  } catch (_) {
+    return false;
+  }
+}
+
+function getContentRect() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT, width: 1000, height: 700 };
+  }
+  const [cw, ch] = mainWindow.getContentSize();
+  if (mainWindow.isFullScreen()) {
+    return { x: 0, y: 0, width: Math.max(200, cw), height: Math.max(200, ch) };
+  }
+  const sideW = appState.sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
+  return {
+    x: sideW,
+    y: TOPBAR_HEIGHT,
+    width: Math.max(200, cw - sideW),
+    height: Math.max(200, ch - TOPBAR_HEIGHT)
+  };
+}
+
+function updateAllViewBounds() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const rect = getContentRect();
+  for (const [key, entry] of tabPool.entries()) {
+    if (!entry || !entry.view) continue;
+    entry.view.setBounds(rect);
+    const shouldShow = (key === activeTab && entry.ready);
+    entry.view.setVisible(shouldShow);
+  }
+}
+
+function getActiveEntry() {
+  return tabPool.get(activeTab) || null;
+}
+
+function pushShellState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const entry = getActiveEntry();
+  const wc = entry && entry.view && !entry.view.webContents.isDestroyed() ? entry.view.webContents : null;
+  const curUrl = wc ? (wc.getURL() || entry.lastUrl || "") : (ROUTES[activeTab] || "");
+
+  let title = ROUTE_TITLES[activeTab] || (wc ? wc.getTitle() : "") || "One Zenvarex";
+  if (curUrl.includes("wp-login.php")) title = "Sign In — One Zenvarex";
+  else if (isAllowedAuthUrl(curUrl)) title = "WordPress.com / SSO Sign In";
+  else if (curUrl.startsWith("file://") && curUrl.includes("offline.html")) title = "Offline";
+
+  const warmTabs = [];
+  for (const [k, e] of tabPool.entries()) {
+    if (e && e.ready) warmTabs.push(k);
+  }
+
+  mainWindow.webContents.send("zx-shell-state", {
+    version: app.getVersion(),
+    sidebarCollapsed: !!appState.sidebarCollapsed,
+    cleanAppMode: !!appState.cleanAppMode,
+    isFullscreen: mainWindow.isFullScreen(),
+    theme: appState.theme,
+    activeRoute: activeTab,
+    warmTabs,
+    badges: liveBadges,
+    title,
+    isLoading: entry ? (!entry.ready || !!entry.loading) : true,
+    canGoBack: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack()) : false,
+    canGoForward: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward()) : false
+  });
+}
+
+async function syncDesktopCssForEntry(entry) {
+  if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
+  const curUrl = wc.getURL() || "";
+
+  if (entry.cssKey) {
+    try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
+    entry.cssKey = null;
+  }
+
+  if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
+    try {
+      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "user" });
+    } catch (_) {}
+  }
+}
+
+function pruneWarmTabsIfNeeded() {
+  if (tabPool.size <= MAX_WARM_TABS) return;
+  const candidates = [];
+  for (const [key, entry] of tabPool.entries()) {
+    if (key === activeTab || key === "home") continue;
+    candidates.push({ key, entry });
+  }
+  candidates.sort((a, b) => (a.entry.lastUsed || 0) - (b.entry.lastUsed || 0));
+
+  while (tabPool.size > MAX_WARM_TABS && candidates.length > 0) {
+    const victim = candidates.shift();
+    if (!victim) break;
+    try {
+      if (victim.entry.revealTimer) clearTimeout(victim.entry.revealTimer);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.contentView.removeChildView(victim.entry.view);
+      }
+      if (!victim.entry.view.webContents.isDestroyed()) {
+        victim.entry.view.webContents.close();
+      }
+    } catch (_) {}
+    tabPool.delete(victim.key);
+  }
+}
+
+function getUniqueDownloadPath(dir, filename) {
+  const ext = path.extname(filename);
+  const base = path.basename(filename, ext);
+  let candidate = path.join(dir, filename);
+  let n = 1;
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(dir, `${base} (${n})${ext}`);
+    n++;
+  }
+  return candidate;
+}
+
+function toggleFullscreen() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+}
+
+function attachShortcuts(wc) {
+  wc.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    const ctrl = input.control || input.meta;
+    const shift = input.shift;
+    const alt = input.alt;
+    const key = (input.key || "").toLowerCase();
+
+    if (key === "f11") {
+      event.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+
+    if (key === "escape" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+      event.preventDefault();
+      mainWindow.setFullScreen(false);
+      return;
+    }
+
+    if (ctrl && !alt && !shift) {
+      if (key === "1") { event.preventDefault(); handleRouteKey("home"); return; }
+      if (key === "2") { event.preventDefault(); handleRouteKey("registrations"); return; }
+      if (key === "3") { event.preventDefault(); handleRouteKey("attendance"); return; }
+      if (key === "4") { event.preventDefault(); handleRouteKey("materials"); return; }
+      if (key === "5") { event.preventDefault(); handleRouteKey("exams"); return; }
+      if (key === "6") { event.preventDefault(); handleRouteKey("chat"); return; }
+      if (key === "7") { event.preventDefault(); handleRouteKey("coaching"); return; }
+      if (key === "8") { event.preventDefault(); handleRouteKey("certificates"); return; }
+      if (key === "9") { event.preventDefault(); handleRouteKey("courses"); return; }
+      if (key === "/") {
+        event.preventDefault();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.focus();
+          mainWindow.webContents.send("zx-focus-filter");
+        }
+        return;
+      }
+      if (key === "b") {
+        event.preventDefault();
+        appState.sidebarCollapsed = !appState.sidebarCollapsed;
+        updateAllViewBounds();
+        pushShellState();
+        saveAppState();
+        return;
+      }
+      if (key === "r") {
+        event.preventDefault();
+        reloadActiveTab(false);
+        return;
+      }
+      if (key === "p") {
+        event.preventDefault();
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) e.view.webContents.print({ printBackground: true });
+        return;
+      }
+      if (key === "=" || key === "+") {
+        event.preventDefault();
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) {
+          e.view.webContents.setZoomFactor(Math.min(1.5, e.view.webContents.getZoomFactor() + 0.1));
+        }
+        return;
+      }
+      if (key === "-") {
+        event.preventDefault();
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) {
+          e.view.webContents.setZoomFactor(Math.max(0.7, e.view.webContents.getZoomFactor() - 0.1));
+        }
+        return;
+      }
+      if (key === "0") {
+        event.preventDefault();
+        const e = getActiveEntry();
+        if (e && !e.view.webContents.isDestroyed()) e.view.webContents.setZoomFactor(1.0);
+        return;
+      }
+    }
+
+    if (ctrl && shift && !alt) {
+      if (key === "r") {
+        event.preventDefault();
+        reloadActiveTab(true);
+        return;
+      }
+      if (key === "h") {
+        event.preventDefault();
+        handleRouteKey("home");
+        return;
+      }
+      if (key === "m") {
+        event.preventDefault();
+        handleRouteKey("master-schedule");
+        return;
+      }
+      if (key === "a") {
+        event.preventDefault();
+        handleRouteKey("analytics");
+        return;
+      }
+    }
+
+    if (key === "f5") {
+      event.preventDefault();
+      reloadActiveTab(false);
+      return;
+    }
+
+    const e = getActiveEntry();
+    const activeWc = e && !e.view.webContents.isDestroyed() ? e.view.webContents : null;
+    if (alt && key === "arrowleft" && activeWc && activeWc.canGoBack()) {
+      event.preventDefault();
+      activeWc.goBack();
+      return;
+    }
+    if (alt && key === "arrowright" && activeWc && activeWc.canGoForward()) {
+      event.preventDefault();
+      activeWc.goForward();
+    }
+  });
+}
+
+function armRevealGuard(tabKey) {
+  const entry = tabPool.get(tabKey);
+  if (!entry) return;
+  entry.ready = false;
+  if (entry.revealTimer) clearTimeout(entry.revealTimer);
+  entry.revealTimer = setTimeout(() => {
+    if (!entry.ready) revealTabIfActive(tabKey);
+  }, 5500);
+  if (activeTab === tabKey) {
+    updateAllViewBounds();
+    pushShellState();
+  }
+}
+
+function reloadActiveTab(hard) {
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  armRevealGuard(activeTab);
+  if (hard) entry.view.webContents.reloadIgnoringCache();
+  else entry.view.webContents.reload();
+}
+
+function revealTabIfActive(tabKey) {
+  const entry = tabPool.get(tabKey);
+  if (!entry) return;
+  if (entry.revealTimer) {
+    clearTimeout(entry.revealTimer);
+    entry.revealTimer = null;
+  }
+  entry.ready = true;
+  if (activeTab === tabKey) {
+    updateAllViewBounds();
+  }
+  pushShellState();
+}
+
+function createTabView(tabKey, overrideUrl) {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  if (tabPool.has(tabKey)) {
+    const existing = tabPool.get(tabKey);
+    existing.lastUsed = Date.now();
+    if (overrideUrl && existing.view && !existing.view.webContents.isDestroyed()) {
+      existing.lastUrl = overrideUrl;
+      armRevealGuard(tabKey);
+      existing.view.webContents.loadURL(overrideUrl).catch(() => {});
+    }
+    return existing;
+  }
+
+  const iconPath = path.join(__dirname, "icon.ico");
+  const targetUrl = overrideUrl || ROUTES[tabKey] || ROUTES.home;
+
+  const view = new WebContentsView({
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true
+    }
+  });
+
+  view.setBackgroundColor(appState.theme === "dark" ? "#0c1b24" : "#eef3f8");
+  view.setBounds(getContentRect());
+  view.setVisible(false);
+  mainWindow.contentView.addChildView(view);
+
+  const entry = {
+    key: tabKey,
+    view,
+    ready: false,
+    hasLoadedOnce: false,
+    loading: true,
+    cssKey: null,
+    lastUrl: targetUrl,
+    lastUsed: Date.now(),
+    revealTimer: null
+  };
+  tabPool.set(tabKey, entry);
+  pruneWarmTabsIfNeeded();
+
+  const wc = view.webContents;
+  if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
+  wc.setUserAgent(getEffectiveUserAgent());
+  attachShortcuts(wc);
+  armRevealGuard(tabKey);
+
+  wc.on("context-menu", (_event, params) => {
+    const items = [];
+    if (params.isEditable) {
+      items.push({ role: "undo" }, { role: "redo" }, { type: "separator" });
+      items.push({ role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" });
+    } else if (params.selectionText) {
+      items.push({ role: "copy" });
+    }
+    if (params.linkURL) {
+      if (items.length) items.push({ type: "separator" });
+      items.push({
+        label: "Open Link in Default Browser",
+        click: () => shell.openExternal(params.linkURL)
+      });
+    }
+    if (items.length) items.push({ type: "separator" });
+    items.push(
+      { label: "Refresh Current Tab", click: () => reloadActiveTab(false) },
+      { label: "Print / Save as PDF", click: () => wc.print({ printBackground: true }) }
+    );
+    Menu.buildFromTemplate(items).popup({ window: mainWindow });
+  });
+
+  wc.on("did-start-loading", () => {
+    entry.loading = true;
+    if (activeTab === tabKey) pushShellState();
+  });
+
+  wc.on("did-start-navigation", (_ev, url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace && appState.cleanAppMode && isZenvarexAdminUrl(url)) {
+      armRevealGuard(tabKey);
+    }
+  });
+
+  wc.on("dom-ready", async () => {
+    entry.cssKey = null;
+    await syncDesktopCssForEntry(entry);
+    revealTabIfActive(tabKey);
+  });
+
+  wc.on("did-finish-load", async () => {
+    entry.loading = false;
+    const loadedUrl = wc.getURL() || "";
+    if (loadedUrl.startsWith("http")) entry.hasLoadedOnce = true;
+    await syncDesktopCssForEntry(entry);
+    if (!entry.ready) revealTabIfActive(tabKey);
+    else if (activeTab === tabKey) pushShellState();
+  });
+
+  wc.on("did-stop-loading", () => {
+    entry.loading = false;
+    if (activeTab === tabKey) pushShellState();
+  });
+
+  wc.on("did-navigate", (_ev, url) => {
+    if (url && url.startsWith("http")) entry.lastUrl = url;
+    if (activeTab === tabKey) pushShellState();
+  });
+
+  wc.on("did-navigate-in-page", () => {
+    if (activeTab === tabKey) pushShellState();
+  });
+
+  wc.on("will-navigate", (event, url) => {
+    if (url.startsWith("file://")) return;
+    if (!isInAppUrl(url)) {
+      event.preventDefault();
+      shell.openExternal(url);
+      return;
+    }
+    const destKey = detectRouteKey(url);
+    if (destKey && destKey !== tabKey) {
+      event.preventDefault();
+      const customTarget = hasExtraQueryParams(url, destKey) ? url : null;
+      switchToTab(destKey, customTarget);
+      return;
+    }
+    entry.lastUrl = url;
+  });
+
+  wc.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
+    if (isMainFrame && errorCode !== -3 && !wc.isDestroyed()) {
+      entry.loading = false;
+      if (!entry.hasLoadedOnce) {
+        wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
+      }
+      revealTabIfActive(tabKey);
+    }
+  });
+
+  wc.setWindowOpenHandler(({ url }) => {
+    if (!url) return { action: "deny" };
+
+    // Keep WordPress.com / Google / Apple / Microsoft OAuth popups inside shared session
+    if (isAllowedAuthUrl(url)) {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          title: "Sign In — One Zenvarex",
+          width: 540,
+          height: 720,
+          parent: mainWindow || undefined,
+          backgroundColor: "#0c1b24",
+          icon: iconPath,
+          autoHideMenuBar: true,
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true
+          }
+        }
+      };
+    }
+
+    if (
+      isPrimarySiteUrl(url) &&
+      (url.includes("zx_cert_print=") ||
+        url.includes("zx_print_cert=") ||
+        url.includes("zx_cm_hub") ||
+        url.includes("zx_cm_exam") ||
+        url.includes("zx_cm_coach") ||
+        url.includes("zx_cm_attend") ||
+        url.includes("zx_proof="))
+    ) {
+      let popTitle = "One Zenvarex — Preview";
+      if (url.includes("zx_cm_hub")) popTitle = "One Zenvarex — Cohort Resource Hub";
+      else if (url.includes("zx_cm_exam_key")) popTitle = "One Zenvarex — Official Exam Answer Key";
+      else if (url.includes("zx_cm_exam")) popTitle = "One Zenvarex — Assessment Portal";
+      else if (url.includes("zx_cm_coach")) popTitle = "One Zenvarex — Coaching Booking Portal";
+      else if (url.includes("zx_cm_attend")) popTitle = "One Zenvarex — Session Attendance Check-In";
+      else if (url.includes("zx_cert_print") || url.includes("zx_print_cert")) popTitle = "One Zenvarex — Certificate Preview";
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          title: popTitle,
+          width: 1140,
+          height: 820,
+          backgroundColor: "#0c1b24",
+          icon: iconPath,
+          autoHideMenuBar: true,
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true
+          }
+        }
+      };
+    }
+
+    if (isPrimarySiteUrl(url)) {
+      const destKey = detectRouteKey(url);
+      if (destKey) {
+        const customTarget = hasExtraQueryParams(url, destKey) ? url : null;
+        switchToTab(destKey, customTarget);
+      } else {
+        wc.loadURL(url).catch(() => {});
+      }
+      return { action: "deny" };
+    }
+
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+
+  wc.loadURL(targetUrl).catch(() => {});
+  return entry;
+}
+
+function switchToTab(tabKey, overrideUrl) {
+  if (!ROUTES[tabKey] || tabKey === "verify") return;
+  activeTab = tabKey;
+
+  if (!tabPool.has(tabKey)) {
+    updateAllViewBounds();
+    pushShellState();
+    createTabView(tabKey, overrideUrl);
+    return;
+  }
+
+  const entry = tabPool.get(tabKey);
+  entry.lastUsed = Date.now();
+  if (overrideUrl && entry.view && !entry.view.webContents.isDestroyed()) {
+    entry.lastUrl = overrideUrl;
+    armRevealGuard(tabKey);
+    entry.view.webContents.loadURL(overrideUrl).catch(() => {});
+    return;
+  }
+
+  updateAllViewBounds();
+  pushShellState();
+}
+
+function handleRouteKey(key) {
+  if (key === "verify") {
+    shell.openExternal(ROUTES.verify);
+    return;
+  }
+  if (ROUTES[key]) {
+    switchToTab(key);
+  }
 }
 
 function showAndFocusMain() {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    createMainWindow();
+    createWindow();
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -268,25 +906,10 @@ function showAndFocusMain() {
   mainWindow.focus();
 }
 
-function navigateToAppTab(tab) {
-  showAndFocusMain();
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  let target;
-  if (tab === "default") target = getDefaultLaunchUrl();
-  else if (tab === "wp-home") target = getWpAdminUrl("zenvarex-course-manager");
-  else if (tab === "analytics") target = getWpAdminUrl("zenvarex-analytics");
-  else if (tab === "master-schedule") target = getMasterScheduleUrl();
-  else target = getAppHomeUrl(tab);
-  mainWindow.loadURL(target);
-}
+function configureDefaultSession() {
+  const ses = session.defaultSession;
 
-function toggleFullscreenMode() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  mainWindow.setFullScreen(!mainWindow.isFullScreen());
-}
-
-function configureSession(ses) {
-  // Keep OneZenvarexWindows UA on zenvarex.com, but send standard Chrome UA to Google OAuth
+  // Strip custom OneZenvarexWindows UA token only on Google OAuth endpoints
   ses.webRequest.onBeforeSendHeaders(
     { urls: ["https://accounts.google.com/*"] },
     (details, callback) => {
@@ -299,248 +922,137 @@ function configureSession(ses) {
     }
   );
 
-  // Allow mic/camera/notifications strictly for the configured LMS origin (Vera Voice & WebRTC Calls)
+  // Grant mic/camera/notifications/clipboard strictly to zenvarex.com (Vera Voice & WebRTC Live Calls)
   ses.setPermissionRequestHandler((webContents, permission, callback) => {
-    const cfg = loadConfig();
     const url = webContents ? webContents.getURL() : "";
-    const allowedPerms = ["notifications", "media", "microphone", "camera", "clipboard-read", "clipboard-sanitized-write"];
-    if (allowedPerms.includes(permission) && isSameOrigin(url, cfg.siteUrl)) {
+    const allowed = ["notifications", "media", "microphone", "camera", "clipboard-read", "clipboard-sanitized-write"];
+    if (allowed.includes(permission) && isPrimarySiteUrl(url)) {
       return callback(true);
     }
     callback(false);
   });
 
-  // Clean native download feedback for exported CSV/XLSX/PDF certificates
   ses.on("will-download", (_event, item) => {
-    item.once("done", (_e, state) => {
-      if (state === "completed") {
-        const fileName = item.getFilename();
-        const savePath = item.getSavePath();
-        if (Notification.isSupported()) {
-          const n = new Notification({
-            title: "Download Complete — One Zenvarex",
-            body: fileName,
-            icon: getIconPath()
+    const downloadsDir = app.getPath("downloads");
+    const filename = item.getFilename();
+    if (downloadsDir && filename) {
+      const savePath = getUniqueDownloadPath(downloadsDir, filename);
+      item.setSavePath(savePath);
+      item.once("done", (_e, state) => {
+        if (state === "completed" && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("zx-download-done", {
+            filename: path.basename(savePath),
+            savePath
           });
-          n.on("click", () => {
-            if (savePath) shell.showItemInFolder(savePath);
-          });
-          n.show();
         }
-      }
-    });
+      });
+    }
   });
 }
 
-function createMainWindow() {
-  const cfg = loadConfig();
-  const winState = loadWindowState();
-  const ses = session.fromPartition(PARTITION);
-  configureSession(ses);
-
-  mainWindow = new BrowserWindow({
-    width: winState.width,
-    height: winState.height,
-    x: winState.x,
-    y: winState.y,
-    minWidth: 860,
-    minHeight: 600,
-    title: "One Zenvarex — Home",
-    icon: getIconPath(),
-    backgroundColor: "#eef3f8",
-    show: false,
-    autoHideMenuBar: false,
-    webPreferences: {
-      partition: PARTITION,
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      spellcheck: true
-    }
-  });
-
-  const ua = getUserAgent(mainWindow.webContents.getUserAgent());
-  mainWindow.webContents.setUserAgent(ua);
-
-  mainWindow.once("ready-to-show", () => {
-    if (cfg.launchMode === "fullscreen") {
-      mainWindow.setFullScreen(true);
-    } else if (cfg.launchMode === "maximized" || winState.isMaximized) {
-      mainWindow.maximize();
-    }
-    mainWindow.webContents.setZoomFactor(cfg.zoomFactor || 1.0);
-    mainWindow.show();
-    mainWindow.focus();
-  });
-
-  // Allow Esc to exit fullscreen cleanly
-  mainWindow.webContents.on("before-input-event", (ev, input) => {
-    if (input.type !== "keyDown") return;
-    if (input.key === "Escape" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
-      ev.preventDefault();
-      mainWindow.setFullScreen(false);
-    }
-  });
-
-  // Keep OS window title clean (never expose "‹ ZENVAREX — WordPress")
-  mainWindow.on("page-title-updated", (ev, title) => {
-    ev.preventDefault();
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.setTitle(cleanWindowTitle(title, mainWindow.webContents.getURL()));
-  });
-
-  mainWindow.webContents.on("did-navigate", (_ev, url) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.setTitle(cleanWindowTitle(mainWindow.webContents.getTitle(), url));
-  });
-
-  mainWindow.webContents.on("did-navigate-in-page", (_ev, url) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.setTitle(cleanWindowTitle(mainWindow.webContents.getTitle(), url));
-  });
-
-  // External link routing (Zoom, Meet, PayMongo, WhatsApp -> OS browser; WordPress.com/SSO stays in-app)
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    const curCfg = loadConfig();
-    if (shouldOpenExternally(url, curCfg.siteUrl)) {
-      shell.openExternal(url);
-      return { action: "deny" };
-    }
-    const isAuthPopup = isAllowedAuthUrl(url);
-    return {
-      action: "allow",
-      overrideBrowserWindowOptions: {
-        width: isAuthPopup ? 540 : 1140,
-        height: isAuthPopup ? 720 : 780,
-        parent: isAuthPopup ? mainWindow : undefined,
-        title: isAuthPopup ? "Sign In — One Zenvarex" : "One Zenvarex",
-        icon: getIconPath(),
-        autoHideMenuBar: true,
-        webPreferences: {
-          partition: PARTITION,
-          contextIsolation: true,
-          nodeIntegration: false,
-          sandbox: true
-        }
+// Authenticated Background Poller for Live Sidebar Badges & Native Windows Toast Alerts
+async function pollLmsNotifications() {
+  try {
+    const ses = session.defaultSession;
+    const pollUrl = `https://${PRIMARY_HOST}/?zx_cm_notif_poll=1&since_id=${lastNotifId}`;
+    const res = await ses.fetch(pollUrl, {
+      credentials: "include",
+      headers: {
+        "User-Agent": getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`
       }
+    });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (!json || !json.ok || !json.data) return;
+
+    const d = json.data;
+    const regPending = Number(d.pending_count || 0) + Number(d.proofs_pending || 0);
+    liveBadges = {
+      home: Number(d.action_total || 0),
+      registrations: regPending,
+      chat: Number(d.chat_unread || 0),
+      exams: Number(d.projects_pending || 0),
+      coaching: Number(d.coaching_pending || 0)
     };
-  });
+    pushShellState();
 
-  mainWindow.webContents.on("will-navigate", (ev, url) => {
-    if (url.startsWith("file://")) return;
-    const curCfg = loadConfig();
-    if (shouldOpenExternally(url, curCfg.siteUrl)) {
-      ev.preventDefault();
-      shell.openExternal(url);
+    const latestId = Number(d.latest_id || 0);
+    const newCount = Number(d.new_count || 0);
+    if (lastNotifId === 0) {
+      lastNotifId = latestId;
+      return;
     }
-  });
 
-  // Zen UI Offline Fallback instead of Chromium white error screen
-  mainWindow.webContents.on("did-fail-load", (_ev, errorCode, errorDesc, validatedURL, isMainFrame) => {
-    if (!isMainFrame || errorCode === -3) return; // Ignore ERR_ABORTED
-    const offlineFile = path.join(__dirname, "offline.html");
-    mainWindow.loadFile(offlineFile, {
-      query: {
-        code: String(errorCode),
-        desc: String(errorDesc || "Connection failed"),
-        url: String(validatedURL || getDefaultLaunchUrl())
-      }
-    });
-  });
-
-  // Persist bounds & support Close-to-Tray
-  let saveTimer = null;
-  const scheduleBoundsSave = () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveWindowState(mainWindow), 300);
-  };
-  mainWindow.on("resize", scheduleBoundsSave);
-  mainWindow.on("move", scheduleBoundsSave);
-  mainWindow.on("maximize", () => saveWindowState(mainWindow));
-  mainWindow.on("unmaximize", () => saveWindowState(mainWindow));
-
-  mainWindow.on("close", (ev) => {
-    saveWindowState(mainWindow);
-    const curCfg = loadConfig();
-    if (!isQuitting && curCfg.minimizeToTray && tray) {
-      ev.preventDefault();
-      mainWindow.hide();
+    if (appState.desktopNotifications && latestId > lastNotifId && newCount > 0 && Notification.isSupported()) {
+      const n = new Notification({
+        title: d.notif_title || `${newCount} New Registration(s)`,
+        body: d.notif_body || "Click to review in One Zenvarex Registrations.",
+        icon: path.join(__dirname, "icon.ico")
+      });
+      n.on("click", () => {
+        showAndFocusMain();
+        switchToTab("registrations", `${ROUTES.registrations}&status=pending`);
+      });
+      n.show();
     }
-  });
 
-  mainWindow.on("closed", () => {
-    mainWindow = null;
-  });
-
-  mainWindow.loadURL(getDefaultLaunchUrl());
+    if (latestId > lastNotifId) lastNotifId = latestId;
+  } catch (_) {}
 }
 
-function openSettingsModal() {
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.focus();
-    return;
-  }
-  settingsWindow = new BrowserWindow({
-    width: 490,
-    height: 465,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    parent: mainWindow || undefined,
-    modal: !!mainWindow,
-    title: "Workspace Settings — One Zenvarex",
-    icon: getIconPath(),
-    backgroundColor: "#f8fafc",
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
-  });
-  settingsWindow.setMenuBarVisibility(false);
-  settingsWindow.loadFile(path.join(__dirname, "settings.html"));
-  settingsWindow.on("closed", () => {
-    settingsWindow = null;
-  });
+function restartNotificationPoller() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollLmsNotifications, 60000);
 }
 
 function createTray() {
-  const trayIconPath = path.join(__dirname, "..", "assets", "tray-icon.png");
-  const icon = nativeImage.createFromPath(trayIconPath);
-  tray = new Tray(icon.isEmpty() ? getIconPath() : icon);
-  tray.setToolTip("One Zenvarex LMS");
+  const pngPath = path.join(__dirname, "icon.png");
+  const icoPath = path.join(__dirname, "icon.ico");
+  const img = nativeImage.createFromPath(fs.existsSync(pngPath) ? pngPath : icoPath);
+  tray = new Tray(img.isEmpty() ? icoPath : img);
+  tray.setToolTip("One Zenvarex — Executive Desktop");
 
-  const rebuildTrayMenu = () => {
-    const cfg = loadConfig();
+  const rebuildTray = () => {
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
       { type: "separator" },
-      { label: "Home (Action Inbox)", click: () => navigateToAppTab("home") },
-      { label: "Registrations", click: () => navigateToAppTab("registrations") },
-      { label: "Attendance", click: () => navigateToAppTab("attendance") },
-      { label: "Courses", click: () => navigateToAppTab("courses") },
-      { label: "Analytics", click: () => navigateToAppTab("analytics") },
-      { label: "Facilitator Master Schedule", click: () => navigateToAppTab("master-schedule") },
+      { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
+      { label: "Registrations & Proofs", click: () => { showAndFocusMain(); handleRouteKey("registrations"); } },
+      { label: "Live Chat", click: () => { showAndFocusMain(); handleRouteKey("chat"); } },
+      { label: "Analytics", click: () => { showAndFocusMain(); handleRouteKey("analytics"); } },
+      { label: "Master Schedule", click: () => { showAndFocusMain(); handleRouteKey("master-schedule"); } },
+      { label: "One Zenvarex App (Card View)", click: () => { showAndFocusMain(); handleRouteKey("app"); } },
       { type: "separator" },
-      { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreenMode(); } },
       {
-        label: "Desktop Notifications",
+        label: "Default Startup Page",
+        submenu: [
+          {
+            label: "Home — Action Inbox (Recommended)",
+            type: "radio",
+            checked: appState.startupRoute !== "app",
+            click: () => { appState.startupRoute = "home"; saveAppState(); rebuildTray(); }
+          },
+          {
+            label: "One Zenvarex App (Card View)",
+            type: "radio",
+            checked: appState.startupRoute === "app",
+            click: () => { appState.startupRoute = "app"; saveAppState(); rebuildTray(); }
+          }
+        ]
+      },
+      {
+        label: "Desktop Registration Alerts",
         type: "checkbox",
-        checked: cfg.desktopNotifications,
-        click: (mi) => {
-          saveConfig({ desktopNotifications: mi.checked });
-          restartNotificationPoller();
-        }
+        checked: appState.desktopNotifications !== false,
+        click: (mi) => { appState.desktopNotifications = mi.checked; saveAppState(); }
       },
       {
         label: "Minimize to Tray on Close",
         type: "checkbox",
-        checked: cfg.minimizeToTray,
-        click: (mi) => saveConfig({ minimizeToTray: mi.checked })
+        checked: !!appState.minimizeToTray,
+        click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); }
       },
-      { label: "Workspace Settings…", click: () => openSettingsModal() },
+      { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreen(); } },
       { type: "separator" },
       {
         label: "Quit One Zenvarex",
@@ -553,296 +1065,202 @@ function createTray() {
     tray.setContextMenu(menu);
   };
 
-  rebuildTrayMenu();
+  rebuildTray();
+  tray.on("click", () => showAndFocusMain());
   tray.on("double-click", () => showAndFocusMain());
-  tray.on("click", () => {
-    if (process.platform === "win32") showAndFocusMain();
+}
+
+function createWindow() {
+  loadAppState();
+  activeTab = appState.startupRoute === "app" ? "app" : "home";
+  const iconPath = path.join(__dirname, "icon.ico");
+
+  mainWindow = new BrowserWindow({
+    title: "One Zenvarex",
+    width: appState.width,
+    height: appState.height,
+    x: typeof appState.x === "number" ? appState.x : undefined,
+    y: typeof appState.y === "number" ? appState.y : undefined,
+    minWidth: 960,
+    minHeight: 640,
+    backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#eef3f8",
+    icon: iconPath,
+    titleBarStyle: "hidden",
+    titleBarOverlay: {
+      color: "#11284b",
+      symbolColor: "#e2e8f0",
+      height: TOPBAR_HEIGHT
+    },
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  if (appState.isMaximized) {
+    mainWindow.maximize();
+  }
+
+  Menu.setApplicationMenu(null);
+  attachShortcuts(mainWindow.webContents);
+
+  const refreshBounds = () => {
+    updateAllViewBounds();
+    pushShellState();
+    setTimeout(updateAllViewBounds, 60);
+  };
+  mainWindow.on("resize", updateAllViewBounds);
+  mainWindow.on("maximize", refreshBounds);
+  mainWindow.on("unmaximize", refreshBounds);
+  mainWindow.on("restore", refreshBounds);
+  mainWindow.on("enter-full-screen", refreshBounds);
+  mainWindow.on("leave-full-screen", refreshBounds);
+
+  mainWindow.on("close", (ev) => {
+    saveAppState();
+    if (!isQuitting && appState.minimizeToTray && tray) {
+      ev.preventDefault();
+      mainWindow.hide();
+    }
+  });
+
+  mainWindow.on("closed", () => {
+    tabPool.clear();
+    mainWindow = null;
+  });
+
+  mainWindow.once("ready-to-show", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      updateAllViewBounds();
+      setTimeout(updateAllViewBounds, 60);
+    }
+  });
+
+  mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
+    createTabView(activeTab);
+    pushShellState();
   });
 }
 
-function buildAppMenu() {
-  const isMac = process.platform === "darwin";
-  const template = [
-    ...(isMac
-      ? [
-          {
-            label: app.name,
-            submenu: [
-              { role: "about" },
-              { type: "separator" },
-              { label: "Workspace Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsModal() },
-              { type: "separator" },
-              { role: "hide" },
-              { role: "hideOthers" },
-              { role: "unhide" },
-              { type: "separator" },
-              {
-                label: "Quit One Zenvarex",
-                accelerator: "CmdOrCtrl+Q",
-                click: () => {
-                  isQuitting = true;
-                  app.quit();
-                }
-              }
-            ]
-          }
-        ]
-      : []),
-    {
-      label: "Workspace",
-      submenu: [
-        { label: "Home (Action Inbox)", accelerator: "CmdOrCtrl+Shift+H", click: () => navigateToAppTab("home") },
-        { label: "Registrations", click: () => navigateToAppTab("registrations") },
-        { label: "Attendance", click: () => navigateToAppTab("attendance") },
-        { label: "Materials", click: () => navigateToAppTab("materials") },
-        { label: "Assessments", click: () => navigateToAppTab("exams") },
-        { label: "Live Chat", click: () => navigateToAppTab("chat") },
-        { label: "Coaching", click: () => navigateToAppTab("coaching") },
-        { label: "Certificates", click: () => navigateToAppTab("certificates") },
-        { label: "Courses", click: () => navigateToAppTab("courses") },
-        { type: "separator" },
-        { label: "Analytics", click: () => navigateToAppTab("analytics") },
-        { label: "Facilitator Master Schedule", accelerator: "CmdOrCtrl+Shift+M", click: () => navigateToAppTab("master-schedule") },
-        { label: "WP Admin Home", click: () => navigateToAppTab("wp-home") },
-        { type: "separator" },
-        { label: "Workspace Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsModal() },
-        ...(!isMac
-          ? [
-              { type: "separator" },
-              {
-                label: "Quit One Zenvarex",
-                accelerator: "CmdOrCtrl+Q",
-                click: () => {
-                  isQuitting = true;
-                  app.quit();
-                }
-              }
-            ]
-          : [])
-      ]
-    },
-    {
-      label: "Edit",
-      submenu: [
-        { role: "undo" },
-        { role: "redo" },
-        { type: "separator" },
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "selectAll" }
-      ]
-    },
-    {
-      label: "View",
-      submenu: [
-        {
-          label: "Back",
-          accelerator: "Alt+Left",
-          click: () => {
-            if (mainWindow && mainWindow.webContents.canGoBack()) mainWindow.webContents.goBack();
-          }
-        },
-        {
-          label: "Forward",
-          accelerator: "Alt+Right",
-          click: () => {
-            if (mainWindow && mainWindow.webContents.canGoForward()) mainWindow.webContents.goForward();
-          }
-        },
-        { role: "reload" },
-        { role: "forceReload" },
-        { type: "separator" },
-        {
-          label: "Zoom In",
-          accelerator: "CmdOrCtrl+=",
-          click: () => adjustZoom(0.1)
-        },
-        {
-          label: "Zoom Out",
-          accelerator: "CmdOrCtrl+-",
-          click: () => adjustZoom(-0.1)
-        },
-        {
-          label: "Reset Zoom",
-          accelerator: "CmdOrCtrl+0",
-          click: () => setZoom(1.0)
-        },
-        { type: "separator" },
-        { role: "togglefullscreen" }
-      ]
-    },
-    {
-      label: "Help",
-      submenu: [
-        {
-          label: "Open in Web Browser",
-          click: () => shell.openExternal(getDefaultLaunchUrl())
-        },
-        {
-          label: "Clear Cache & Reload",
-          click: async () => {
-            const ses = session.fromPartition(PARTITION);
-            await ses.clearCache();
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.loadURL(getDefaultLaunchUrl());
-            }
-          }
-        },
-        { type: "separator" },
-        {
-          label: "About One Zenvarex Desktop",
-          click: () => {
-            const cfg = loadConfig();
-            dialog.showMessageBox(mainWindow || undefined, {
-              type: "info",
-              title: "About One Zenvarex Desktop",
-              message: `One Zenvarex Desktop v${APP_VERSION}`,
-              detail: `Connected Workspace: ${cfg.siteUrl}\nStartup View: ${cfg.startPage}\nUser-Agent Mode: OneZenvarexWindows/${APP_VERSION}\nEngine: Electron ${process.versions.electron} · Chromium ${process.versions.chrome}`
-            });
-          }
-        }
-      ]
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => showAndFocusMain());
+
+  app.whenReady().then(() => {
+    if (process.platform === "win32") {
+      app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-}
+    configureDefaultSession();
+    createTray();
+    createWindow();
+    setTimeout(pollLmsNotifications, 9000);
+    restartNotificationPoller();
+  });
 
-function setZoom(val) {
-  const clamped = Math.max(0.75, Math.min(1.5, Math.round(val * 100) / 100));
-  saveConfig({ zoomFactor: clamped });
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.setZoomFactor(clamped);
-  }
-}
+  app.on("before-quit", () => {
+    isQuitting = true;
+    if (pollTimer) clearInterval(pollTimer);
+  });
 
-function adjustZoom(delta) {
-  const cfg = loadConfig();
-  setZoom((cfg.zoomFactor || 1.0) + delta);
-}
-
-// Authenticated Background Poller for Native OS Registration Notifications
-async function pollLmsNotifications() {
-  const cfg = loadConfig();
-  if (!cfg.desktopNotifications) return;
-  try {
-    const ses = session.fromPartition(PARTITION);
-    const pollUrl = `${cfg.siteUrl.replace(/\/+$/, "")}/?zx_cm_notif_poll=1&since_id=${lastNotifId}`;
-    const res = await ses.fetch(pollUrl, {
-      credentials: "include",
-      headers: {
-        "User-Agent": getUserAgent("Mozilla/5.0 Chrome/130.0.0.0")
-      }
-    });
-    if (!res.ok) return;
-    const json = await res.json();
-    if (!json || !json.ok || !json.data) return;
-
-    const latestId = Number(json.data.latest_id || 0);
-    const items = Array.isArray(json.data.items) ? json.data.items : [];
-    const pendingCount = Number(json.data.pending_count || 0);
-
-    if (process.platform === "darwin" && app.dock) {
-      app.dock.setBadge(pendingCount > 0 ? String(pendingCount) : "");
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      if (isQuitting || !appState.minimizeToTray) app.quit();
     }
-
-    if (lastNotifId === 0) {
-      lastNotifId = latestId;
-      return;
-    }
-    if (latestId > lastNotifId && items.length > 0 && Notification.isSupported()) {
-      const newest = items[0];
-      const title = items.length === 1
-        ? `New Registration — ${newest.full_name || "Learner"}`
-        : `${items.length} New Registrations`;
-      const body = items.length === 1
-        ? `${newest.belt_label || "Course"} ${newest.batch || ""}`.trim()
-        : `Latest: ${newest.full_name || "Learner"} (${newest.belt_label || "Course"})`;
-      const n = new Notification({ title, body, icon: getIconPath() });
-      n.on("click", () => navigateToAppTab("registrations"));
-      n.show();
-    }
-    if (latestId > lastNotifId) lastNotifId = latestId;
-  } catch (_) {
-    // Silent retry on offline or unauthenticated state
-  }
-}
-
-function restartNotificationPoller() {
-  if (pollTimer) clearInterval(pollTimer);
-  const cfg = loadConfig();
-  if (!cfg.desktopNotifications) return;
-  pollTimer = setInterval(pollLmsNotifications, cfg.pollIntervalSec * 1000);
-}
-
-function isLocalSender(ev) {
-  try {
-    const url = ev && ev.sender ? ev.sender.getURL() : "";
-    return url.startsWith("file://");
-  } catch (_) {
-    return false;
-  }
-}
-
-// IPC Handlers (config read/write restricted to local settings/offline screens)
-ipcMain.handle("zx:get-config", (ev) => {
-  if (!isLocalSender(ev)) return null;
-  return loadConfig();
-});
-ipcMain.handle("zx:save-config", (ev, patch) => {
-  if (!isLocalSender(ev)) return null;
-  const prev = loadConfig();
-  const next = saveConfig(patch);
-  restartNotificationPoller();
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    if (prev.launchMode !== next.launchMode) {
-      if (next.launchMode === "fullscreen") mainWindow.setFullScreen(true);
-      else if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
-    }
-    if (prev.siteUrl !== next.siteUrl || prev.startPage !== next.startPage) {
-      lastNotifId = 0;
-      mainWindow.loadURL(getDefaultLaunchUrl());
-    }
-  }
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.close();
-  }
-  return next;
-});
-ipcMain.handle("zx:reload-app", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.loadURL(getDefaultLaunchUrl());
-  }
-});
-ipcMain.handle("zx:open-external", (_ev, url) => {
-  if (typeof url === "string" && /^https?:\/\//i.test(url)) {
-    shell.openExternal(url);
-  }
-});
-ipcMain.handle("zx:navigate-tab", (_ev, tab) => navigateToAppTab(String(tab || "home")));
-ipcMain.handle("zx:open-settings", () => openSettingsModal());
-
-app.on("second-instance", () => showAndFocusMain());
-
-app.whenReady().then(() => {
-  buildAppMenu();
-  createTray();
-  createMainWindow();
-  setTimeout(pollLmsNotifications, 12000);
-  restartNotificationPoller();
+  });
 
   app.on("activate", () => {
-    showAndFocusMain();
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}
+
+// IPC Handlers
+ipcMain.on("zx-shell-ready", () => {
+  updateAllViewBounds();
+  pushShellState();
 });
 
-app.on("before-quit", () => {
-  isQuitting = true;
-  if (pollTimer) clearInterval(pollTimer);
+ipcMain.on("zx-open-route", (_ev, key) => handleRouteKey(key));
+
+ipcMain.on("zx-nav-action", (_ev, act) => {
+  if (act === "fullscreen") {
+    toggleFullscreen();
+    return;
+  }
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
+  if (act === "back" && wc.canGoBack()) wc.goBack();
+  else if (act === "forward" && wc.canGoForward()) wc.goForward();
+  else if (act === "reload") reloadActiveTab(false);
+  else if (act === "hard-reload") reloadActiveTab(true);
+  else if (act === "print") wc.print({ printBackground: true });
+  else if (act === "open-external") {
+    const cur = wc.getURL();
+    if (cur && cur.startsWith("http")) shell.openExternal(cur);
+  }
 });
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin" && isQuitting) {
-    app.quit();
+ipcMain.on("zx-zoom", (_ev, dir) => {
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
+  if (dir === "in") wc.setZoomFactor(Math.min(1.5, wc.getZoomFactor() + 0.1));
+  else if (dir === "out") wc.setZoomFactor(Math.max(0.7, wc.getZoomFactor() - 0.1));
+  else wc.setZoomFactor(1.0);
+});
+
+ipcMain.on("zx-toggle-sidebar", () => {
+  appState.sidebarCollapsed = !appState.sidebarCollapsed;
+  updateAllViewBounds();
+  pushShellState();
+  saveAppState();
+});
+
+ipcMain.on("zx-toggle-wp-chrome", async () => {
+  appState.cleanAppMode = !appState.cleanAppMode;
+  const ua = getEffectiveUserAgent();
+  for (const [k, entry] of tabPool.entries()) {
+    if (!entry || entry.view.webContents.isDestroyed()) continue;
+    entry.view.webContents.setUserAgent(ua);
+    await syncDesktopCssForEntry(entry);
+    if (k === activeTab && isZenvarexAdminUrl(entry.view.webContents.getURL() || "")) {
+      entry.view.webContents.reload();
+    }
+  }
+  pushShellState();
+  saveAppState();
+});
+
+ipcMain.on("zx-theme-sync", (_ev, theme) => {
+  const next = theme === "dark" ? "dark" : "light";
+  if (appState.theme === next) return;
+  appState.theme = next;
+  const bg = next === "dark" ? "#0c1b24" : "#eef3f8";
+  for (const entry of tabPool.values()) {
+    if (entry && entry.view) {
+      try { entry.view.setBackgroundColor(bg); } catch (_) {}
+    }
+  }
+  pushShellState();
+  saveAppState();
+});
+
+ipcMain.on("zx-retry-online", () => {
+  const entry = getActiveEntry();
+  if (!entry || entry.view.webContents.isDestroyed()) return;
+  const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[activeTab] || ROUTES.home);
+  armRevealGuard(activeTab);
+  entry.view.webContents.loadURL(target).catch(() => {});
+});
+
+ipcMain.on("zx-show-file", (_ev, filePath) => {
+  if (filePath && fs.existsSync(filePath)) {
+    shell.showItemInFolder(filePath);
   }
 });
