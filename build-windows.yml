@@ -2,43 +2,94 @@ name: Build One Zenvarex Windows PC App
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-windows:
+    name: Build Windows Installer & Portable (.exe)
     runs-on: windows-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
       - name: Install dependencies & compile Windows EXE
-        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          if (Test-Path "package.json") {
-            $projDir = "."
-          } elseif (Test-Path "one-zenvarex-windows/package.json") {
-            $projDir = "one-zenvarex-windows"
-          } else {
-            Write-Error "Could not find package.json"
-            Get-ChildItem
-            exit 1
-          }
-          Push-Location $projDir
           npm install
           npm run build:win
-          Pop-Location
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/release" | Out-Null
-          Copy-Item "$projDir/dist/*.exe" "$env:GITHUB_WORKSPACE/release/"
 
-      - name: Upload One Zenvarex Windows EXE (Installer & Portable)
-        uses: actions/upload-artifact@v4
+      - name: Verify built .exe files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path dist -Filter "*.exe" -ErrorAction SilentlyContinue
+          if (-not $files -or $files.Count -eq 0) {
+            Write-Error "No .exe files found in dist/"
+            exit 1
+          }
+          $files | Select-Object Name, @{Name="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
+
+      - name: Free old GitHub Actions artifact storage (clean)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "SilentlyContinue"
+          $arts = gh api --paginate "repos/${{ github.repository }}/actions/artifacts" --jq ".artifacts[].id" 2>$null
+          foreach ($id in $arts) {
+            if ($id) {
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" 2>$null | Out-Null
+            }
+          }
+          exit 0
+
+      - name: Remove stale .exe assets from rolling 'latest' release (clean)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "SilentlyContinue"
+          $assets = gh release view latest --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>$null
+          if ($LASTEXITCODE -eq 0 -and $assets) {
+            foreach ($name in $assets) {
+              if ($name -like "*.exe") {
+                gh release delete-asset latest "$name" --repo "${{ github.repository }}" --yes 2>$null | Out-Null
+              }
+            }
+          }
+          exit 0
+
+      - name: Publish Windows EXE to GitHub Releases (Zero Actions Artifact Quota)
+        uses: softprops/action-gh-release@v2
         with:
-          name: One-Zenvarex-Windows-EXE
-          path: release/*.exe
-          retention-days: 90
+          tag_name: latest
+          name: One Zenvarex Desktop (Latest Build)
+          body: |
+            Automated Windows build from commit `${{ github.sha }}`.
+
+            ### Downloads
+            - **Installer (`One-Zenvarex-Setup-*.exe`):** Recommended for daily use (adds Start Menu & Desktop shortcuts).
+            - **Portable (`One-Zenvarex-Portable-*.exe`):** Run directly without installing.
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

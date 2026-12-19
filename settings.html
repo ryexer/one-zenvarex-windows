@@ -15,13 +15,13 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     h1 { margin: 0 0 4px; font-size: 16.5px; font-weight: 800; }
-    .sub { margin: 0 0 16px; font-size: 12px; color: #64748b; }
-    .field { margin-bottom: 14px; }
+    .sub { margin: 0 0 15px; font-size: 12px; color: #64748b; }
+    .field { margin-bottom: 12px; }
     label.lbl { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
-    input[type="url"] {
+    input[type="url"], select {
       width: 100%;
-      height: 38px;
-      padding: 0 11px;
+      height: 36px;
+      padding: 0 10px;
       border-radius: 9px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
@@ -29,16 +29,17 @@
       font: inherit;
       font-size: 13px;
     }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .chk-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid #dbe4ef;
       background: #ffffff;
-      margin-bottom: 9px;
+      margin-bottom: 8px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
@@ -48,7 +49,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
     button {
       height: 36px;
@@ -70,19 +71,38 @@
     @media (prefers-color-scheme: dark) {
       body { background: #0f1f2b; color: #f1f5f9; }
       .sub, .chk-row small { color: #94a3b8; }
-      input[type="url"], .chk-row, button { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
+      input[type="url"], select, .chk-row, button { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
       button.pri { background: rgba(21, 189, 211, 0.2); border-color: #67e8f9; color: #67e8f9; }
     }
   </style>
 </head>
 <body>
   <h1>One Zenvarex Workspace Settings</h1>
-  <p class="sub">Configure your WordPress LMS site URL and desktop preferences.</p>
+  <p class="sub">Choose your startup view, window mode, and desktop preferences.</p>
 
   <form id="settings-form">
     <div class="field">
       <label class="lbl" for="site-url">WordPress LMS Site URL</label>
       <input type="url" id="site-url" required placeholder="https://zenvarex.com" />
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label class="lbl" for="start-page">Default Startup View</label>
+        <select id="start-page">
+          <option value="app-home">App Home (Clean Dock)</option>
+          <option value="wp-home">WP Admin Home</option>
+          <option value="master-schedule">Master Schedule</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="launch-mode">Window Launch Mode</label>
+        <select id="launch-mode">
+          <option value="maximized">Maximized + Seamless Bar</option>
+          <option value="fullscreen">True Fullscreen (F11)</option>
+          <option value="normal">Remember Last Size</option>
+        </select>
+      </div>
     </div>
 
     <label class="chk-row">
@@ -109,9 +129,12 @@
 
   <script>
     (async function () {
-      if (!window.OneZenvarexDesktop) return;
-      const cfg = await window.OneZenvarexDesktop.getConfig();
+      const api = window.OneZenvarexShell;
+      if (!api) return;
+      const cfg = await api.getConfig();
       document.getElementById("site-url").value = cfg.siteUrl || "https://zenvarex.com";
+      document.getElementById("start-page").value = cfg.startPage || "app-home";
+      document.getElementById("launch-mode").value = cfg.launchMode || "maximized";
       document.getElementById("chk-notif").checked = cfg.desktopNotifications !== false;
       document.getElementById("chk-tray").checked = cfg.minimizeToTray !== false;
 
@@ -121,8 +144,10 @@
 
       document.getElementById("settings-form").addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        await window.OneZenvarexDesktop.saveConfig({
+        await api.saveConfig({
           siteUrl: document.getElementById("site-url").value.trim(),
+          startPage: document.getElementById("start-page").value,
+          launchMode: document.getElementById("launch-mode").value,
           desktopNotifications: document.getElementById("chk-notif").checked,
           minimizeToTray: document.getElementById("chk-tray").checked
         });

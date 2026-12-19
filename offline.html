@@ -95,11 +95,11 @@
       if (meta) meta.textContent = desc + (url ? " · " + url : "");
 
       document.getElementById("btn-retry").addEventListener("click", function () {
-        if (window.OneZenvarexDesktop) window.OneZenvarexDesktop.reloadApp();
+        if (window.OneZenvarexShell) window.OneZenvarexShell.goHome();
         else window.location.reload();
       });
       document.getElementById("btn-settings").addEventListener("click", function () {
-        if (window.OneZenvarexDesktop) window.OneZenvarexDesktop.openSettings();
+        if (window.OneZenvarexShell) window.OneZenvarexShell.openSettings();
       });
     })();
   </script>

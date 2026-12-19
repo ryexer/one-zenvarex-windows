@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Zenvarex</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 36px;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    html[data-theme="dark"], html[data-theme="dark"] body {
+      background: #122330;
+      color: #f1f5f9;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 142px 0 12px;
+      border-bottom: 1px solid #e2e8f0;
+      -webkit-app-region: drag;
+      gap: 10px;
+    }
+    html[data-platform="darwin"] .bar {
+      padding: 0 12px 0 78px;
+    }
+    html[data-platform="linux"] .bar {
+      padding: 0 12px;
+    }
+    html[data-theme="dark"] .bar {
+      border-bottom-color: #22384a;
+    }
+    .left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .logo {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .brand {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .sep {
+      color: #cbd5e1;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .sep { color: #335066; }
+    .section {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    html[data-theme="dark"] .section { color: #94a3b8; }
+    .acts {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+    }
+    .tbtn {
+      width: 28px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .tbtn:hover:not(:disabled) {
+      background: #f0fbfe;
+      border-color: #bae6fd;
+      color: #0369a1;
+    }
+    .tbtn:active:not(:disabled) { transform: scale(0.95); }
+    .tbtn:disabled {
+      opacity: 0.34;
+      cursor: default;
+    }
+    .tbtn.is-pill {
+      width: auto;
+      padding: 0 8px;
+      gap: 5px;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .divider {
+      width: 1px;
+      height: 14px;
+      background: #e2e8f0;
+      margin: 0 3px;
+    }
+    html[data-theme="dark"] .tbtn { color: #cbd5e1; }
+    html[data-theme="dark"] .tbtn:hover:not(:disabled) {
+      background: rgba(21, 189, 211, 0.18);
+      border-color: rgba(103, 232, 249, 0.4);
+      color: #67e8f9;
+    }
+    html[data-theme="dark"] .divider { background: #264054; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="left">
+      <img src="../assets/icon-192.png" alt="" class="logo" />
+      <span class="brand">One Zenvarex</span>
+      <span class="sep" aria-hidden="true">&middot;</span>
+      <span id="section-lbl" class="section">Home</span>
+    </div>
+    <div class="acts">
+      <button type="button" class="tbtn" id="btn-back" title="Back (Alt+Left)" aria-label="Back" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button type="button" class="tbtn" id="btn-fwd" title="Forward (Alt+Right)" aria-label="Forward" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+      <button type="button" class="tbtn" id="btn-reload" title="Reload (Ctrl+R)" aria-label="Reload">
+        <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+      </button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" class="tbtn is-pill" id="btn-home" title="Home (Ctrl+Shift+H)">
+        <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="tbtn" id="btn-sched" title="Facilitator Master Schedule (Ctrl+Shift+M)" aria-label="Master Schedule">
+        <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      </button>
+      <button type="button" class="tbtn" id="btn-fs" title="Toggle Fullscreen (F11)" aria-label="Toggle Fullscreen">
+        <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+      </button>
+      <button type="button" class="tbtn" id="btn-settings" title="Workspace Settings (Ctrl+,)" aria-label="Workspace Settings">
+        <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const api = window.OneZenvarexShell;
+      if (!api) return;
+      document.documentElement.setAttribute("data-platform", api.platform || "win32");
+
+      const lbl = document.getElementById("section-lbl");
+      const btnBack = document.getElementById("btn-back");
+      const btnFwd = document.getElementById("btn-fwd");
+
+      function applyState(st) {
+        if (!st) return;
+        if (st.theme === "dark" || st.theme === "light") {
+          document.documentElement.setAttribute("data-theme", st.theme);
+        }
+        if (typeof st.section === "string" && lbl) {
+          lbl.textContent = st.section || "Home";
+        }
+        if (btnBack) btnBack.disabled = !st.canGoBack;
+        if (btnFwd) btnFwd.disabled = !st.canGoForward;
+      }
+
+      api.getShellState().then(applyState);
+      api.onStateChange(applyState);
+
+      btnBack.addEventListener("click", () => api.goBack());
+      btnFwd.addEventListener("click", () => api.goForward());
+      document.getElementById("btn-reload").addEventListener("click", (ev) => api.reload(ev.shiftKey));
+      document.getElementById("btn-home").addEventListener("click", () => api.goHome());
+      document.getElementById("btn-sched").addEventListener("click", () => api.goMasterSchedule());
+      document.getElementById("btn-fs").addEventListener("click", () => api.toggleFullscreen());
+      document.getElementById("btn-settings").addEventListener("click", () => api.openSettings());
+    })();
+  </script>
+</body>
+</html>

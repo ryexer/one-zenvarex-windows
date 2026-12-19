@@ -5,6 +5,7 @@ const fs = require("fs");
 const {
   app,
   BrowserWindow,
+  WebContentsView,
   Menu,
   Tray,
   Notification,
@@ -15,10 +16,14 @@ const {
   dialog
 } = require("electron");
 
-const APP_VERSION = app.getVersion() || "1.0.0";
+const APP_VERSION = app.getVersion() || "1.0.3";
 const PARTITION = "persist:one-zenvarex";
+const TITLEBAR_HEIGHT = 36;
+
 const DEFAULT_CONFIG = {
   siteUrl: "https://zenvarex.com",
+  startPage: "app-home",       // "app-home" | "wp-home" | "master-schedule"
+  launchMode: "maximized",     // "maximized" | "fullscreen" | "normal"
   minimizeToTray: true,
   desktopNotifications: true,
   pollIntervalSec: 60,
@@ -26,18 +31,25 @@ const DEFAULT_CONFIG = {
 };
 
 let mainWindow = null;
+let lmsView = null;
 let settingsWindow = null;
 let tray = null;
 let isQuitting = false;
 let pollTimer = null;
 let lastNotifId = 0;
 
-// Ensure Windows Toast Notifications display proper App Name & Icon
+let shellState = {
+  theme: "light",
+  section: "Home",
+  canGoBack: false,
+  canGoForward: false,
+  isFullscreen: false
+};
+
 if (process.platform === "win32") {
   app.setAppUserModelId("com.zenvarex.onezenvarex.desktop");
 }
 
-// Single-Instance Lock: focus existing window instead of spawning duplicates
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -69,10 +81,13 @@ function normalizeSiteUrl(raw) {
 
 function loadConfig() {
   try {
-    const raw = fs.readFileSync(getConfigPath(), "utf8");
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(fs.readFileSync(getConfigPath(), "utf8"));
+    const sp = ["app-home", "wp-home", "master-schedule"].includes(parsed.startPage) ? parsed.startPage : DEFAULT_CONFIG.startPage;
+    const lm = ["maximized", "fullscreen", "normal"].includes(parsed.launchMode) ? parsed.launchMode : DEFAULT_CONFIG.launchMode;
     return {
       siteUrl: normalizeSiteUrl(parsed.siteUrl || DEFAULT_CONFIG.siteUrl),
+      startPage: sp,
+      launchMode: lm,
       minimizeToTray: parsed.minimizeToTray !== false,
       desktopNotifications: parsed.desktopNotifications !== false,
       pollIntervalSec: Math.max(30, Math.min(300, Number(parsed.pollIntervalSec || 60))),
@@ -97,19 +112,19 @@ function loadWindowState() {
   try {
     const st = JSON.parse(fs.readFileSync(getWindowStatePath(), "utf8"));
     return {
-      width: Math.max(900, Number(st.width || 1280)),
-      height: Math.max(640, Number(st.height || 820)),
+      width: Math.max(960, Number(st.width || 1360)),
+      height: Math.max(660, Number(st.height || 860)),
       x: typeof st.x === "number" ? st.x : undefined,
       y: typeof st.y === "number" ? st.y : undefined,
-      isMaximized: !!st.isMaximized
+      isMaximized: st.isMaximized !== false
     };
   } catch (_) {
-    return { width: 1280, height: 820, isMaximized: false };
+    return { width: 1360, height: 860, isMaximized: true };
   }
 }
 
 function saveWindowState(win) {
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed() || win.isFullScreen()) return;
   try {
     const isMax = win.isMaximized();
     const b = isMax ? win.getNormalBounds() : win.getBounds();
@@ -121,28 +136,34 @@ function saveWindowState(win) {
   } catch (_) {}
 }
 
-function getAppHomeUrl(hashTab) {
+function getAppUrl(tab) {
   const cfg = loadConfig();
-  const base = cfg.siteUrl.replace(/\/+$/, "") + "/?zx_cm_app=1";
-  return hashTab ? (base + "#" + encodeURIComponent(hashTab)) : (base + "#home");
+  const origin = cfg.siteUrl.replace(/\/+$/, "");
+  if (tab === "wp-home") {
+    return origin + "/wp-admin/admin.php?page=zenvarex-course-manager&zx_from=app";
+  }
+  if (tab === "master-schedule") {
+    return origin + "/wp-admin/admin.php?page=zenvarex-facilitators&tab=schedule&zx_from=app&zx_ret=home";
+  }
+  const hash = tab ? encodeURIComponent(tab) : "home";
+  return origin + "/?zx_cm_app=1#" + hash;
 }
 
-function getMasterScheduleUrl() {
+function getDefaultLaunchUrl() {
   const cfg = loadConfig();
-  return cfg.siteUrl.replace(/\/+$/, "") + "/wp-admin/admin.php?page=zenvarex-facilitators&tab=schedule&zx_from=app&zx_ret=home";
+  if (cfg.startPage === "wp-home") return getAppUrl("wp-home");
+  if (cfg.startPage === "master-schedule") return getAppUrl("master-schedule");
+  return getAppUrl("home");
 }
 
 function getUserAgent(baseUa) {
-  // Exact UA marker recognized by One Zenvarex LMS for Clean Zen UI Electron Mode
   const cleaned = String(baseUa || "").replace(/Electron\/[^\s]+\s*/g, "");
   return `${cleaned} OneZenvarexWindows/${APP_VERSION}`.trim();
 }
 
 function isSameOrigin(targetUrl, siteUrl) {
   try {
-    const a = new URL(targetUrl);
-    const b = new URL(siteUrl);
-    return a.origin === b.origin;
+    return new URL(targetUrl).origin === new URL(siteUrl).origin;
   } catch (_) {
     return false;
   }
@@ -162,6 +183,87 @@ function getIconPath() {
   return png;
 }
 
+function cleanPageTitle(rawTitle, currentUrl) {
+  let t = String(rawTitle || "").trim();
+  // Strip WordPress admin suffixes like "‹ ZENVAREX — WordPress" or "— ZENVAREX"
+  t = t.replace(/\s*[‹<|]\s*[^‹<|]*WordPress\s*$/i, "");
+  t = t.replace(/\s*[—–-]\s*WordPress\s*$/i, "");
+  t = t.replace(/\s*[—–-]\s*ZENVAREX\s*$/i, "");
+  t = t.replace(/^One\s+Zenvarex\s*[·—–-]*\s*/i, "");
+  t = t.trim();
+
+  if (!t || /^one zenvarex$/i.test(t)) {
+    try {
+      const u = new URL(currentUrl || "");
+      const hash = (u.hash || "").replace(/^#/, "").toLowerCase();
+      const map = {
+        home: "Home",
+        registrations: "Registrations",
+        attendance: "Attendance",
+        materials: "Materials",
+        exams: "Assessments",
+        chat: "Live Chat",
+        coaching: "Coaching",
+        certificates: "Certificates",
+        courses: "Courses"
+      };
+      if (map[hash]) return map[hash];
+      if (u.searchParams.get("tab") === "schedule") return "Master Schedule";
+    } catch (_) {}
+    return "Home";
+  }
+  return t;
+}
+
+function broadcastShellState() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const label = shellState.section && shellState.section !== "One Zenvarex"
+      ? `One Zenvarex — ${shellState.section}`
+      : "One Zenvarex";
+    mainWindow.setTitle(label);
+    if (mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send("zx:shell-state", shellState);
+    }
+  }
+}
+
+function applyTitleBarTheme(theme) {
+  const next = theme === "dark" ? "dark" : "light";
+  shellState.theme = next;
+  if (mainWindow && !mainWindow.isDestroyed() && process.platform === "win32") {
+    try {
+      mainWindow.setTitleBarOverlay({
+        color: next === "dark" ? "#122330" : "#ffffff",
+        symbolColor: next === "dark" ? "#e2e8f0" : "#334155",
+        height: TITLEBAR_HEIGHT
+      });
+    } catch (_) {}
+  }
+  broadcastShellState();
+}
+
+function syncLmsViewBounds() {
+  if (!mainWindow || mainWindow.isDestroyed() || !lmsView) return;
+  const [w, h] = mainWindow.getContentSize();
+  const fsActive = mainWindow.isFullScreen();
+  shellState.isFullscreen = fsActive;
+  const topOffset = fsActive ? 0 : TITLEBAR_HEIGHT;
+  lmsView.setBounds({
+    x: 0,
+    y: topOffset,
+    width: Math.max(0, w),
+    height: Math.max(0, h - topOffset)
+  });
+}
+
+function syncNavFlags() {
+  if (!lmsView || !lmsView.webContents || lmsView.webContents.isDestroyed()) return;
+  const nh = lmsView.webContents.navigationHistory;
+  shellState.canGoBack = nh ? nh.canGoBack() : lmsView.webContents.canGoBack();
+  shellState.canGoForward = nh ? nh.canGoForward() : lmsView.webContents.canGoForward();
+  broadcastShellState();
+}
+
 function showAndFocusMain() {
   if (!mainWindow || mainWindow.isDestroyed()) {
     createMainWindow();
@@ -170,28 +272,91 @@ function showAndFocusMain() {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+  if (lmsView && lmsView.webContents && !lmsView.webContents.isDestroyed()) {
+    lmsView.webContents.focus();
+  }
 }
 
-function navigateToAppTab(tab) {
+function navigateToTab(tab) {
   showAndFocusMain();
+  if (!lmsView || !lmsView.webContents || lmsView.webContents.isDestroyed()) return;
+  const target = tab === "default" ? getDefaultLaunchUrl() : getAppUrl(tab);
+  lmsView.webContents.loadURL(target);
+}
+
+function toggleFullscreenMode() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const target = tab === "master-schedule" ? getMasterScheduleUrl() : getAppHomeUrl(tab);
-  mainWindow.loadURL(target);
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+}
+
+function setZoom(val) {
+  const clamped = Math.max(0.75, Math.min(1.5, Math.round(val * 100) / 100));
+  saveConfig({ zoomFactor: clamped });
+  if (lmsView && lmsView.webContents && !lmsView.webContents.isDestroyed()) {
+    lmsView.webContents.setZoomFactor(clamped);
+  }
+}
+
+function adjustZoom(delta) {
+  const cfg = loadConfig();
+  setZoom((cfg.zoomFactor || 1.0) + delta);
+}
+
+function handleKeyboardShortcut(ev, input) {
+  if (input.type !== "keyDown") return;
+  const mod = process.platform === "darwin" ? input.meta : input.control;
+  const key = String(input.key || "");
+
+  if (key === "F11") {
+    ev.preventDefault();
+    toggleFullscreenMode();
+  } else if (key === "Escape" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+    ev.preventDefault();
+    mainWindow.setFullScreen(false);
+  } else if (key === "F5" || (mod && key.toLowerCase() === "r")) {
+    ev.preventDefault();
+    if (lmsView && lmsView.webContents && !lmsView.webContents.isDestroyed()) {
+      if (input.shift) lmsView.webContents.reloadIgnoringCache();
+      else lmsView.webContents.reload();
+    }
+  } else if (mod && key === ",") {
+    ev.preventDefault();
+    openSettingsModal();
+  } else if (mod && input.shift && key.toLowerCase() === "h") {
+    ev.preventDefault();
+    navigateToTab("home");
+  } else if (mod && input.shift && key.toLowerCase() === "m") {
+    ev.preventDefault();
+    navigateToTab("master-schedule");
+  } else if (input.alt && key === "ArrowLeft") {
+    ev.preventDefault();
+    if (lmsView && lmsView.webContents.canGoBack()) lmsView.webContents.goBack();
+  } else if (input.alt && key === "ArrowRight") {
+    ev.preventDefault();
+    if (lmsView && lmsView.webContents.canGoForward()) lmsView.webContents.goForward();
+  } else if (mod && (key === "=" || key === "+")) {
+    ev.preventDefault();
+    adjustZoom(0.1);
+  } else if (mod && key === "-") {
+    ev.preventDefault();
+    adjustZoom(-0.1);
+  } else if (mod && key === "0") {
+    ev.preventDefault();
+    setZoom(1.0);
+  }
 }
 
 function configureSession(ses) {
-  // Allow mic/camera/notifications strictly for the configured LMS origin (Vera Voice & WebRTC Calls)
   ses.setPermissionRequestHandler((webContents, permission, callback) => {
     const cfg = loadConfig();
     const url = webContents ? webContents.getURL() : "";
-    const allowedPerms = ["notifications", "media", "microphone", "camera", "clipboard-read", "clipboard-sanitized-write"];
-    if (allowedPerms.includes(permission) && isSameOrigin(url, cfg.siteUrl)) {
+    const allowed = ["notifications", "media", "microphone", "camera", "clipboard-read", "clipboard-sanitized-write"];
+    if (allowed.includes(permission) && isSameOrigin(url, cfg.siteUrl)) {
       return callback(true);
     }
     callback(false);
   });
 
-  // Clean native download feedback for exported CSV/XLSX/PDF certificates
   ses.on("will-download", (_event, item) => {
     item.once("done", (_e, state) => {
       if (state === "completed") {
@@ -219,42 +384,94 @@ function createMainWindow() {
   const ses = session.fromPartition(PARTITION);
   configureSession(ses);
 
-  mainWindow = new BrowserWindow({
+  const winOpts = {
     width: winState.width,
     height: winState.height,
     x: winState.x,
     y: winState.y,
-    minWidth: 860,
+    minWidth: 880,
     minHeight: 600,
     title: "One Zenvarex",
     icon: getIconPath(),
     backgroundColor: "#eef3f8",
     show: false,
-    autoHideMenuBar: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload-shell.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  };
+
+  if (process.platform === "win32") {
+    winOpts.titleBarStyle = "hidden";
+    winOpts.titleBarOverlay = {
+      color: "#ffffff",
+      symbolColor: "#334155",
+      height: TITLEBAR_HEIGHT
+    };
+  } else if (process.platform === "darwin") {
+    winOpts.titleBarStyle = "hiddenInset";
+    winOpts.trafficLightPosition = { x: 12, y: 10 };
+  }
+
+  mainWindow = new BrowserWindow(winOpts);
+  mainWindow.setMenuBarVisibility(false);
+
+  // Load 36px Seamless Zen UI Title Bar inside mainWindow
+  mainWindow.loadFile(path.join(__dirname, "titlebar.html"));
+
+  // Create dedicated WebContentsView for the live LMS workspace
+  lmsView = new WebContentsView({
     webPreferences: {
       partition: PARTITION,
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload-lms.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true
     }
   });
+  mainWindow.contentView.addChildView(lmsView);
 
-  const ua = getUserAgent(mainWindow.webContents.getUserAgent());
-  mainWindow.webContents.setUserAgent(ua);
+  const ua = getUserAgent(lmsView.webContents.getUserAgent());
+  lmsView.webContents.setUserAgent(ua);
 
-  if (winState.isMaximized) {
-    mainWindow.maximize();
-  }
+  // Keyboard shortcuts on both chrome and LMS webview
+  mainWindow.webContents.on("before-input-event", handleKeyboardShortcut);
+  lmsView.webContents.on("before-input-event", handleKeyboardShortcut);
+
+  // Keep LMS view locked to exact content bounds on every window transition
+  mainWindow.on("resize", syncLmsViewBounds);
+  mainWindow.on("maximize", () => { syncLmsViewBounds(); saveWindowState(mainWindow); });
+  mainWindow.on("unmaximize", () => { syncLmsViewBounds(); saveWindowState(mainWindow); });
+  mainWindow.on("enter-full-screen", () => { syncLmsViewBounds(); broadcastShellState(); });
+  mainWindow.on("leave-full-screen", () => { syncLmsViewBounds(); broadcastShellState(); });
+  mainWindow.on("restore", syncLmsViewBounds);
+
+  let saveTimer = null;
+  const scheduleBoundsSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveWindowState(mainWindow), 300);
+  };
+  mainWindow.on("move", scheduleBoundsSave);
+  mainWindow.on("resize", scheduleBoundsSave);
 
   mainWindow.once("ready-to-show", () => {
-    mainWindow.webContents.setZoomFactor(cfg.zoomFactor || 1.0);
+    if (cfg.launchMode === "fullscreen") {
+      mainWindow.setFullScreen(true);
+    } else if (cfg.launchMode === "maximized" || winState.isMaximized) {
+      mainWindow.maximize();
+    }
+    syncLmsViewBounds();
+    lmsView.webContents.setZoomFactor(cfg.zoomFactor || 1.0);
     mainWindow.show();
+    lmsView.webContents.focus();
   });
 
-  // Route external URLs (Zoom, Google Meet, PayMongo, WhatsApp) to native OS browser
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  // External link routing (Zoom, Meet, PayMongo, WhatsApp -> OS browser)
+  lmsView.webContents.setWindowOpenHandler(({ url }) => {
     const curCfg = loadConfig();
     if (shouldOpenExternally(url, curCfg.siteUrl)) {
       shell.openExternal(url);
@@ -263,10 +480,11 @@ function createMainWindow() {
     return {
       action: "allow",
       overrideBrowserWindowOptions: {
-        width: 1120,
-        height: 760,
+        width: 1140,
+        height: 780,
         title: "One Zenvarex",
         icon: getIconPath(),
+        autoHideMenuBar: true,
         webPreferences: {
           partition: PARTITION,
           contextIsolation: true,
@@ -277,7 +495,7 @@ function createMainWindow() {
     };
   });
 
-  mainWindow.webContents.on("will-navigate", (ev, url) => {
+  lmsView.webContents.on("will-navigate", (ev, url) => {
     if (url.startsWith("file://")) return;
     const curCfg = loadConfig();
     if (shouldOpenExternally(url, curCfg.siteUrl)) {
@@ -286,27 +504,32 @@ function createMainWindow() {
     }
   });
 
-  // Zen UI Offline Fallback instead of Chromium white error screen
-  mainWindow.webContents.on("did-fail-load", (_ev, errorCode, errorDesc, validatedURL, isMainFrame) => {
-    if (!isMainFrame || errorCode === -3) return; // Ignore ERR_ABORTED
+  lmsView.webContents.on("page-title-updated", (_ev, title) => {
+    shellState.section = cleanPageTitle(title, lmsView.webContents.getURL());
+    broadcastShellState();
+  });
+
+  lmsView.webContents.on("did-navigate", (_ev, url) => {
+    shellState.section = cleanPageTitle(lmsView.webContents.getTitle(), url);
+    syncNavFlags();
+  });
+
+  lmsView.webContents.on("did-navigate-in-page", (_ev, url) => {
+    shellState.section = cleanPageTitle(lmsView.webContents.getTitle(), url);
+    syncNavFlags();
+  });
+
+  lmsView.webContents.on("did-fail-load", (_ev, errorCode, errorDesc, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
     const offlineFile = path.join(__dirname, "offline.html");
-    mainWindow.loadFile(offlineFile, {
+    lmsView.webContents.loadFile(offlineFile, {
       query: {
         code: String(errorCode),
         desc: String(errorDesc || "Connection failed"),
-        url: String(validatedURL || getAppHomeUrl("home"))
+        url: String(validatedURL || getDefaultLaunchUrl())
       }
     });
   });
-
-  // Persist bounds & support Close-to-Tray
-  let saveTimer = null;
-  const scheduleBoundsSave = () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveWindowState(mainWindow), 300);
-  };
-  mainWindow.on("resize", scheduleBoundsSave);
-  mainWindow.on("move", scheduleBoundsSave);
 
   mainWindow.on("close", (ev) => {
     saveWindowState(mainWindow);
@@ -318,10 +541,11 @@ function createMainWindow() {
   });
 
   mainWindow.on("closed", () => {
+    lmsView = null;
     mainWindow = null;
   });
 
-  mainWindow.loadURL(getAppHomeUrl("home"));
+  lmsView.webContents.loadURL(getDefaultLaunchUrl());
 }
 
 function openSettingsModal() {
@@ -330,8 +554,8 @@ function openSettingsModal() {
     return;
   }
   settingsWindow = new BrowserWindow({
-    width: 470,
-    height: 410,
+    width: 490,
+    height: 465,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -341,7 +565,7 @@ function openSettingsModal() {
     icon: getIconPath(),
     backgroundColor: "#f8fafc",
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload-shell.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
@@ -365,12 +589,13 @@ function createTray() {
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
       { type: "separator" },
-      { label: "Home (Action Inbox)", click: () => navigateToAppTab("home") },
-      { label: "Registrations", click: () => navigateToAppTab("registrations") },
-      { label: "Attendance", click: () => navigateToAppTab("attendance") },
-      { label: "Courses", click: () => navigateToAppTab("courses") },
-      { label: "Facilitator Master Schedule", click: () => navigateToAppTab("master-schedule") },
+      { label: "Home (Action Inbox)", click: () => navigateToTab("home") },
+      { label: "Registrations", click: () => navigateToTab("registrations") },
+      { label: "Attendance", click: () => navigateToTab("attendance") },
+      { label: "Courses", click: () => navigateToTab("courses") },
+      { label: "Facilitator Master Schedule", click: () => navigateToTab("master-schedule") },
       { type: "separator" },
+      { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreenMode(); } },
       {
         label: "Desktop Notifications",
         type: "checkbox",
@@ -407,59 +632,24 @@ function createTray() {
 }
 
 function buildAppMenu() {
-  const isMac = process.platform === "darwin";
+  // Keep macOS menu bar & standard edit shortcuts; Windows menu bar stays hidden
+  if (process.platform !== "darwin") {
+    Menu.setApplicationMenu(null);
+    return;
+  }
   const template = [
-    ...(isMac
-      ? [
-          {
-            label: app.name,
-            submenu: [
-              { role: "about" },
-              { type: "separator" },
-              { label: "Workspace Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsModal() },
-              { type: "separator" },
-              { role: "hide" },
-              { role: "hideOthers" },
-              { role: "unhide" },
-              { type: "separator" },
-              {
-                label: "Quit One Zenvarex",
-                accelerator: "CmdOrCtrl+Q",
-                click: () => {
-                  isQuitting = true;
-                  app.quit();
-                }
-              }
-            ]
-          }
-        ]
-      : []),
     {
-      label: "Workspace",
+      label: app.name,
       submenu: [
-        { label: "Home (Action Inbox)", accelerator: "CmdOrCtrl+Shift+H", click: () => navigateToAppTab("home") },
-        { label: "Registrations", click: () => navigateToAppTab("registrations") },
-        { label: "Attendance", click: () => navigateToAppTab("attendance") },
-        { label: "Materials", click: () => navigateToAppTab("materials") },
-        { label: "Assessments", click: () => navigateToAppTab("exams") },
-        { label: "Live Chat", click: () => navigateToAppTab("chat") },
-        { label: "Courses", click: () => navigateToAppTab("courses") },
-        { label: "Facilitator Master Schedule", accelerator: "CmdOrCtrl+Shift+M", click: () => navigateToAppTab("master-schedule") },
+        { role: "about" },
         { type: "separator" },
-        { label: "Workspace Settings…", accelerator: "CmdOrCtrl+,", click: () => openSettingsModal() },
-        ...(!isMac
-          ? [
-              { type: "separator" },
-              {
-                label: "Quit One Zenvarex",
-                accelerator: "CmdOrCtrl+Q",
-                click: () => {
-                  isQuitting = true;
-                  app.quit();
-                }
-              }
-            ]
-          : [])
+        { label: "Workspace Settings…", accelerator: "Cmd+,", click: () => openSettingsModal() },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { label: "Quit One Zenvarex", accelerator: "Cmd+Q", click: () => { isQuitting = true; app.quit(); } }
       ]
     },
     {
@@ -477,89 +667,12 @@ function buildAppMenu() {
     {
       label: "View",
       submenu: [
-        {
-          label: "Back",
-          accelerator: "Alt+Left",
-          click: () => {
-            if (mainWindow && mainWindow.webContents.canGoBack()) mainWindow.webContents.goBack();
-          }
-        },
-        {
-          label: "Forward",
-          accelerator: "Alt+Right",
-          click: () => {
-            if (mainWindow && mainWindow.webContents.canGoForward()) mainWindow.webContents.goForward();
-          }
-        },
-        { role: "reload" },
-        { role: "forceReload" },
-        { type: "separator" },
-        {
-          label: "Zoom In",
-          accelerator: "CmdOrCtrl+=",
-          click: () => adjustZoom(0.1)
-        },
-        {
-          label: "Zoom Out",
-          accelerator: "CmdOrCtrl+-",
-          click: () => adjustZoom(-0.1)
-        },
-        {
-          label: "Reset Zoom",
-          accelerator: "CmdOrCtrl+0",
-          click: () => setZoom(1.0)
-        },
-        { type: "separator" },
-        { role: "togglefullscreen" }
-      ]
-    },
-    {
-      label: "Help",
-      submenu: [
-        {
-          label: "Open in Web Browser",
-          click: () => shell.openExternal(getAppHomeUrl("home"))
-        },
-        {
-          label: "Clear Cache & Reload",
-          click: async () => {
-            const ses = session.fromPartition(PARTITION);
-            await ses.clearCache();
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.loadURL(getAppHomeUrl("home"));
-            }
-          }
-        },
-        { type: "separator" },
-        {
-          label: "About One Zenvarex Desktop",
-          click: () => {
-            const cfg = loadConfig();
-            dialog.showMessageBox(mainWindow || undefined, {
-              type: "info",
-              title: "About One Zenvarex Desktop",
-              message: `One Zenvarex Desktop v${APP_VERSION}`,
-              detail: `Connected Workspace: ${cfg.siteUrl}\nUser-Agent Mode: OneZenvarexWindows/${APP_VERSION}\nEngine: Electron ${process.versions.electron} · Chromium ${process.versions.chrome}`
-            });
-          }
-        }
+        { label: "Toggle Fullscreen", accelerator: "Ctrl+Cmd+F", click: () => toggleFullscreenMode() },
+        { label: "Reload", accelerator: "Cmd+R", click: () => lmsView && lmsView.webContents.reload() }
       ]
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-}
-
-function setZoom(val) {
-  const clamped = Math.max(0.75, Math.min(1.5, Math.round(val * 100) / 100));
-  saveConfig({ zoomFactor: clamped });
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.setZoomFactor(clamped);
-  }
-}
-
-function adjustZoom(delta) {
-  const cfg = loadConfig();
-  setZoom((cfg.zoomFactor || 1.0) + delta);
 }
 
 // Authenticated Background Poller for Native OS Registration Notifications
@@ -571,9 +684,7 @@ async function pollLmsNotifications() {
     const pollUrl = `${cfg.siteUrl.replace(/\/+$/, "")}/?zx_cm_notif_poll=1&since_id=${lastNotifId}`;
     const res = await ses.fetch(pollUrl, {
       credentials: "include",
-      headers: {
-        "User-Agent": getUserAgent("Mozilla/5.0 Chrome/130.0.0.0")
-      }
+      headers: { "User-Agent": getUserAgent("Mozilla/5.0 Chrome/130.0.0.0") }
     });
     if (!res.ok) return;
     const json = await res.json();
@@ -600,13 +711,11 @@ async function pollLmsNotifications() {
         ? `${newest.belt_label || "Course"} ${newest.batch || ""}`.trim()
         : `Latest: ${newest.full_name || "Learner"} (${newest.belt_label || "Course"})`;
       const n = new Notification({ title, body, icon: getIconPath() });
-      n.on("click", () => navigateToAppTab("registrations"));
+      n.on("click", () => navigateToTab("registrations"));
       n.show();
     }
     if (latestId > lastNotifId) lastNotifId = latestId;
-  } catch (_) {
-    // Silent retry on offline or unauthenticated state
-  }
+  } catch (_) {}
 }
 
 function restartNotificationPoller() {
@@ -617,32 +726,48 @@ function restartNotificationPoller() {
 }
 
 // IPC Handlers
+ipcMain.on("zx:lms-theme", (_ev, theme) => applyTitleBarTheme(theme));
 ipcMain.handle("zx:get-config", () => loadConfig());
+ipcMain.handle("zx:get-shell-state", () => shellState);
 ipcMain.handle("zx:save-config", (_ev, patch) => {
   const prev = loadConfig();
   const next = saveConfig(patch);
   restartNotificationPoller();
-  if (mainWindow && !mainWindow.isDestroyed() && prev.siteUrl !== next.siteUrl) {
-    lastNotifId = 0;
-    mainWindow.loadURL(getAppHomeUrl("home"));
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (prev.launchMode !== next.launchMode) {
+      if (next.launchMode === "fullscreen") mainWindow.setFullScreen(true);
+      else if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+    }
+    if (lmsView && lmsView.webContents && !lmsView.webContents.isDestroyed()) {
+      if (prev.siteUrl !== next.siteUrl || prev.startPage !== next.startPage) {
+        lastNotifId = 0;
+        lmsView.webContents.loadURL(getDefaultLaunchUrl());
+      }
+    }
   }
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.close();
   }
   return next;
 });
-ipcMain.handle("zx:reload-app", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.loadURL(getAppHomeUrl("home"));
+ipcMain.handle("zx:nav-back", () => {
+  if (lmsView && lmsView.webContents && lmsView.webContents.canGoBack()) lmsView.webContents.goBack();
+});
+ipcMain.handle("zx:nav-forward", () => {
+  if (lmsView && lmsView.webContents && lmsView.webContents.canGoForward()) lmsView.webContents.goForward();
+});
+ipcMain.handle("zx:reload-app", (_ev, hard) => {
+  if (lmsView && lmsView.webContents && !lmsView.webContents.isDestroyed()) {
+    if (hard) lmsView.webContents.reloadIgnoringCache();
+    else lmsView.webContents.reload();
   }
 });
-ipcMain.handle("zx:open-external", (_ev, url) => {
-  if (typeof url === "string" && /^https?:\/\//i.test(url)) {
-    shell.openExternal(url);
-  }
-});
-ipcMain.handle("zx:navigate-tab", (_ev, tab) => navigateToAppTab(String(tab || "home")));
+ipcMain.handle("zx:navigate-tab", (_ev, tab) => navigateToTab(String(tab || "home")));
+ipcMain.handle("zx:toggle-fullscreen", () => toggleFullscreenMode());
 ipcMain.handle("zx:open-settings", () => openSettingsModal());
+ipcMain.handle("zx:open-external", (_ev, url) => {
+  if (typeof url === "string" && /^https?:\/\//i.test(url)) shell.openExternal(url);
+});
 
 app.on("second-instance", () => showAndFocusMain());
 
@@ -653,9 +778,7 @@ app.whenReady().then(() => {
   setTimeout(pollLmsNotifications, 12000);
   restartNotificationPoller();
 
-  app.on("activate", () => {
-    showAndFocusMain();
-  });
+  app.on("activate", () => showAndFocusMain());
 });
 
 app.on("before-quit", () => {
