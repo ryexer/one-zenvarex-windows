@@ -6,12 +6,12 @@
   "author": "ZENVAREX Business Consultancy Services",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "build": "electron-builder --publish never",
-    "build:win": "electron-builder --win --publish never",
-    "build:mac": "electron-builder --mac --publish never",
-    "build:linux": "electron-builder --linux --publish never"
-  },
+  "start": "electron .",
+  "build": "electron-builder --publish never",
+  "build:win": "electron-builder --win --publish never",
+  "build:mac": "electron-builder --mac --publish never",
+  "build:linux": "electron-builder --linux --publish never"
+},
   "devDependencies": {
     "electron": "^33.3.1",
     "electron-builder": "^25.1.8"
