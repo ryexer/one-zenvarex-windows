@@ -1,16 +1,16 @@
 {
   "name": "one-zenvarex-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "One Zenvarex LMS \u2014 Native Desktop App (Windows, macOS & Linux) with Clean Zen UI Mode, System Tray, Desktop Notifications & GitHub Actions Auto-Builds.",
   "main": "src/main.js",
   "author": "ZENVAREX Business Consultancy Services",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder",
-    "build:win": "electron-builder --win",
-    "build:mac": "electron-builder --mac",
-    "build:linux": "electron-builder --linux"
+    "build": "electron-builder --publish never",
+    "build:win": "electron-builder --win --publish never",
+    "build:mac": "electron-builder --mac --publish never",
+    "build:linux": "electron-builder --linux --publish never"
   },
   "devDependencies": {
     "electron": "^33.3.1",
@@ -72,6 +72,7 @@
       "target": [
         "AppImage"
       ]
-    }
+    },
+    "publish": null
   }
 }
