@@ -1,9 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v1.9.1)
+# One Zenvarex — Windows Executive Desktop App (v1.9.2)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v1.9.1
-- **Unified Full-Width Viewport Across All 22 Modules (Fixes Home vs. Other Pages Size Mismatch):** Mapped `one-zenvarex-lms` (plus legacy `zenvarex-course-manager`) directly in `ROUTES.home` and `PAGE_TO_ROUTE`, aligned `CLEAN_DESKTOP_CSS` to `100%` fluid width inside symmetric `18px` gutters with `{ cssOrigin: "author" }`, and synced light canvas background (`#f4f7fa`) so Home, Registrations, Analytics, and every other module match pixel-for-pixel with zero redirect hop.
+## What's New in v1.9.2
+- **Unified 1600px Hybrid Capped Viewport Across All 22 Modules (Fixes Home vs. Other Pages Size Mismatch):** Mapped `one-zenvarex-lms` (plus legacy `zenvarex-course-manager`) directly in `ROUTES.home` and `PAGE_TO_ROUTE`, aligned `CLEAN_DESKTOP_CSS` to fluid `100%` up to `max-width: min(1600px, 100%)` centered inside symmetric `18px` gutters with `{ cssOrigin: "author" }`, and synced light canvas background (`#f4f7fa`) so Home, Registrations, Analytics, and every other module match pixel-for-pixel with zero redirect hop.
 - **Global Cross-Tab Zoom Persistence:** `Ctrl+=`, `Ctrl+-`, and `Ctrl+0` now apply uniformly across all warm tabs and persist across restarts so no individual tab drifts in scale.
 
 ## Previous Highlights (v1.9.0)
@@ -17,4 +17,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-1.9.1.exe` and `One-Zenvarex-Portable-1.9.1.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-1.9.2.exe` and `One-Zenvarex-Portable-1.9.2.exe` directly to **Releases → Latest**.

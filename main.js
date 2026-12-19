@@ -182,8 +182,8 @@ const CLEAN_DESKTOP_CSS = `
   }
   .wrap.zx-cm-wrap, .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page, .zx-home-wrap, .zx-sban-admin-wrap {
     width: 100% !important;
-    max-width: 100% !important;
-    margin: 4px 0 28px 0 !important;
+    max-width: min(1600px, 100%) !important;
+    margin: 4px auto 28px auto !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     box-sizing: border-box !important;
@@ -196,8 +196,8 @@ const CLEAN_DESKTOP_CSS = `
     display: none !important;
   }
   ::-webkit-scrollbar { width: 9px; height: 9px; }
-  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-track { background: #eef3f8; }
-  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid #eef3f8; }
+  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-track { background: #f4f7fa; }
+  html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid #f4f7fa; }
   html:not([data-zx-theme="dark"]) ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   html[data-zx-theme="dark"] ::-webkit-scrollbar-track { background: #0c1b24; }
   html[data-zx-theme="dark"] ::-webkit-scrollbar-thumb { background: #264054; border-radius: 999px; border: 2px solid #0c1b24; }
