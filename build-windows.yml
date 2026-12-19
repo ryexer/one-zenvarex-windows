@@ -23,6 +23,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify required repository structure
+        shell: pwsh
+        run: |
+          $required = @(
+            "package.json",
+            "src/main.js",
+            "src/preload.js",
+            "src/settings.html",
+            "src/offline.html",
+            "assets/icon-192.png",
+            "assets/tray-icon.png",
+            "build/icon.ico"
+          )
+          $missing = @()
+          foreach ($p in $required) {
+            if (-not (Test-Path $p)) { $missing += $p }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error ("Missing required files: " + ($missing -join ", ") + ". Ensure src/, assets/, and build/ folders are preserved at repo root.")
+            exit 1
+          }
+          Write-Host "All required desktop source & asset files verified."
+
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:

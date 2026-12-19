@@ -78,7 +78,7 @@
 </head>
 <body>
   <h1>One Zenvarex Workspace Settings</h1>
-  <p class="sub">Choose your startup view, window mode, and desktop preferences.</p>
+  <p class="sub">Configure your WordPress LMS URL, startup view, and desktop preferences.</p>
 
   <form id="settings-form">
     <div class="field">
@@ -98,7 +98,7 @@
       <div>
         <label class="lbl" for="launch-mode">Window Launch Mode</label>
         <select id="launch-mode">
-          <option value="maximized">Maximized + Seamless Bar</option>
+          <option value="maximized">Maximized (Recommended)</option>
           <option value="fullscreen">True Fullscreen (F11)</option>
           <option value="normal">Remember Last Size</option>
         </select>
@@ -129,9 +129,9 @@
 
   <script>
     (async function () {
-      const api = window.OneZenvarexShell;
-      if (!api) return;
-      const cfg = await api.getConfig();
+      if (!window.OneZenvarexDesktop) return;
+      const cfg = await window.OneZenvarexDesktop.getConfig();
+      if (!cfg) return;
       document.getElementById("site-url").value = cfg.siteUrl || "https://zenvarex.com";
       document.getElementById("start-page").value = cfg.startPage || "app-home";
       document.getElementById("launch-mode").value = cfg.launchMode || "maximized";
@@ -144,7 +144,7 @@
 
       document.getElementById("settings-form").addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        await api.saveConfig({
+        await window.OneZenvarexDesktop.saveConfig({
           siteUrl: document.getElementById("site-url").value.trim(),
           startPage: document.getElementById("start-page").value,
           launchMode: document.getElementById("launch-mode").value,
