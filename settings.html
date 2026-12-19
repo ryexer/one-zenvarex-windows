@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace Settings — One Zenvarex</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    h1 { margin: 0 0 4px; font-size: 16.5px; font-weight: 800; }
+    .sub { margin: 0 0 16px; font-size: 12px; color: #64748b; }
+    .field { margin-bottom: 14px; }
+    label.lbl { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+    input[type="url"] {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+    }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #dbe4ef;
+      background: #ffffff;
+      margin-bottom: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chk-row small { display: block; font-size: 11px; font-weight: 500; color: #64748b; margin-top: 2px; }
+    .foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    button {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    button.pri {
+      border-color: #15bdd3;
+      background: #e6f9fc;
+      color: #0369a1;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0f1f2b; color: #f1f5f9; }
+      .sub, .chk-row small { color: #94a3b8; }
+      input[type="url"], .chk-row, button { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
+      button.pri { background: rgba(21, 189, 211, 0.2); border-color: #67e8f9; color: #67e8f9; }
+    }
+  </style>
+</head>
+<body>
+  <h1>One Zenvarex Workspace Settings</h1>
+  <p class="sub">Configure your WordPress LMS site URL and desktop preferences.</p>
+
+  <form id="settings-form">
+    <div class="field">
+      <label class="lbl" for="site-url">WordPress LMS Site URL</label>
+      <input type="url" id="site-url" required placeholder="https://zenvarex.com" />
+    </div>
+
+    <label class="chk-row">
+      <span>
+        Desktop Notifications
+        <small>Alert on new registrations while running in background</small>
+      </span>
+      <input type="checkbox" id="chk-notif" />
+    </label>
+
+    <label class="chk-row">
+      <span>
+        Minimize to System Tray on Close
+        <small>Keep One Zenvarex ready in your taskbar tray</small>
+      </span>
+      <input type="checkbox" id="chk-tray" />
+    </label>
+
+    <div class="foot">
+      <button type="button" id="btn-cancel">Cancel</button>
+      <button type="submit" class="pri">Save &amp; Apply</button>
+    </div>
+  </form>
+
+  <script>
+    (async function () {
+      if (!window.OneZenvarexDesktop) return;
+      const cfg = await window.OneZenvarexDesktop.getConfig();
+      document.getElementById("site-url").value = cfg.siteUrl || "https://zenvarex.com";
+      document.getElementById("chk-notif").checked = cfg.desktopNotifications !== false;
+      document.getElementById("chk-tray").checked = cfg.minimizeToTray !== false;
+
+      document.getElementById("btn-cancel").addEventListener("click", function () {
+        window.close();
+      });
+
+      document.getElementById("settings-form").addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        await window.OneZenvarexDesktop.saveConfig({
+          siteUrl: document.getElementById("site-url").value.trim(),
+          desktopNotifications: document.getElementById("chk-notif").checked,
+          minimizeToTray: document.getElementById("chk-tray").checked
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

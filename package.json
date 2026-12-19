@@ -1,38 +1,36 @@
 {
-  "name": "one-zenvarex",
-  "productName": "One Zenvarex",
-  "version": "1.7.0",
-  "description": "One Zenvarex \u2014 Native Windows 10/11 Executive Desktop App for ZENVAREX Course Manager",
+  "name": "one-zenvarex-desktop",
+  "version": "1.0.0",
+  "description": "One Zenvarex LMS \u2014 Native Desktop App (Windows, macOS & Linux) with Clean Zen UI Mode, System Tray, Desktop Notifications & GitHub Actions Auto-Builds.",
+  "main": "src/main.js",
   "author": "ZENVAREX Business Consultancy Services",
-  "main": "main.js",
+  "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win --x64 --publish never"
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
+    "electron": "^33.3.1",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.zenvarex.onezenvarex",
+    "appId": "com.zenvarex.onezenvarex.desktop",
     "productName": "One Zenvarex",
     "copyright": "Copyright \u00a9 2026 ZENVAREX Business Consultancy Services",
-    "asar": true,
     "directories": {
+      "buildResources": "build",
       "output": "dist"
     },
     "files": [
-      "main.js",
-      "preload.js",
-      "shell.html",
-      "offline.html",
-      "icon.ico",
-      "icon.png",
+      "src/**/*",
+      "assets/**/*",
       "package.json"
     ],
     "win": {
-      "icon": "icon.ico",
-      "requestedExecutionLevel": "asInvoker",
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -50,17 +48,30 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "One Zenvarex",
-      "artifactName": "One-Zenvarex-Setup-${version}.exe"
+      "shortcutName": "One Zenvarex"
     },
-    "portable": {
-      "artifactName": "One-Zenvarex-Portable-${version}.exe",
-      "requestExecutionLevel": "user",
-      "unpackDirName": "OneZenvarexPortable"
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Office",
+      "target": [
+        "AppImage"
+      ]
     }
   }
 }
