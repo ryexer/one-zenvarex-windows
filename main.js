@@ -22,7 +22,7 @@ const SIDEBAR_COLLAPSED = 64;
 const MAX_WARM_TABS = 6;
 
 const ROUTES = {
-  home: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-course-manager",
+  home: "https://zenvarex.com/wp-admin/admin.php?page=one-zenvarex-lms",
   registrations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-registrations",
   attendance: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-attendance",
   materials: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-materials",
@@ -77,6 +77,7 @@ const ROUTE_TITLES = {
 };
 
 const PAGE_TO_ROUTE = {
+  "one-zenvarex-lms": "home",
   "zenvarex-course-manager": "home",
   "zenvarex-registrations": "registrations",
   "zenvarex-attendance": "attendance",
@@ -128,7 +129,7 @@ const CLEAN_DESKTOP_CSS = `
   }
   html:not([data-zx-theme="dark"]) body.wp-admin,
   html:not([data-zx-theme="dark"]) body.wp-admin.wp-core-ui {
-    background: #eef3f8 !important;
+    background: var(--zx-surface-canvas, #f4f7fa) !important;
     overflow-x: hidden !important;
   }
   html[data-zx-theme="dark"] body.wp-admin,
@@ -175,16 +176,20 @@ const CLEAN_DESKTOP_CSS = `
   }
   html body.wp-admin #wpwrap #wpbody-content {
     width: 100% !important;
-    padding: 12px 20px 32px !important;
+    padding: 14px 18px 40px 18px !important;
     float: none !important;
+    box-sizing: border-box !important;
   }
-  .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page {
+  .wrap.zx-cm-wrap, .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page, .zx-home-wrap, .zx-sban-admin-wrap {
     width: 100% !important;
-    max-width: 1440px !important;
-    margin: 4px auto 28px !important;
+    max-width: 100% !important;
+    margin: 4px 0 28px 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
     box-sizing: border-box !important;
   }
   .zx-cm-kpi-grid > *, .zx-cm-belt-switcher > * { min-width: 0 !important; }
+  .zx-cm-header-actions a[href*="page=one-zenvarex-lms"],
   .zx-cm-header-actions a[href*="page=zenvarex-"],
   .zx-cm-header-actions a[href*="zx_cm_app=1"],
   .zx-cm-header-actions .zx-cm-hdr-nav-drop {
@@ -227,7 +232,8 @@ let appState = {
   startupRoute: "home",          // "home" (Executive Home) | "app" (One Zenvarex App Card View)
   desktopNotifications: true,
   minimizeToTray: false,
-  theme: "light"
+  theme: "light",
+  zoomFactor: 1.0
 };
 
 function getStatePath() {
@@ -250,6 +256,7 @@ function loadAppState() {
       if (typeof parsed.desktopNotifications === "boolean") appState.desktopNotifications = parsed.desktopNotifications;
       if (typeof parsed.minimizeToTray === "boolean") appState.minimizeToTray = parsed.minimizeToTray;
       if (parsed.theme === "dark" || parsed.theme === "light") appState.theme = parsed.theme;
+      if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
   } catch (_) {}
 }
@@ -270,7 +277,8 @@ function saveAppState() {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
       minimizeToTray: !!appState.minimizeToTray,
-      theme: appState.theme === "dark" ? "dark" : "light"
+      theme: appState.theme === "dark" ? "dark" : "light",
+      zoomFactor: appState.zoomFactor || 1.0
     };
     fs.writeFileSync(getStatePath(), JSON.stringify(payload, null, 2), "utf8");
   } catch (_) {}
@@ -436,7 +444,7 @@ async function syncDesktopCssForEntry(entry) {
 
   if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
     try {
-      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "user" });
+      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" });
     } catch (_) {}
   }
 }
@@ -476,6 +484,17 @@ function getUniqueDownloadPath(dir, filename) {
     n++;
   }
   return candidate;
+}
+
+function applyGlobalZoom(nextFactor) {
+  const clamped = Math.max(0.7, Math.min(1.5, Math.round(Number(nextFactor || 1.0) * 100) / 100));
+  appState.zoomFactor = clamped;
+  for (const entry of tabPool.values()) {
+    if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
+      try { entry.view.webContents.setZoomFactor(clamped); } catch (_) {}
+    }
+  }
+  saveAppState();
 }
 
 function toggleFullscreen() {
@@ -542,24 +561,17 @@ function attachShortcuts(wc) {
       }
       if (key === "=" || key === "+") {
         event.preventDefault();
-        const e = getActiveEntry();
-        if (e && !e.view.webContents.isDestroyed()) {
-          e.view.webContents.setZoomFactor(Math.min(1.5, e.view.webContents.getZoomFactor() + 0.1));
-        }
+        applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
         return;
       }
       if (key === "-") {
         event.preventDefault();
-        const e = getActiveEntry();
-        if (e && !e.view.webContents.isDestroyed()) {
-          e.view.webContents.setZoomFactor(Math.max(0.7, e.view.webContents.getZoomFactor() - 0.1));
-        }
+        applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
         return;
       }
       if (key === "0") {
         event.preventDefault();
-        const e = getActiveEntry();
-        if (e && !e.view.webContents.isDestroyed()) e.view.webContents.setZoomFactor(1.0);
+        applyGlobalZoom(1.0);
         return;
       }
     }
@@ -669,7 +681,7 @@ function createTabView(tabKey, overrideUrl) {
     }
   });
 
-  view.setBackgroundColor(appState.theme === "dark" ? "#0c1b24" : "#eef3f8");
+  view.setBackgroundColor(appState.theme === "dark" ? "#0c1b24" : "#f4f7fa");
   view.setBounds(getContentRect());
   view.setVisible(false);
   mainWindow.contentView.addChildView(view);
@@ -730,6 +742,7 @@ function createTabView(tabKey, overrideUrl) {
 
   wc.on("dom-ready", async () => {
     entry.cssKey = null;
+    try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
     await syncDesktopCssForEntry(entry);
     revealTabIfActive(tabKey);
   });
@@ -1083,7 +1096,7 @@ function createWindow() {
     y: typeof appState.y === "number" ? appState.y : undefined,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#eef3f8",
+    backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
     icon: iconPath,
     titleBarStyle: "hidden",
     titleBarOverlay: {
@@ -1207,12 +1220,9 @@ ipcMain.on("zx-nav-action", (_ev, act) => {
 });
 
 ipcMain.on("zx-zoom", (_ev, dir) => {
-  const entry = getActiveEntry();
-  if (!entry || entry.view.webContents.isDestroyed()) return;
-  const wc = entry.view.webContents;
-  if (dir === "in") wc.setZoomFactor(Math.min(1.5, wc.getZoomFactor() + 0.1));
-  else if (dir === "out") wc.setZoomFactor(Math.max(0.7, wc.getZoomFactor() - 0.1));
-  else wc.setZoomFactor(1.0);
+  if (dir === "in") applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
+  else if (dir === "out") applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
+  else applyGlobalZoom(1.0);
 });
 
 ipcMain.on("zx-toggle-sidebar", () => {
