@@ -1,7 +1,7 @@
 {
   "name": "one-zenvarex-desktop",
-  "version": "1.0.4",
-  "description": "One Zenvarex LMS \u2014 Native Desktop App (v1.0.4) with Home-first launch, seamless Zen UI title bar, F11 fullscreen & quota-free GitHub Releases CI/CD.",
+  "version": "1.0.5",
+  "description": "One Zenvarex LMS \u2014 Native Desktop App (v1.0.5) with Native WordPress.com SSO, Home-first launch, seamless Zen UI title bar, F11 fullscreen & quota-free GitHub Releases CI/CD.",
   "main": "src/main.js",
   "author": "ZENVAREX Business Consultancy Services",
   "license": "MIT",

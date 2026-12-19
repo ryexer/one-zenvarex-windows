@@ -16,7 +16,7 @@ const {
   dialog
 } = require("electron");
 
-const APP_VERSION = app.getVersion() || "1.0.4";
+const APP_VERSION = app.getVersion() || "1.0.5";
 const PARTITION = "persist:one-zenvarex";
 const TITLEBAR_HEIGHT = 36;
 
@@ -169,11 +169,41 @@ function isSameOrigin(targetUrl, siteUrl) {
   }
 }
 
+const ALLOWED_SSO_DOMAINS = [
+  "wordpress.com",
+  "wp.com",
+  "jetpack.com",
+  "gravatar.com",
+  "accounts.google.com",
+  "appleid.apple.com",
+  "login.microsoftonline.com",
+  "login.live.com"
+];
+
+function isAllowedAuthUrl(targetUrl) {
+  try {
+    const u = new URL(targetUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.toLowerCase();
+    for (const domain of ALLOWED_SSO_DOMAINS) {
+      if (host === domain || host.endsWith("." + domain)) return true;
+    }
+    if (host === "github.com" && /^\/(login|session|sessions)(\/|$)/i.test(u.pathname)) {
+      return true;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
 function shouldOpenExternally(targetUrl, siteUrl) {
   if (!targetUrl) return true;
   if (/^(mailto:|tel:|sms:|whatsapp:|zoommtg:)/i.test(targetUrl)) return true;
   if (!/^https?:\/\//i.test(targetUrl)) return false;
-  return !isSameOrigin(targetUrl, siteUrl);
+  if (isSameOrigin(targetUrl, siteUrl)) return false;
+  if (isAllowedAuthUrl(targetUrl)) return false;
+  return true;
 }
 
 function getIconPath() {
@@ -184,6 +214,15 @@ function getIconPath() {
 }
 
 function cleanPageTitle(rawTitle, currentUrl) {
+  try {
+    const host = new URL(currentUrl || "").hostname.toLowerCase();
+    if (host === "wordpress.com" || host.endsWith(".wordpress.com") || host === "jetpack.com" || host.endsWith(".jetpack.com")) {
+      return "WordPress.com Sign In";
+    }
+    if (host === "accounts.google.com" || host === "appleid.apple.com") {
+      return "SSO Sign In";
+    }
+  } catch (_) {}
   let t = String(rawTitle || "").trim();
   // Strip WordPress admin suffixes like "‹ ZENVAREX — WordPress" or "— ZENVAREX"
   t = t.replace(/\s*[‹<|]\s*[^‹<|]*WordPress\s*$/i, "");
@@ -347,6 +386,19 @@ function handleKeyboardShortcut(ev, input) {
 }
 
 function configureSession(ses) {
+  // Keep OneZenvarexWindows token on zenvarex.com, but send standard Chrome UA to Google OAuth
+  ses.webRequest.onBeforeSendHeaders(
+    { urls: ["https://accounts.google.com/*"] },
+    (details, callback) => {
+      if (details.requestHeaders && details.requestHeaders["User-Agent"]) {
+        details.requestHeaders["User-Agent"] = String(details.requestHeaders["User-Agent"])
+          .replace(/\s*OneZenvarexWindows\/[^\s]+/g, "")
+          .trim();
+      }
+      callback({ requestHeaders: details.requestHeaders });
+    }
+  );
+
   ses.setPermissionRequestHandler((webContents, permission, callback) => {
     const cfg = loadConfig();
     const url = webContents ? webContents.getURL() : "";
@@ -470,19 +522,21 @@ function createMainWindow() {
     lmsView.webContents.focus();
   });
 
-  // External link routing (Zoom, Meet, PayMongo, WhatsApp -> OS browser)
+  // External link routing (Zoom, Meet, PayMongo, WhatsApp -> OS browser; WordPress.com/SSO stays in-app)
   lmsView.webContents.setWindowOpenHandler(({ url }) => {
     const curCfg = loadConfig();
     if (shouldOpenExternally(url, curCfg.siteUrl)) {
       shell.openExternal(url);
       return { action: "deny" };
     }
+    const isAuthPopup = isAllowedAuthUrl(url);
     return {
       action: "allow",
       overrideBrowserWindowOptions: {
-        width: 1140,
-        height: 780,
-        title: "One Zenvarex",
+        width: isAuthPopup ? 540 : 1140,
+        height: isAuthPopup ? 720 : 780,
+        parent: isAuthPopup ? mainWindow : undefined,
+        title: isAuthPopup ? "Sign In — One Zenvarex" : "One Zenvarex",
         icon: getIconPath(),
         autoHideMenuBar: true,
         webPreferences: {
