@@ -16,7 +16,7 @@ const {
   dialog
 } = require("electron");
 
-const APP_VERSION = app.getVersion() || "1.0.3";
+const APP_VERSION = app.getVersion() || "1.0.4";
 const PARTITION = "persist:one-zenvarex";
 const TITLEBAR_HEIGHT = 36;
 

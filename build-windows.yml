@@ -29,11 +29,15 @@ jobs:
           node-version: 20
 
       - name: Install dependencies & compile Windows EXE
+        shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
           npm install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify built .exe files
         shell: pwsh
