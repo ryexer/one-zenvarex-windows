@@ -491,6 +491,199 @@
       font-size: 9px;
     }
 
+
+    /* Titlebar Auto-Update Pill */
+    .zxd-upd-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(6, 188, 211, 0.18);
+      border: 1px solid rgba(103, 232, 249, 0.45);
+      color: #cffafe;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .zxd-upd-pill.is-show { display: inline-flex; }
+    .zxd-upd-pill.is-ready {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+    .zxd-upd-pill:hover { background: rgba(6, 188, 211, 0.30); }
+    .zxd-upd-pill.is-ready:hover { background: rgba(16, 185, 129, 0.34); }
+
+    /* Autonomous Desktop Settings Overlay (renders cleanly while active WebContentsView is hidden) */
+    .zxd-settings-panel {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: var(--zx-canvas);
+      overflow-y: auto;
+      padding: 24px 28px 36px;
+    }
+    body.is-settings-open .zxd-settings-panel { display: block; }
+    body.is-settings-open .zxd-canvas { display: none; }
+    .zxd-set-wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      color: #0f172a;
+    }
+    html[data-zx-theme="dark"] .zxd-set-wrap { color: #f1f5f9; }
+    .zxd-set-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      border-top: 3px solid #06bcd3;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(12, 27, 36, 0.04);
+    }
+    html[data-zx-theme="dark"] .zxd-set-hdr { background: #122330; border-color: #243c4f; }
+    .zxd-set-hdr h2 { margin: 0; font-size: 17px; font-weight: 800; }
+    .zxd-set-hdr p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    html[data-zx-theme="dark"] .zxd-set-hdr p { color: #94a3b8; }
+    .zxd-set-close {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zxd-set-close:hover { border-color: #06bcd3; background: #e3f7fa; color: #0369a1; }
+    html[data-zx-theme="dark"] .zxd-set-close { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
+    html[data-zx-theme="dark"] .zxd-set-close:hover { border-color: #67e8f9; color: #67e8f9; }
+    .zxd-set-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 780px) { .zxd-set-grid { grid-template-columns: 1fr; } }
+    .zxd-set-card {
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      border-radius: 13px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .zxd-set-card.is-full { grid-column: 1 / -1; }
+    html[data-zx-theme="dark"] .zxd-set-card { background: #122330; border-color: #243c4f; }
+    .zxd-set-card-t {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #0369a1;
+      margin: 0;
+    }
+    html[data-zx-theme="dark"] .zxd-set-card-t { color: #67e8f9; }
+    .zxd-set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e5edf5;
+    }
+    html[data-zx-theme="dark"] .zxd-set-row { background: #0f1f2b; border-color: #22384a; }
+    .zxd-set-row-l { min-width: 0; flex: 1; }
+    .zxd-set-row-l strong { display: block; font-size: 12.6px; font-weight: 700; }
+    .zxd-set-row-l span { display: block; font-size: 11.2px; color: #64748b; margin-top: 1px; }
+    html[data-zx-theme="dark"] .zxd-set-row-l span { color: #94a3b8; }
+    .zxd-sw {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .zxd-sw input { opacity: 0; width: 0; height: 0; }
+    .zxd-sw i {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: background-color 0.16s ease;
+    }
+    html[data-zx-theme="dark"] .zxd-sw i { background: #2b465c; }
+    .zxd-sw i::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.16s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+    }
+    .zxd-sw input:checked + i { background: #06bcd3; }
+    .zxd-sw input:checked + i::after { transform: translateX(16px); }
+    .zxd-set-seg {
+      display: inline-flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .zxd-set-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .zxd-set-btn:hover { border-color: #06bcd3; color: #0369a1; }
+    .zxd-set-btn.is-active, .zxd-set-btn.is-primary {
+      background: #e3f7fa;
+      border-color: #06bcd3;
+      color: #0369a1;
+    }
+    html[data-zx-theme="dark"] .zxd-set-btn { background: #162b3b; border-color: #2b465c; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxd-set-btn.is-active,
+    html[data-zx-theme="dark"] .zxd-set-btn.is-primary {
+      background: rgba(21, 189, 211, 0.22);
+      border-color: #67e8f9;
+      color: #67e8f9;
+    }
+    .zxd-set-upd-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .zxd-set-status { font-size: 11.8px; font-weight: 700; color: #0369a1; }
+    html[data-zx-theme="dark"] .zxd-set-status { color: #67e8f9; }
+
     /* Edge-to-Edge True Fullscreen (F11) */
     body.is-fullscreen .zxd-topbar,
     body.is-fullscreen .zxd-sidebar,
@@ -505,7 +698,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.9.4</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.0</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -522,6 +715,8 @@
     </div>
 
     <div class="zxd-top-right zxd-no-drag">
+      <button type="button" id="zxd-upd-pill" class="zxd-upd-pill" title="Install available One Zenvarex Desktop update"></button>
+
       <div id="zxd-dl-pill" class="zxd-dl-pill" role="status">
         <span id="zxd-dl-name" class="zxd-dl-name">Saved</span>
         <button type="button" id="zxd-dl-open" class="zxd-dl-open">Show</button>
@@ -748,6 +943,12 @@
     </div>
 
     <div class="zxd-side-foot">
+      <button type="button" id="btn-settings" class="zxd-nav-btn" title="Desktop Autonomy & Settings (Ctrl+,)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span class="zxd-nav-txt">Settings</span>
+        <span class="zxd-kbd">^,</span>
+      </button>
+
       <button type="button" id="btn-wp-chrome" class="zxd-nav-btn" title="Toggle Clean Desktop Mode vs Full WordPress Admin Bar">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
         <span class="zxd-nav-txt">WP Menu</span>
@@ -761,6 +962,114 @@
       </button>
     </div>
   </aside>
+
+  <!-- Autonomous Desktop Settings Overlay -->
+  <section id="zxd-settings-panel" class="zxd-settings-panel" aria-label="Desktop Autonomy & Settings">
+    <div class="zxd-set-wrap">
+      <div class="zxd-set-hdr">
+        <div>
+          <h2>Desktop Autonomy &amp; Settings</h2>
+          <p>Configure Windows startup, background alerts, auto-updates, global hotkey &amp; display scale.</p>
+        </div>
+        <button type="button" id="btn-settings-close" class="zxd-set-close">Done (Esc)</button>
+      </div>
+
+      <div class="zxd-set-grid">
+        <div class="zxd-set-card">
+          <h3 class="zxd-set-card-t">Windows Lifecycle &amp; Startup</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Start with Windows</strong>
+              <span>Launch One Zenvarex automatically on PC sign-in</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-launch-login" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Start Silently in System Tray</strong>
+              <span>Boot invisibly into the tray and watch queues</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-start-hidden" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Minimize to Tray on Close</strong>
+              <span>Keep alerts &amp; auto-heal running when clicking X</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-min-tray" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Default Startup View</strong>
+              <span>Tab opened first when launching the app</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-start-home">Home</button>
+              <button type="button" class="zxd-set-btn" id="set-start-app">Card App</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card">
+          <h3 class="zxd-set-card-t">Autonomous Alerts &amp; Shortcuts</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Proactive Desktop Toasts</strong>
+              <span>Native Windows alerts for signups, proofs &amp; Live Chat</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-notif" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>T-15m Class &amp; Coaching Alerts</strong>
+              <span>Notify 15 minutes before live classes or 1-on-1 slots</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-class-rem" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Global Quick-Summon Hotkey</strong>
+              <span>Press Ctrl+Shift+Space from any app to focus/hide</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-global-hk" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Display Zoom (All Tabs)</strong>
+              <span>Synced across all 22 modules &amp; saved on restart</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-zoom-out">-</button>
+              <button type="button" class="zxd-set-btn" id="set-zoom-reset">100%</button>
+              <button type="button" class="zxd-set-btn" id="set-zoom-in">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Self-Maintaining Auto-Updates &amp; Cache</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Automatic Background Updates</strong>
+              <span>Check GitHub Releases every 4 hours &amp; download silently</span>
+            </div>
+            <label class="zxd-sw"><input type="checkbox" id="set-auto-upd" /><i></i></label>
+          </div>
+          <div class="zxd-set-row zxd-set-upd-bar">
+            <div class="zxd-set-row-l">
+              <strong>App Version &amp; Update Status</strong>
+              <span id="set-upd-status" class="zxd-set-status">v2.0.0 · Ready</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn is-primary" id="set-check-upd">Check for Updates</button>
+              <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;">Restart &amp; Install</button>
+              <button type="button" class="zxd-set-btn" id="set-clear-cache" title="Clears cached CSS/JS while keeping you signed in">Clear Cache</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Branded Shimmer Loading Canvas (shown ONLY while a tab prepares cleanly before revealing) -->
   <main class="zxd-canvas" aria-hidden="true">
@@ -792,8 +1101,27 @@
       const btnFs = document.getElementById("btn-fs");
       const btnPrint = document.getElementById("btn-print");
       const btnExt = document.getElementById("btn-ext");
+      const btnSettings = document.getElementById("btn-settings");
+      const btnSettingsClose = document.getElementById("btn-settings-close");
       const btnWpChrome = document.getElementById("btn-wp-chrome");
       const btnCollapse = document.getElementById("btn-collapse");
+      const updPill = document.getElementById("zxd-upd-pill");
+      const setLaunchLogin = document.getElementById("set-launch-login");
+      const setStartHidden = document.getElementById("set-start-hidden");
+      const setMinTray = document.getElementById("set-min-tray");
+      const setStartHome = document.getElementById("set-start-home");
+      const setStartApp = document.getElementById("set-start-app");
+      const setNotif = document.getElementById("set-notif");
+      const setClassRem = document.getElementById("set-class-rem");
+      const setGlobalHk = document.getElementById("set-global-hk");
+      const setAutoUpd = document.getElementById("set-auto-upd");
+      const setZoomOut = document.getElementById("set-zoom-out");
+      const setZoomReset = document.getElementById("set-zoom-reset");
+      const setZoomIn = document.getElementById("set-zoom-in");
+      const setUpdStatus = document.getElementById("set-upd-status");
+      const setCheckUpd = document.getElementById("set-check-upd");
+      const setInstallUpd = document.getElementById("set-install-upd");
+      const setClearCache = document.getElementById("set-clear-cache");
       const modePill = document.getElementById("zxd-mode-pill");
       const crumbEl = document.getElementById("zxd-crumb");
       const skelTitle = document.getElementById("zxd-skel-title");
@@ -889,6 +1217,28 @@
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
       btnExt.addEventListener("click", () => api.openExternalCurrent());
+      btnSettings.addEventListener("click", () => api.toggleSettings());
+      btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
+      updPill.addEventListener("click", () => api.installUpdate());
+      setLaunchLogin.addEventListener("change", () => api.updateSettings({ launchAtLogin: !!setLaunchLogin.checked }));
+      setStartHidden.addEventListener("change", () => api.updateSettings({ startMinimizedToTray: !!setStartHidden.checked }));
+      setMinTray.addEventListener("change", () => api.updateSettings({ minimizeToTray: !!setMinTray.checked }));
+      setStartHome.addEventListener("click", () => api.updateSettings({ startupRoute: "home" }));
+      setStartApp.addEventListener("click", () => api.updateSettings({ startupRoute: "app" }));
+      setNotif.addEventListener("change", () => api.updateSettings({ desktopNotifications: !!setNotif.checked }));
+      setClassRem.addEventListener("change", () => api.updateSettings({ classReminders: !!setClassRem.checked }));
+      setGlobalHk.addEventListener("change", () => api.updateSettings({ globalShortcutEnabled: !!setGlobalHk.checked }));
+      setAutoUpd.addEventListener("change", () => api.updateSettings({ autoCheckUpdates: !!setAutoUpd.checked }));
+      setZoomOut.addEventListener("click", () => api.zoom("out"));
+      setZoomReset.addEventListener("click", () => api.zoom("reset"));
+      setZoomIn.addEventListener("click", () => api.zoom("in"));
+      setCheckUpd.addEventListener("click", () => api.checkForUpdates());
+      setInstallUpd.addEventListener("click", () => api.installUpdate());
+      setClearCache.addEventListener("click", () => {
+        setClearCache.textContent = "Clearing...";
+        api.clearCache();
+        setTimeout(() => { setClearCache.textContent = "Clear Cache"; }, 1800);
+      });
       btnWpChrome.addEventListener("click", () => api.toggleWpChrome());
       btnCollapse.addEventListener("click", () => api.toggleSidebar());
       dlOpen.addEventListener("click", () => {
@@ -910,6 +1260,62 @@
         document.body.classList.toggle("is-collapsed", !!st.sidebarCollapsed);
         btnCollapse.title = st.sidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar (Ctrl+B)";
         document.body.classList.toggle("is-fullscreen", !!st.isFullscreen);
+        document.body.classList.toggle("is-settings-open", !!st.settingsOpen);
+        btnSettings.classList.toggle("is-active", !!st.settingsOpen);
+
+        if (st.settings) {
+          setLaunchLogin.checked = !!st.settings.launchAtLogin;
+          setStartHidden.checked = !!st.settings.startMinimizedToTray;
+          setMinTray.checked = !!st.settings.minimizeToTray;
+          setNotif.checked = st.settings.desktopNotifications !== false;
+          setClassRem.checked = st.settings.classReminders !== false;
+          setGlobalHk.checked = st.settings.globalShortcutEnabled !== false;
+          setAutoUpd.checked = st.settings.autoCheckUpdates !== false;
+          setStartHome.classList.toggle("is-active", st.settings.startupRoute !== "app");
+          setStartApp.classList.toggle("is-active", st.settings.startupRoute === "app");
+        }
+        if (typeof st.zoomFactor === "number") {
+          setZoomReset.textContent = Math.round(st.zoomFactor * 100) + "%";
+        }
+        if (st.update) {
+          const u = st.update;
+          const verStr = "v" + (st.version || "2.0.0");
+          let msg = verStr + " · Up to date";
+          let showPill = false;
+          let pillTxt = "";
+          let pillReady = false;
+          let showInstall = false;
+          if (u.status === "checking") {
+            msg = verStr + " · Checking GitHub Releases...";
+          } else if (u.status === "downloading") {
+            msg = verStr + " · Downloading v" + (u.version || "") + " (" + (u.percent || 0) + "%)...";
+            showPill = true;
+            pillTxt = "Updating " + (u.percent || 0) + "%";
+          } else if (u.status === "downloaded") {
+            msg = "Update v" + (u.version || "") + " downloaded — ready to install";
+            showPill = true;
+            pillReady = true;
+            pillTxt = "Restart for v" + (u.version || "Update");
+            showInstall = true;
+            setInstallUpd.textContent = "Restart & Install";
+          } else if (u.status === "available") {
+            msg = "Update v" + (u.version || "") + " available on GitHub Releases";
+            showPill = true;
+            pillReady = true;
+            pillTxt = "Get v" + (u.version || "Update");
+            showInstall = true;
+            setInstallUpd.textContent = "Download Update";
+          } else if (u.status === "error") {
+            msg = verStr + " · " + (u.error || "Update check failed");
+          } else if (u.status === "up-to-date") {
+            msg = verStr + " · Latest version installed";
+          }
+          setUpdStatus.textContent = msg;
+          setInstallUpd.style.display = showInstall ? "inline-flex" : "none";
+          updPill.classList.toggle("is-show", showPill);
+          updPill.classList.toggle("is-ready", pillReady);
+          if (pillTxt) updPill.textContent = pillTxt;
+        }
         if (st.theme === "dark" || st.theme === "light") {
           document.documentElement.setAttribute("data-zx-theme", st.theme);
         }

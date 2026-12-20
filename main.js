@@ -12,8 +12,17 @@ const {
   shell,
   ipcMain,
   session,
-  net
+  net,
+  powerMonitor,
+  globalShortcut
 } = require("electron");
+
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require("electron-updater"));
+} catch (_) {
+  autoUpdater = null;
+}
 const path = require("path");
 const fs = require("fs");
 
@@ -216,7 +225,25 @@ let lastPollAt = 0;
 let hasAuthenticatedSession = false;
 let hasPrewarmedCore = false;
 let prewarmTimers = [];
+let updateTimer = null;
 let lastNotifId = 0;
+let lastProofId = 0;
+let lastChatUnread = -1;
+const notifiedUpcomingKeys = new Set();
+let settingsOpen = false;
+let cacheClearedAt = 0;
+let trayRebuildFn = null;
+const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
+const launchedHiddenArg = process.argv.includes("--hidden");
+const RELEASES_PAGE_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest";
+
+let updateState = {
+  status: "idle", // idle | checking | available | downloading | downloaded | up-to-date | error | unsupported
+  version: "",
+  percent: 0,
+  error: "",
+  portable: isPortableBuild
+};
 
 // Lazy LRU-capped tab pool (max MAX_WARM_TABS views kept warm in RAM)
 const tabPool = new Map();
@@ -237,7 +264,12 @@ let appState = {
   cleanAppMode: true,
   startupRoute: "home",          // "home" (Executive Home) | "app" (One Zenvarex App Card View)
   desktopNotifications: true,
+  classReminders: true,
   minimizeToTray: false,
+  launchAtLogin: false,
+  startMinimizedToTray: false,
+  autoCheckUpdates: true,
+  globalShortcutEnabled: true,
   theme: "light",
   zoomFactor: 1.0
 };
@@ -260,7 +292,12 @@ function loadAppState() {
       if (typeof parsed.cleanAppMode === "boolean") appState.cleanAppMode = parsed.cleanAppMode;
       if (parsed.startupRoute === "home" || parsed.startupRoute === "app") appState.startupRoute = parsed.startupRoute;
       if (typeof parsed.desktopNotifications === "boolean") appState.desktopNotifications = parsed.desktopNotifications;
+      if (typeof parsed.classReminders === "boolean") appState.classReminders = parsed.classReminders;
       if (typeof parsed.minimizeToTray === "boolean") appState.minimizeToTray = parsed.minimizeToTray;
+      if (typeof parsed.launchAtLogin === "boolean") appState.launchAtLogin = parsed.launchAtLogin;
+      if (typeof parsed.startMinimizedToTray === "boolean") appState.startMinimizedToTray = parsed.startMinimizedToTray;
+      if (typeof parsed.autoCheckUpdates === "boolean") appState.autoCheckUpdates = parsed.autoCheckUpdates;
+      if (typeof parsed.globalShortcutEnabled === "boolean") appState.globalShortcutEnabled = parsed.globalShortcutEnabled;
       if (parsed.theme === "dark" || parsed.theme === "light") appState.theme = parsed.theme;
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
@@ -282,7 +319,12 @@ function saveAppState() {
       cleanAppMode: !!appState.cleanAppMode,
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
+      classReminders: appState.classReminders !== false,
       minimizeToTray: !!appState.minimizeToTray,
+      launchAtLogin: !!appState.launchAtLogin,
+      startMinimizedToTray: !!appState.startMinimizedToTray,
+      autoCheckUpdates: appState.autoCheckUpdates !== false,
+      globalShortcutEnabled: appState.globalShortcutEnabled !== false,
       theme: appState.theme === "dark" ? "dark" : "light",
       zoomFactor: appState.zoomFactor || 1.0
     };
@@ -403,7 +445,7 @@ function updateAllViewBounds() {
   for (const [key, entry] of tabPool.entries()) {
     if (!entry || !entry.view) continue;
     entry.view.setBounds(rect);
-    const shouldShow = (key === activeTab && entry.ready);
+    const shouldShow = (!settingsOpen && key === activeTab && entry.ready);
     entry.view.setVisible(shouldShow);
   }
 }
@@ -434,6 +476,22 @@ function pushShellState() {
     cleanAppMode: !!appState.cleanAppMode,
     isFullscreen: mainWindow.isFullScreen(),
     theme: appState.theme,
+    zoomFactor: appState.zoomFactor || 1.0,
+    settingsOpen: !!settingsOpen,
+    settings: {
+      startupRoute: appState.startupRoute === "app" ? "app" : "home",
+      desktopNotifications: appState.desktopNotifications !== false,
+      classReminders: appState.classReminders !== false,
+      minimizeToTray: !!appState.minimizeToTray,
+      launchAtLogin: !!appState.launchAtLogin,
+      startMinimizedToTray: !!appState.startMinimizedToTray,
+      autoCheckUpdates: appState.autoCheckUpdates !== false,
+      globalShortcutEnabled: appState.globalShortcutEnabled !== false,
+      isPortable: isPortableBuild,
+      isPackaged: !!app.isPackaged
+    },
+    update: updateState,
+    cacheClearedAt,
     activeRoute: activeTab,
     warmTabs,
     badges: liveBadges,
@@ -563,6 +621,292 @@ async function syncThemeFromCookies() {
   } catch (_) {}
 }
 
+
+// Pure-JS 32x32 RGBA Taskbar Overlay Badge Renderer (zero native canvas dependencies)
+const BADGE_DIGITS = {
+  "0": ["01110","10001","10001","10001","10001","10001","01110"],
+  "1": ["00100","01100","00100","00100","00100","00100","01110"],
+  "2": ["01110","10001","00001","00110","01000","10000","11111"],
+  "3": ["01110","10001","00001","00110","00001","10001","01110"],
+  "4": ["00010","00110","01010","10010","11111","00010","00010"],
+  "5": ["11111","10000","11110","00001","00001","10001","01110"],
+  "6": ["01110","10000","11110","10001","10001","10001","01110"],
+  "7": ["11111","00001","00010","00100","01000","01000","01000"],
+  "8": ["01110","10001","10001","01110","10001","10001","01110"],
+  "9": ["01110","10001","10001","01111","00001","00010","01100"],
+  "+": ["00000","00100","00100","11111","00100","00100","00000"]
+};
+
+function createTaskbarBadgeImage(count) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n <= 0) return null;
+  const size = 32;
+  const buf = Buffer.alloc(size * size * 4, 0);
+  const cx = 15.5, cy = 15.5, rOuter = 14.8, rInner = 13.0;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= rOuter) {
+        const idx = (y * size + x) * 4;
+        if (dist > rInner) {
+          // Crisp dark navy ring
+          buf[idx] = 12; buf[idx + 1] = 27; buf[idx + 2] = 36; buf[idx + 3] = 255;
+        } else {
+          // Executive amber-rose alert fill (#e11d48 BGRA -> B=72, G=29, R=225)
+          buf[idx] = 72; buf[idx + 1] = 29; buf[idx + 2] = 225; buf[idx + 3] = 255;
+        }
+      }
+    }
+  }
+
+  const text = n > 99 ? "99+" : String(n);
+  const scale = text.length >= 3 ? 1 : 2;
+  const charW = 5 * scale;
+  const charH = 7 * scale;
+  const gap = scale === 2 ? 2 : 1;
+  const totalW = text.length * charW + (text.length - 1) * gap;
+  let ox = Math.floor((size - totalW) / 2);
+  const oy = Math.floor((size - charH) / 2);
+
+  for (const ch of text) {
+    const grid = BADGE_DIGITS[ch];
+    if (grid) {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (grid[r][c] === "1") {
+            for (let sy = 0; sy < scale; sy++) {
+              for (let sx = 0; sx < scale; sx++) {
+                const px = ox + c * scale + sx;
+                const py = oy + r * scale + sy;
+                if (px >= 0 && px < size && py >= 0 && py < size) {
+                  const idx = (py * size + px) * 4;
+                  buf[idx] = 255; buf[idx + 1] = 255; buf[idx + 2] = 255; buf[idx + 3] = 255;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    ox += charW + gap;
+  }
+
+  return nativeImage.createFromBitmap(buf, { width: size, height: size });
+}
+
+function updateTaskbarAndTrayBadges() {
+  const total = Number(liveBadges.home || 0);
+  if (tray) {
+    const parts = [];
+    if (liveBadges.registrations > 0) parts.push(`${liveBadges.registrations} pending`);
+    if (liveBadges.chat > 0) parts.push(`${liveBadges.chat} chat`);
+    if (liveBadges.exams > 0) parts.push(`${liveBadges.exams} review`);
+    if (liveBadges.coaching > 0) parts.push(`${liveBadges.coaching} coaching`);
+    tray.setToolTip(parts.length ? `One Zenvarex — ${parts.join(" · ")}` : "One Zenvarex — All Queues Clear");
+  }
+  if (process.platform === "win32" && mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      if (total > 0) {
+        const img = createTaskbarBadgeImage(total);
+        mainWindow.setOverlayIcon(img, `${total} action item${total === 1 ? "" : "s"} needing attention`);
+      } else {
+        mainWindow.setOverlayIcon(null, "");
+      }
+    } catch (_) {}
+  }
+}
+
+function applyLoginItemSettings() {
+  if (process.platform !== "win32" || !app.isPackaged) return;
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: !!appState.launchAtLogin,
+      path: process.execPath,
+      args: appState.startMinimizedToTray ? ["--hidden"] : []
+    });
+  } catch (_) {}
+}
+
+function configureWindowsJumpList() {
+  if (process.platform !== "win32") return;
+  try {
+    const exe = process.execPath;
+    app.setJumpList([
+      {
+        type: "tasks",
+        items: [
+          {
+            type: "task",
+            title: "Pending Registrations",
+            description: "Jump straight to Pending Registrations & Proofs",
+            program: exe,
+            args: "--route=registrations",
+            iconPath: exe,
+            iconIndex: 0
+          },
+          {
+            type: "task",
+            title: "Learner Live Chat",
+            description: "Open Learner Live Chat Inbox",
+            program: exe,
+            args: "--route=chat",
+            iconPath: exe,
+            iconIndex: 0
+          },
+          {
+            type: "task",
+            title: "Attendance & Schedules",
+            description: "Open Attendance Tracker & Live Schedules",
+            program: exe,
+            args: "--route=attendance",
+            iconPath: exe,
+            iconIndex: 0
+          },
+          {
+            type: "task",
+            title: "Master Schedule Radar",
+            description: "Open 7-Day Facilitator Master Schedule",
+            program: exe,
+            args: "--route=master-schedule",
+            iconPath: exe,
+            iconIndex: 0
+          }
+        ]
+      }
+    ]);
+  } catch (_) {}
+}
+
+function syncGlobalShortcut() {
+  try { globalShortcut.unregisterAll(); } catch (_) {}
+  if (appState.globalShortcutEnabled === false) return;
+  try {
+    globalShortcut.register("CommandOrControl+Shift+Space", () => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        createWindow();
+        return;
+      }
+      if (mainWindow.isVisible() && mainWindow.isFocused() && !mainWindow.isMinimized()) {
+        if (appState.minimizeToTray && tray) mainWindow.hide();
+        else mainWindow.minimize();
+      } else {
+        showAndFocusMain();
+      }
+    });
+  } catch (_) {}
+}
+
+function extractRouteFromArgv(argv) {
+  if (!Array.isArray(argv)) return "";
+  for (const arg of argv) {
+    if (typeof arg === "string" && arg.startsWith("--route=")) {
+      const k = arg.slice("--route=".length).trim();
+      if (k && ROUTES[k] && k !== "verify") return k;
+    }
+  }
+  return "";
+}
+
+function healAfterWake() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  setTimeout(() => {
+    if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+    for (const [k, entry] of tabPool.entries()) {
+      if (!entry || !entry.view || entry.view.webContents.isDestroyed()) continue;
+      const cur = entry.view.webContents.getURL() || "";
+      if (cur.startsWith("file://") && cur.includes("offline.html")) {
+        const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[k] || ROUTES.home);
+        if (k === activeTab) armRevealGuard(k);
+        entry.view.webContents.loadURL(target).catch(() => {});
+      }
+    }
+    if (hasAuthenticatedSession) {
+      pollLmsNotifications();
+    }
+  }, 2500);
+}
+
+function setupPowerMonitor() {
+  try {
+    powerMonitor.on("resume", healAfterWake);
+    powerMonitor.on("unlock-screen", healAfterWake);
+  } catch (_) {}
+}
+
+function setUpdateState(patch) {
+  updateState = Object.assign({}, updateState, patch || {});
+  pushShellState();
+}
+
+function setupAutoUpdater() {
+  if (!autoUpdater || !app.isPackaged) {
+    setUpdateState({ status: app.isPackaged ? "unsupported" : "idle", portable: isPortableBuild });
+    return;
+  }
+  try {
+    autoUpdater.autoDownload = !isPortableBuild;
+    autoUpdater.autoInstallOnAppQuit = !isPortableBuild;
+    autoUpdater.allowPrerelease = false;
+
+    autoUpdater.on("checking-for-update", () => {
+      setUpdateState({ status: "checking", error: "", percent: 0 });
+    });
+    autoUpdater.on("update-available", (info) => {
+      const ver = (info && info.version) ? String(info.version) : "";
+      setUpdateState({ status: isPortableBuild ? "available" : "downloading", version: ver, percent: 0, error: "" });
+    });
+    autoUpdater.on("update-not-available", () => {
+      setUpdateState({ status: "up-to-date", error: "", percent: 0 });
+    });
+    autoUpdater.on("download-progress", (prog) => {
+      const pct = prog && typeof prog.percent === "number" ? Math.round(prog.percent) : 0;
+      setUpdateState({ status: "downloading", percent: Math.max(0, Math.min(100, pct)) });
+    });
+    autoUpdater.on("update-downloaded", (info) => {
+      const ver = (info && info.version) ? String(info.version) : updateState.version;
+      setUpdateState({ status: "downloaded", version: ver, percent: 100, error: "" });
+      if (appState.desktopNotifications !== false && Notification.isSupported()) {
+        const n = new Notification({
+          title: `One Zenvarex v${ver || "Update"} Ready`,
+          body: "Click to restart and install the latest autonomous desktop update.",
+          icon: path.join(__dirname, "icon.ico")
+        });
+        n.on("click", () => {
+          isQuitting = true;
+          try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
+        });
+        n.show();
+      }
+    });
+    autoUpdater.on("error", (err) => {
+      const msg = err && err.message ? String(err.message).slice(0, 120) : "Update check failed";
+      setUpdateState({ status: "error", error: msg });
+    });
+  } catch (_) {}
+}
+
+function checkForUpdatesNow(manual) {
+  if (!autoUpdater || !app.isPackaged) {
+    if (manual) {
+      setUpdateState({ status: "error", error: "Auto-updater runs only in installed Windows builds." });
+    }
+    return;
+  }
+  if (net && typeof net.isOnline === "function" && !net.isOnline()) {
+    if (manual) setUpdateState({ status: "error", error: "Offline — connect to check for updates." });
+    return;
+  }
+  try {
+    autoUpdater.checkForUpdates().catch((err) => {
+      if (manual) {
+        setUpdateState({ status: "error", error: (err && err.message) ? String(err.message).slice(0, 120) : "Could not reach GitHub Releases." });
+      }
+    });
+  } catch (_) {}
+}
+
 function applyGlobalZoom(nextFactor) {
   const clamped = Math.max(0.7, Math.min(1.5, Math.round(Number(nextFactor || 1.0) * 100) / 100));
   appState.zoomFactor = clamped;
@@ -593,10 +937,19 @@ function attachShortcuts(wc) {
       return;
     }
 
-    if (key === "escape" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
-      event.preventDefault();
-      mainWindow.setFullScreen(false);
-      return;
+    if (key === "escape") {
+      if (settingsOpen) {
+        event.preventDefault();
+        settingsOpen = false;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+        event.preventDefault();
+        mainWindow.setFullScreen(false);
+        return;
+      }
     }
 
     if (ctrl && !alt && !shift) {
@@ -649,6 +1002,13 @@ function attachShortcuts(wc) {
       if (key === "0") {
         event.preventDefault();
         applyGlobalZoom(1.0);
+        return;
+      }
+      if (key === ",") {
+        event.preventDefault();
+        settingsOpen = !settingsOpen;
+        updateAllViewBounds();
+        pushShellState();
         return;
       }
     }
@@ -997,6 +1357,7 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
+  settingsOpen = false;
   activeTab = tabKey;
 
   if (!tabPool.has(tabKey)) {
@@ -1082,12 +1443,22 @@ function configureDefaultSession() {
     if (downloadsDir && filename) {
       const savePath = getUniqueDownloadPath(downloadsDir, filename);
       item.setSavePath(savePath);
+      item.on("updated", () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          const total = item.getTotalBytes();
+          const recv = item.getReceivedBytes();
+          if (total > 0) mainWindow.setProgressBar(Math.min(1, recv / total));
+        }
+      });
       item.once("done", (_e, state) => {
-        if (state === "completed" && mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("zx-download-done", {
-            filename: path.basename(savePath),
-            savePath
-          });
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.setProgressBar(-1);
+          if (state === "completed") {
+            mainWindow.webContents.send("zx-download-done", {
+              filename: path.basename(savePath),
+              savePath
+            });
+          }
         }
       });
     }
@@ -1127,29 +1498,96 @@ async function pollLmsNotifications() {
       exams: examsPend,
       coaching: coachPend
     };
+    updateTaskbarAndTrayBadges();
     pushShellState();
 
+    const canToast = !!(appState.desktopNotifications !== false && Notification.isSupported());
+    const iconIco = path.join(__dirname, "icon.ico");
+
+    // 1) New Registration Toast
     const latestId = Number(d.latest_id || 0);
     const newCount = Number(d.new_count || 0);
     if (lastNotifId === 0) {
       lastNotifId = latestId;
-      return;
-    }
-
-    if (appState.desktopNotifications && latestId > lastNotifId && newCount > 0 && Notification.isSupported()) {
+    } else if (canToast && latestId > lastNotifId && newCount > 0) {
       const n = new Notification({
         title: d.notif_title || `${newCount} New Registration(s)`,
         body: d.notif_body || "Click to review in One Zenvarex Registrations.",
-        icon: path.join(__dirname, "icon.ico")
+        icon: iconIco
       });
       n.on("click", () => {
         showAndFocusMain();
         switchToTab("registrations", `${ROUTES.registrations}&status=pending`);
       });
       n.show();
+      lastNotifId = latestId;
+    } else if (latestId > lastNotifId) {
+      lastNotifId = latestId;
     }
 
-    if (latestId > lastNotifId) lastNotifId = latestId;
+    // 2) Newly Uploaded Payment Receipt Toast
+    const latestProof = Number(d.latest_proof_id || 0);
+    if (lastProofId === 0) {
+      lastProofId = latestProof;
+    } else if (canToast && latestProof > lastProofId) {
+      const who = d.latest_proof_who ? String(d.latest_proof_who) : "A learner";
+      const n = new Notification({
+        title: "New Payment Receipt Uploaded",
+        body: `${who} uploaded a payment proof awaiting verification.`,
+        icon: iconIco
+      });
+      n.on("click", () => {
+        showAndFocusMain();
+        switchToTab("registrations", `${ROUTES.registrations}&status=pending`);
+      });
+      n.show();
+      lastProofId = latestProof;
+    } else if (latestProof > lastProofId) {
+      lastProofId = latestProof;
+    }
+
+    // 3) New Unread Learner Live Chat Message Toast
+    if (lastChatUnread === -1) {
+      lastChatUnread = chatUnread;
+    } else if (canToast && chatUnread > lastChatUnread) {
+      const diff = chatUnread - lastChatUnread;
+      const who = d.latest_chat_who ? String(d.latest_chat_who) : "Learner Live Chat";
+      const prev = d.latest_chat_preview ? String(d.latest_chat_preview) : `${diff} new unread message${diff === 1 ? "" : "s"}.`;
+      const n = new Notification({
+        title: `Live Chat · ${who}`,
+        body: prev,
+        icon: iconIco
+      });
+      n.on("click", () => {
+        showAndFocusMain();
+        switchToTab("chat");
+      });
+      n.show();
+      lastChatUnread = chatUnread;
+    } else {
+      lastChatUnread = chatUnread;
+    }
+
+    // 4) T-15 Minute Upcoming Live Class / 1-on-1 Coaching Reminders
+    if (canToast && appState.classReminders !== false && Array.isArray(d.upcoming_soon)) {
+      if (notifiedUpcomingKeys.size > 200) notifiedUpcomingKeys.clear();
+      for (const item of d.upcoming_soon) {
+        if (!item || !item.key || notifiedUpcomingKeys.has(item.key)) continue;
+        notifiedUpcomingKeys.add(item.key);
+        const mins = Math.max(1, Number(item.starts_in_min || 15));
+        const targetRoute = item.route === "coaching" ? "coaching" : "attendance";
+        const n = new Notification({
+          title: `Starting in ${mins} min · ${item.title || "Upcoming Session"}`,
+          body: item.subtitle || "Click to open session schedule in One Zenvarex.",
+          icon: iconIco
+        });
+        n.on("click", () => {
+          showAndFocusMain();
+          switchToTab(targetRoute);
+        });
+        n.show();
+      }
+    }
   } catch (_) {}
 }
 
@@ -1200,11 +1638,19 @@ function createTray() {
         click: (mi) => { appState.desktopNotifications = mi.checked; saveAppState(); }
       },
       {
+        label: "Start with Windows",
+        type: "checkbox",
+        checked: !!appState.launchAtLogin,
+        click: (mi) => { appState.launchAtLogin = mi.checked; applyLoginItemSettings(); saveAppState(); pushShellState(); }
+      },
+      {
         label: "Minimize to Tray on Close",
         type: "checkbox",
         checked: !!appState.minimizeToTray,
-        click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); }
+        click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); pushShellState(); }
       },
+      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); settingsOpen = true; updateAllViewBounds(); pushShellState(); } },
+      { label: "Check for Updates", click: () => { showAndFocusMain(); checkForUpdatesNow(true); } },
       { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreen(); } },
       { type: "separator" },
       {
@@ -1218,14 +1664,16 @@ function createTray() {
     tray.setContextMenu(menu);
   };
 
+  trayRebuildFn = rebuildTray;
   rebuildTray();
   tray.on("click", () => showAndFocusMain());
   tray.on("double-click", () => showAndFocusMain());
 }
 
-function createWindow() {
+function createWindow(startHidden) {
   loadAppState();
-  activeTab = appState.startupRoute === "app" ? "app" : "home";
+  const argRoute = extractRouteFromArgv(process.argv);
+  activeTab = argRoute || (appState.startupRoute === "app" ? "app" : "home");
   const iconPath = path.join(__dirname, "icon.ico");
 
   mainWindow = new BrowserWindow({
@@ -1253,7 +1701,7 @@ function createWindow() {
     }
   });
 
-  if (appState.isMaximized) {
+  if (appState.isMaximized && !startHidden) {
     mainWindow.maximize();
   }
 
@@ -1299,8 +1747,11 @@ function createWindow() {
 
   mainWindow.once("ready-to-show", () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
+      if (!startHidden) {
+        mainWindow.show();
+      }
       updateAllViewBounds();
+      updateTaskbarAndTrayBadges();
       setTimeout(updateAllViewBounds, 60);
     }
   });
@@ -1317,26 +1768,49 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => showAndFocusMain());
+  app.on("second-instance", (_event, argv) => {
+    showAndFocusMain();
+    const jumpRoute = extractRouteFromArgv(argv);
+    if (jumpRoute) {
+      handleRouteKey(jumpRoute);
+    }
+  });
 
   app.whenReady().then(() => {
     if (process.platform === "win32") {
       app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
+    loadAppState();
     configureDefaultSession();
     try {
       session.defaultSession.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
     } catch (_) {}
     createTray();
-    createWindow();
+    createWindow(launchedHiddenArg);
+    applyLoginItemSettings();
+    configureWindowsJumpList();
+    syncGlobalShortcut();
+    setupPowerMonitor();
+    setupAutoUpdater();
     setTimeout(pollLmsNotifications, 5000);
     restartNotificationPoller();
+    if (appState.autoCheckUpdates !== false) {
+      setTimeout(() => checkForUpdatesNow(false), 18000);
+      updateTimer = setInterval(() => {
+        if (appState.autoCheckUpdates !== false) checkForUpdatesNow(false);
+      }, 4 * 60 * 60 * 1000);
+    }
+  });
+
+  app.on("will-quit", () => {
+    try { globalShortcut.unregisterAll(); } catch (_) {}
   });
 
   app.on("before-quit", () => {
     isQuitting = true;
     clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
+    if (updateTimer) clearInterval(updateTimer);
   });
 
   app.on("window-all-closed", () => {
@@ -1422,4 +1896,64 @@ ipcMain.on("zx-show-file", (_ev, filePath) => {
   if (filePath && fs.existsSync(filePath)) {
     shell.showItemInFolder(filePath);
   }
+});
+
+ipcMain.on("zx-toggle-settings", (_ev, forceOpen) => {
+  settingsOpen = typeof forceOpen === "boolean" ? forceOpen : !settingsOpen;
+  updateAllViewBounds();
+  pushShellState();
+});
+
+ipcMain.on("zx-update-settings", (_ev, patch) => {
+  if (!patch || typeof patch !== "object") return;
+  let loginChanged = false;
+  let shortcutChanged = false;
+  if (patch.startupRoute === "home" || patch.startupRoute === "app") appState.startupRoute = patch.startupRoute;
+  if (typeof patch.desktopNotifications === "boolean") appState.desktopNotifications = patch.desktopNotifications;
+  if (typeof patch.classReminders === "boolean") appState.classReminders = patch.classReminders;
+  if (typeof patch.minimizeToTray === "boolean") appState.minimizeToTray = patch.minimizeToTray;
+  if (typeof patch.launchAtLogin === "boolean") {
+    appState.launchAtLogin = patch.launchAtLogin;
+    loginChanged = true;
+  }
+  if (typeof patch.startMinimizedToTray === "boolean") {
+    appState.startMinimizedToTray = patch.startMinimizedToTray;
+    loginChanged = true;
+  }
+  if (typeof patch.autoCheckUpdates === "boolean") appState.autoCheckUpdates = patch.autoCheckUpdates;
+  if (typeof patch.globalShortcutEnabled === "boolean") {
+    appState.globalShortcutEnabled = patch.globalShortcutEnabled;
+    shortcutChanged = true;
+  }
+  if (loginChanged) applyLoginItemSettings();
+  if (shortcutChanged) syncGlobalShortcut();
+  if (typeof trayRebuildFn === "function") trayRebuildFn();
+  saveAppState();
+  pushShellState();
+});
+
+ipcMain.on("zx-check-updates", () => {
+  checkForUpdatesNow(true);
+});
+
+ipcMain.on("zx-install-update", () => {
+  if (isPortableBuild || !autoUpdater || !app.isPackaged) {
+    shell.openExternal(RELEASES_PAGE_URL);
+    return;
+  }
+  if (updateState.status === "downloaded") {
+    isQuitting = true;
+    try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
+  } else {
+    shell.openExternal(RELEASES_PAGE_URL);
+  }
+});
+
+ipcMain.on("zx-clear-cache", async () => {
+  try {
+    await session.defaultSession.clearCache();
+    cacheClearedAt = Date.now();
+    pushShellState();
+    reloadActiveTab(true);
+  } catch (_) {}
 });

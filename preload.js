@@ -18,6 +18,11 @@ if (window.location && window.location.protocol === "file:") {
     toggleWpChrome: () => ipcRenderer.send("zx-toggle-wp-chrome"),
     retryOnline: () => ipcRenderer.send("zx-retry-online"),
     showDownloadedFile: (filePath) => ipcRenderer.send("zx-show-file", filePath),
+    toggleSettings: (forceOpen) => ipcRenderer.send("zx-toggle-settings", typeof forceOpen === "boolean" ? forceOpen : null),
+    updateSettings: (patch) => ipcRenderer.send("zx-update-settings", patch || {}),
+    checkForUpdates: () => ipcRenderer.send("zx-check-updates"),
+    installUpdate: () => ipcRenderer.send("zx-install-update"),
+    clearCache: () => ipcRenderer.send("zx-clear-cache"),
     requestInitState: () => ipcRenderer.send("zx-shell-ready"),
     onStateUpdate: (cb) => {
       ipcRenderer.removeAllListeners("zx-shell-state");

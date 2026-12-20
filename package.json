@@ -1,8 +1,8 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "1.9.4",
-  "description": "One Zenvarex \u2014 Native Windows 10/11 Executive Desktop App for ZENVAREX Course Manager (v18.10+) with Home-First Launch, All 22 LMS Modules, Live Unread Badges, In-App WordPress.com SSO & F11 Fullscreen",
+  "version": "2.0.0",
+  "description": "One Zenvarex \u2014 Autonomous Windows 10/11 Executive Desktop App for One Zenvarex LMS (v18.10+) with Auto-Updates, Silent Tray Startup, Wake Auto-Heal, Taskbar Badges & Jump List, Global Quick-Summon, All 22 LMS Modules, In-App WordPress.com SSO & F11 Fullscreen",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",
   "scripts": {
@@ -18,7 +18,12 @@
     "productName": "One Zenvarex",
     "copyright": "Copyright \u00a9 2026 ZENVAREX Business Consultancy Services",
     "asar": true,
-    "publish": null,
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/ryexer/one-zenvarex-windows/releases/latest/download"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
@@ -63,5 +68,8 @@
       "requestExecutionLevel": "user",
       "unpackDirName": "OneZenvarexPortable"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }

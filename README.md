@@ -1,8 +1,14 @@
-# One Zenvarex — Windows Executive Desktop App (v1.9.4)
+# One Zenvarex — Windows Executive Desktop App (v2.0.0)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v1.9.4 (Phase 1 Speed Pack)
+## What's New in v2.0.0 — Autonomous Desktop Pack
+- **Self-Maintaining GitHub Auto-Updates (`electron-updater`):** Automatically checks GitHub Releases (`latest.yml` + `.blockmap` differential updates) in the background every 4 hours, downloads updates silently, and shows a 1-click **"Restart for vX.Y.Z"** pill in the titlebar.
+- **Silent Windows Startup & Wake Auto-Heal (`powerMonitor`):** Optional **"Start with Windows"** + **"Start Silently in System Tray"** (`--hidden`) boots invisibly to the tray on PC sign-in, while `powerMonitor` (`resume` / `unlock-screen`) automatically reloads offline tabs and refreshes badges after sleep or Wi-Fi changes.
+- **Native Windows 11 Taskbar Overlay Badge, Download Progress & Jump List:** Renders a live numeric badge directly on the Windows taskbar icon (`setOverlayIcon`), drives the taskbar download progress bar, adds a 4-task right-click Jump List (**Pending Registrations**, **Live Chat**, **Attendance**, **Master Schedule**), and supports a global **Ctrl+Shift+Space** quick-summon hotkey from any app.
+- **Proactive Multi-Event Toasts & In-App Settings (`Ctrl+,`):** Fires native Windows alerts for new registrations, newly uploaded payment receipts, unread Learner Live Chat messages, and T-15 minute upcoming live classes or 1-on-1 coaching sessions—all configurable from the built-in **Desktop Autonomy & Settings** panel.
+
+## Previous Highlights (v1.9.4) (Phase 1 Speed Pack)
 - **Parallel Cold Launch + TLS Preconnect:** Opens 4 preconnected TLS sockets to `zenvarex.com` at app boot and loads the initial **Home** view in parallel with `shell.html` instead of waiting sequentially.
 - **Idle Core Tab Pre-Warming + Hover/Mousedown Intent Preload:** Quietly pre-warms **Registrations** (`+2.4s`) and **Attendance** (`+5.2s`) after authenticated boot, and begins loading any sidebar module on 220ms hover or `mousedown` for near-instant tab switching.
 - **Single-Pass CSS Injection & V8 Bytecode Caching:** Eliminated duplicate `insertCSS` recalculations on `did-finish-load`, enabled `v8CacheOptions: "bypassHeatCheck"` for faster repeat JS parsing, and enabled `backgroundThrottling: true` on hidden warm tabs.
@@ -29,4 +35,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-1.9.4.exe` and `One-Zenvarex-Portable-1.9.4.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.0.exe` and `One-Zenvarex-Portable-2.0.0.exe` directly to **Releases → Latest**.
