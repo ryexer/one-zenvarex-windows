@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" data-zx-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Quick Vera — One Zenvarex</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+    .qv-frame {
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+    .qv-card {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      background: rgba(11, 24, 34, 0.97);
+      border: 1px solid rgba(103, 232, 249, 0.34);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(6, 188, 211, 0.14);
+      color: #f1f5f9;
+      overflow: hidden;
+      position: relative;
+    }
+    html[data-zx-theme="light"] .qv-card {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(6, 188, 211, 0.44);
+      color: #0f172a;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(6, 188, 211, 0.16);
+    }
+    .qv-drop-mask {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(6, 188, 211, 0.16);
+      backdrop-filter: blur(4px);
+      border: 2px dashed #06bcd3;
+      border-radius: 16px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      color: #ecfeff;
+      font-weight: 800;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    html[data-zx-theme="light"] .qv-drop-mask {
+      background: rgba(227, 247, 250, 0.92);
+      color: #0369a1;
+    }
+    .qv-card.is-dragover .qv-drop-mask { display: flex; }
+
+    /* Top Input Bar */
+    .qv-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      -webkit-app-region: drag;
+    }
+    html[data-zx-theme="light"] .qv-top { border-bottom-color: #e2e8f0; }
+    .qv-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: linear-gradient(145deg, #172a44 0%, #1d2547 100%);
+      border: 1px solid rgba(103, 232, 249, 0.42);
+      -webkit-app-region: no-drag;
+    }
+    html[data-zx-theme="light"] .qv-ico {
+      background: linear-gradient(145deg, #f0fbfe 0%, #eef2ff 100%);
+      border-color: rgba(6, 188, 211, 0.4);
+    }
+    .qv-in {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+      -webkit-app-region: no-drag;
+    }
+    .qv-in::placeholder { color: #64748b; font-weight: 500; }
+    .qv-send {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(103, 232, 249, 0.44);
+      background: linear-gradient(135deg, rgba(6, 188, 211, 0.28) 0%, rgba(32, 65, 154, 0.42) 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+    }
+    .qv-send:hover { border-color: #67e8f9; background: linear-gradient(135deg, rgba(6, 188, 211, 0.4) 0%, rgba(32, 65, 154, 0.56) 100%); }
+    html[data-zx-theme="light"] .qv-send {
+      background: #06bcd3;
+      border-color: #089eb2;
+      color: #ffffff;
+    }
+    html[data-zx-theme="light"] .qv-send:hover { background: #089eb2; }
+
+    /* Live Queue Status Strip */
+    .qv-queues {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      overflow-x: auto;
+    }
+    html[data-zx-theme="light"] .qv-queues { background: #f8fafc; border-bottom-color: #e2e8f0; }
+    .qv-queues::-webkit-scrollbar { height: 0; }
+    .qv-qpill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .qv-qpill:hover { border-color: #67e8f9; color: #ffffff; }
+    .qv-qpill.is-alert {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    html[data-zx-theme="light"] .qv-qpill { background: #ffffff; border-color: #cbd5e1; color: #475569; }
+    html[data-zx-theme="light"] .qv-qpill:hover { border-color: #06bcd3; color: #0369a1; }
+    html[data-zx-theme="light"] .qv-qpill.is-alert { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+
+    /* Scrollable Body */
+    .qv-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qv-body::-webkit-scrollbar { width: 5px; }
+    .qv-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
+
+    /* Smart Context Card (Clipboard or Dropped File Triage) */
+    .qv-ctx-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(6, 188, 211, 0.1);
+      border: 1px solid rgba(103, 232, 249, 0.32);
+    }
+    .qv-ctx-box.is-show { display: flex; }
+    .qv-ctx-box.is-warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(251, 191, 36, 0.38);
+    }
+    html[data-zx-theme="light"] .qv-ctx-box { background: #f0fbfe; border-color: #a6e6ee; }
+    html[data-zx-theme="light"] .qv-ctx-box.is-warn { background: #fffbeb; border-color: #fcd34d; }
+    .qv-ctx-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .qv-ctx-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #67e8f9;
+    }
+    .qv-ctx-box.is-warn .qv-ctx-lbl { color: #fde68a; }
+    html[data-zx-theme="light"] .qv-ctx-lbl { color: #0369a1; }
+    html[data-zx-theme="light"] .qv-ctx-box.is-warn .qv-ctx-lbl { color: #b45309; }
+    .qv-ctx-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qv-ctx-acts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .qv-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 11.4px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .qv-chip:hover { border-color: #67e8f9; background: rgba(6, 188, 211, 0.22); color: #ffffff; }
+    html[data-zx-theme="light"] .qv-chip { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+    html[data-zx-theme="light"] .qv-chip:hover { border-color: #06bcd3; background: #e3f7fa; color: #0369a1; }
+
+    /* Section Label & Action List */
+    .qv-sec-t {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #64748b;
+      margin: 2px 0 -4px;
+    }
+    .qv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .qv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .qv-item:hover, .qv-item.is-sel {
+      background: rgba(6, 188, 211, 0.14);
+      border-color: rgba(103, 232, 249, 0.34);
+    }
+    html[data-zx-theme="light"] .qv-item:hover,
+    html[data-zx-theme="light"] .qv-item.is-sel {
+      background: #e3f7fa;
+      border-color: #a6e6ee;
+    }
+    .qv-item-l { min-width: 0; flex: 1; }
+    .qv-item-l strong { display: block; font-size: 12.6px; font-weight: 700; line-height: 1.25; }
+    .qv-item-l span { display: block; font-size: 11px; color: #94a3b8; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html[data-zx-theme="light"] .qv-item-l span { color: #64748b; }
+    .qv-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-zx-theme="light"] .qv-tag { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+
+    /* Footer Hints */
+    .qv-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 10.5px;
+      color: #64748b;
+    }
+    html[data-zx-theme="light"] .qv-foot { border-top-color: #e2e8f0; background: #f8fafc; }
+    .qv-hints { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .qv-hints kbd {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 9.8px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #94a3b8;
+    }
+    html[data-zx-theme="light"] .qv-hints kbd { background: #ffffff; border-color: #cbd5e1; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="qv-frame">
+    <div id="qv-card" class="qv-card">
+      <div class="qv-drop-mask">
+        <div>Drop Receipt, CSV Roster, or Handout</div>
+        <div style="font-size:11.5px;font-weight:600;opacity:.85;">One Zenvarex will stage smart triage actions immediately</div>
+      </div>
+
+      <div class="qv-top">
+        <span class="qv-ico" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="qvL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#6366F1"/></linearGradient>
+              <linearGradient id="qvR" x1="56" y1="10" x2="26" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient>
+              <linearGradient id="qvF" x1="16" y1="30" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#67E8F9"/></linearGradient>
+              <linearGradient id="qvS" x1="20" y1="13" x2="44" y2="39" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F59E0B"/><stop offset="55%" stop-color="#FDE047"/><stop offset="100%" stop-color="#FEF08A"/></linearGradient>
+            </defs>
+            <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="url(#qvL)"/>
+            <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.2 44.6L55 12.5Z" fill="url(#qvR)"/>
+            <path d="M16.6 29.5C20.8 34.4 25.4 38.6 28.4 44.2C30.4 48 33.4 48.2 36.4 44.8C40.1 40.6 44.2 35.8 48.4 29.5L42.8 43.8C39.6 51.4 35.8 54.8 32 54.8C28.2 54.8 24.4 51.4 21.2 43.8L16.6 29.5Z" fill="url(#qvF)" fill-opacity="0.94"/>
+            <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="url(#qvS)"/>
+          </svg>
+        </span>
+        <input type="text" id="qv-in" class="qv-in" placeholder="Ask Vera anything, type /module to jump, or drop a receipt..." autocomplete="off" />
+        <button type="button" id="qv-send" class="qv-send">Ask Vera ↵</button>
+      </div>
+
+      <div id="qv-queues" class="qv-queues"></div>
+
+      <div class="qv-body">
+        <div id="qv-drop-box" class="qv-ctx-box is-warn">
+          <div class="qv-ctx-head">
+            <span id="qv-drop-lbl" class="qv-ctx-lbl">File Triage</span>
+            <button type="button" id="qv-drop-clear" class="qv-chip" style="height:22px;padding:0 7px;font-size:10.5px;">Dismiss</button>
+          </div>
+          <div id="qv-drop-val" class="qv-ctx-val"></div>
+          <div id="qv-drop-acts" class="qv-ctx-acts"></div>
+        </div>
+
+        <div id="qv-clip-box" class="qv-ctx-box">
+          <div class="qv-ctx-head">
+            <span id="qv-clip-lbl" class="qv-ctx-lbl">Clipboard Smart Triage</span>
+          </div>
+          <div id="qv-clip-val" class="qv-ctx-val"></div>
+          <div id="qv-clip-acts" class="qv-ctx-acts"></div>
+        </div>
+
+        <div class="qv-sec-t" id="qv-sec-t">Quick Vera Actions &amp; Modules</div>
+        <div id="qv-list" class="qv-list"></div>
+      </div>
+
+      <div class="qv-foot">
+        <div class="qv-hints">
+          <span><kbd>Enter</kbd> Run</span>
+          <span><kbd>Shift+Enter</kbd> Split View</span>
+          <span><kbd>↑↓</kbd> Select</span>
+          <span><kbd>Esc</kbd> Dismiss</span>
+        </div>
+        <span id="qv-prof">One Zenvarex AI</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const api = window.ONE_ZENVAREX_QUICK_VERA;
+      if (!api) return;
+
+      const card = document.getElementById("qv-card");
+      const inp = document.getElementById("qv-in");
+      const sendBtn = document.getElementById("qv-send");
+      const queuesEl = document.getElementById("qv-queues");
+      const dropBox = document.getElementById("qv-drop-box");
+      const dropLbl = document.getElementById("qv-drop-lbl");
+      const dropVal = document.getElementById("qv-drop-val");
+      const dropActs = document.getElementById("qv-drop-acts");
+      const dropClear = document.getElementById("qv-drop-clear");
+      const clipBox = document.getElementById("qv-clip-box");
+      const clipLbl = document.getElementById("qv-clip-lbl");
+      const clipVal = document.getElementById("qv-clip-val");
+      const clipActs = document.getElementById("qv-clip-acts");
+      const secTitle = document.getElementById("qv-sec-t");
+      const listEl = document.getElementById("qv-list");
+      const profEl = document.getElementById("qv-prof");
+
+      const BASE_ITEMS = [
+        { type: "vera", title: "60-Second Executive Briefing", sub: "Summarize pending proofs, unread chats, and next 48h cohort readiness", tag: "Vera AI", prompt: "Give me a concise 60-second executive operational briefing: pending registrations & proofs, unread learner chats, facilitator schedule conflicts, and cohorts missing Zoom or materials.", kw: "brief morning summary status pulse" },
+        { type: "vera", title: "Audit Pending Payment Proofs", sub: "Review risk flags and stage safe approval actions", tag: "Vera AI", prompt: "Audit our pending payment proof queue — highlight safe approvals vs. high-risk or missing receipts and stage next steps.", kw: "proof receipt payment audit gcash maya" },
+        { type: "vera", title: "Triage Unread Learner Live Chats", sub: "Summarize active learner threads and draft concise replies", tag: "Vera AI", prompt: "Summarize all unread learner live chats and draft concise replies for my approval.", kw: "chat messages reply support inbox" },
+        { type: "vera", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", tag: "Vera AI", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
+        { type: "route", routeKey: "home", title: "/home — Action Inbox", sub: "Return to unified executive dashboard", tag: "Module", kw: "home inbox dashboard" },
+        { type: "route", routeKey: "registrations", title: "/registrations — Registrations & Proofs", sub: "Approve enrollments and verify receipts", tag: "Module", kw: "registrations proofs payments pending" },
+        { type: "route", routeKey: "chat", title: "/chat — Learner Live Chat", sub: "Open real-time learner support & calls", tag: "Module", kw: "chat support messages" },
+        { type: "route", routeKey: "master-schedule", title: "/schedule — Master Schedule Radar", sub: "7-day concurrent facilitator timetable", tag: "Module", kw: "schedule radar facilitator timetable" },
+        { type: "route", routeKey: "attendance", title: "/attendance — Attendance & Classes", sub: "Live sessions, attendance & Zoom links", tag: "Module", kw: "attendance classes sessions" },
+        { type: "route", routeKey: "materials", title: "/materials — Training Materials", sub: "Manage handouts, decks & downloads", tag: "Module", kw: "materials handouts slides files" },
+        { type: "route", routeKey: "analytics", title: "/analytics — Core Analytics", sub: "Revenue, cohorts & enrollment trends", tag: "Module", kw: "analytics revenue stats" },
+        { type: "route", routeKey: "coaching", title: "/coaching — 1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", tag: "Module", kw: "coaching 1on1 mentor" },
+        { type: "route", routeKey: "exams", title: "/exams — Assessments & Capstones", sub: "Grade exams and capstone submissions", tag: "Module", kw: "exams capstones assessments" },
+        { type: "route", routeKey: "certificates", title: "/certificates — Certificates & Badges", sub: "Issue and send digital credentials", tag: "Module", kw: "certificates badges verify" },
+        { type: "route", routeKey: "courses", title: "/courses — Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", tag: "Module", kw: "courses batches belts" },
+        { type: "route", routeKey: "automations", title: "/automations — Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", tag: "Module", kw: "automations cron reminders" }
+      ];
+
+      let filteredItems = BASE_ITEMS.slice(0, 6);
+      let selIdx = 0;
+
+      function renderQueues(badges) {
+        const b = badges || {};
+        const defs = [
+          { k: "registrations", lbl: "Pending Regs", cnt: Number(b.registrations || 0), route: "registrations" },
+          { k: "chat", lbl: "Live Chat", cnt: Number(b.chat || 0), route: "chat" },
+          { k: "exams", lbl: "Capstones", cnt: Number(b.exams || 0), route: "exams" },
+          { k: "coaching", lbl: "Coaching", cnt: Number(b.coaching || 0), route: "coaching" }
+        ];
+        queuesEl.innerHTML = "";
+        defs.forEach((q) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "qv-qpill" + (q.cnt > 0 ? " is-alert" : "");
+          btn.textContent = q.lbl + ": " + q.cnt;
+          btn.addEventListener("click", (ev) => {
+            api.runAction({ type: "route", routeKey: q.route, split: !!ev.shiftKey });
+          });
+          queuesEl.appendChild(btn);
+        });
+      }
+
+      function renderContextBox(boxEl, lblEl, valEl, actsEl, ctx) {
+        if (!ctx || !ctx.title || !Array.isArray(ctx.actions) || !ctx.actions.length) {
+          boxEl.classList.remove("is-show");
+          return;
+        }
+        lblEl.textContent = ctx.badge || "Smart Triage";
+        valEl.textContent = ctx.title;
+        actsEl.innerHTML = "";
+        ctx.actions.forEach((act) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "qv-chip";
+          b.textContent = act.label;
+          b.addEventListener("click", (ev) => {
+            api.runAction(Object.assign({}, act.payload, { split: !!ev.shiftKey }));
+          });
+          actsEl.appendChild(b);
+        });
+        boxEl.classList.add("is-show");
+      }
+
+      function renderList() {
+        const q = (inp.value || "").trim().toLowerCase();
+        if (!q) {
+          secTitle.textContent = "Quick Vera Actions & Modules";
+          filteredItems = BASE_ITEMS.slice(0, 6);
+        } else {
+          const clean = q.startsWith("/") ? q.slice(1) : q;
+          const matches = BASE_ITEMS.filter((it) => {
+            return it.title.toLowerCase().includes(clean) || it.sub.toLowerCase().includes(clean) || (it.kw && it.kw.includes(clean));
+          });
+          if (q.startsWith("/")) {
+            secTitle.textContent = "Matching Modules";
+            filteredItems = matches.slice(0, 7);
+          } else {
+            secTitle.textContent = matches.length ? "Ask Vera or Jump to Module" : "Ask Vera Command AI";
+            filteredItems = [
+              { type: "vera", title: 'Ask Vera: "' + inp.value.trim() + '"', sub: "Open Vera Command AI in One Zenvarex and run this prompt immediately", tag: "Enter ↵", prompt: inp.value.trim() }
+            ].concat(matches.slice(0, 5));
+          }
+        }
+        if (selIdx >= filteredItems.length) selIdx = 0;
+        listEl.innerHTML = "";
+        filteredItems.forEach((it, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "qv-item" + (idx === selIdx ? " is-sel" : "");
+
+          const l = document.createElement("div");
+          l.className = "qv-item-l";
+          const st = document.createElement("strong");
+          st.textContent = it.title;
+          const sp = document.createElement("span");
+          sp.textContent = it.sub;
+          l.appendChild(st);
+          l.appendChild(sp);
+
+          const tg = document.createElement("span");
+          tg.className = "qv-tag";
+          tg.textContent = it.tag;
+
+          btn.appendChild(l);
+          btn.appendChild(tg);
+          btn.addEventListener("mouseenter", () => {
+            selIdx = idx;
+            listEl.querySelectorAll(".qv-item").forEach((el, j) => el.classList.toggle("is-sel", j === selIdx));
+          });
+          btn.addEventListener("click", (ev) => runSelected(idx, !!ev.shiftKey));
+          listEl.appendChild(btn);
+        });
+      }
+
+      function runSelected(idx, inSplit) {
+        const it = filteredItems[idx];
+        if (it) {
+          if (it.type === "route") {
+            api.runAction({ type: "route", routeKey: it.routeKey, split: !!inSplit });
+          } else {
+            api.runAction({ type: "vera", prompt: it.prompt || inp.value.trim() });
+          }
+        } else if (inp.value.trim()) {
+          api.runAction({ type: "vera", prompt: inp.value.trim() });
+        }
+      }
+
+      inp.addEventListener("input", () => {
+        selIdx = 0;
+        renderList();
+      });
+
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          api.close();
+          return;
+        }
+        if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          if (filteredItems.length) {
+            selIdx = (selIdx + 1) % filteredItems.length;
+            renderList();
+          }
+          return;
+        }
+        if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          if (filteredItems.length) {
+            selIdx = (selIdx - 1 + filteredItems.length) % filteredItems.length;
+            renderList();
+          }
+          return;
+        }
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          runSelected(selIdx, !!ev.shiftKey);
+        }
+      });
+
+      sendBtn.addEventListener("click", () => {
+        const txt = inp.value.trim();
+        if (txt) api.runAction({ type: "vera", prompt: txt });
+        else runSelected(selIdx, false);
+      });
+
+      dropClear.addEventListener("click", () => {
+        dropBox.classList.remove("is-show");
+      });
+
+      let dragDepth = 0;
+      document.addEventListener("dragenter", (ev) => {
+        ev.preventDefault();
+        dragDepth++;
+        card.classList.add("is-dragover");
+      });
+      document.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+      });
+      document.addEventListener("dragleave", () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) card.classList.remove("is-dragover");
+      });
+      document.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        dragDepth = 0;
+        card.classList.remove("is-dragover");
+        const files = ev.dataTransfer && ev.dataTransfer.files ? Array.from(ev.dataTransfer.files) : [];
+        if (files.length && typeof api.triageFiles === "function") {
+          api.triageFiles(files);
+        }
+      });
+
+      api.onInit((data) => {
+        if (!data) return;
+        document.documentElement.setAttribute("data-zx-theme", data.theme === "light" ? "light" : "dark");
+        if (profEl && data.profileLabel) profEl.textContent = "One Zenvarex · " + data.profileLabel;
+        renderQueues(data.badges);
+        renderContextBox(dropBox, dropLbl, dropVal, dropActs, data.fileTriage);
+        renderContextBox(clipBox, clipLbl, clipVal, clipActs, data.clipboardTriage);
+        if (data.resetInput) {
+          inp.value = "";
+          selIdx = 0;
+        }
+        renderList();
+        setTimeout(() => { inp.focus(); inp.select(); }, 20);
+      });
+
+      renderList();
+      api.ready();
+    })();
+  </script>
+</body>
+</html>

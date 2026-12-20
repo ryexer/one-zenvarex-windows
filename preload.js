@@ -1,8 +1,45 @@
 "use strict";
 
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-if (window.location && window.location.protocol === "file:") {
+function extractFileMeta(fileList) {
+  const out = [];
+  const arr = Array.isArray(fileList) ? fileList : Array.from(fileList || []);
+  for (const f of arr.slice(0, 5)) {
+    if (!f) continue;
+    let filePath = "";
+    try {
+      if (webUtils && typeof webUtils.getPathForFile === "function") {
+        filePath = String(webUtils.getPathForFile(f) || "");
+      }
+    } catch (_) {}
+    out.push({
+      name: String(f.name || "file"),
+      size: Number(f.size || 0),
+      type: String(f.type || ""),
+      path: filePath
+    });
+  }
+  return out;
+}
+
+const curHref = (window.location && window.location.href) ? String(window.location.href).toLowerCase() : "";
+
+if (window.location && window.location.protocol === "file:" && curHref.endsWith("/quick-vera.html")) {
+  contextBridge.exposeInMainWorld("ONE_ZENVAREX_QUICK_VERA", {
+    ready: () => ipcRenderer.send("zx-qv-ready"),
+    close: () => ipcRenderer.send("zx-qv-close"),
+    runAction: (payload) => ipcRenderer.send("zx-qv-run", payload || {}),
+    triageFiles: (files) => {
+      const meta = extractFileMeta(files);
+      if (meta.length) ipcRenderer.send("zx-triage-files", meta);
+    },
+    onInit: (cb) => {
+      ipcRenderer.removeAllListeners("zx-qv-init");
+      ipcRenderer.on("zx-qv-init", (_ev, data) => cb(data));
+    }
+  });
+} else if (window.location && window.location.protocol === "file:") {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_DESKTOP", {
     platform: process.platform,
     navigate: (routeKey) => ipcRenderer.send("zx-open-route", routeKey),
@@ -13,14 +50,27 @@ if (window.location && window.location.protocol === "file:") {
     printPage: () => ipcRenderer.send("zx-nav-action", "print"),
     openExternalCurrent: () => ipcRenderer.send("zx-nav-action", "open-external"),
     openVera: () => ipcRenderer.send("zx-nav-action", "open-vera"),
+    openQuickVera: () => ipcRenderer.send("zx-open-quick-vera"),
     toggleFullscreen: () => ipcRenderer.send("zx-nav-action", "fullscreen"),
     zoom: (dir) => ipcRenderer.send("zx-zoom", dir),
     toggleSidebar: () => ipcRenderer.send("zx-toggle-sidebar"),
     toggleWpChrome: () => ipcRenderer.send("zx-toggle-wp-chrome"),
     retryOnline: () => ipcRenderer.send("zx-retry-online"),
+    requestOfflineSnapshot: () => ipcRenderer.send("zx-request-offline-snapshot"),
+    clearOfflineSnapshot: () => ipcRenderer.send("zx-clear-offline-snapshot"),
+    triageFiles: (files) => {
+      const meta = extractFileMeta(files);
+      if (meta.length) ipcRenderer.send("zx-triage-files", meta);
+    },
     showDownloadedFile: (filePath) => ipcRenderer.send("zx-show-file", filePath),
     toggleSettings: (forceOpen) => ipcRenderer.send("zx-toggle-settings", typeof forceOpen === "boolean" ? forceOpen : null),
     toggleShortcuts: (forceOpen) => ipcRenderer.send("zx-toggle-shortcuts", typeof forceOpen === "boolean" ? forceOpen : null),
+    toggleWorldClock: (forceOpen) => ipcRenderer.send("zx-toggle-world-clock", typeof forceOpen === "boolean" ? forceOpen : null),
+    splitAction: (payload) => ipcRenderer.send("zx-split-action", payload || {}),
+    switchProfile: (profileId) => ipcRenderer.send("zx-switch-profile", profileId),
+    hibernateTabs: () => ipcRenderer.send("zx-hibernate-tabs"),
+    refreshDiagnostics: () => ipcRenderer.send("zx-refresh-diagnostics"),
+    exportSupportLog: () => ipcRenderer.send("zx-export-support-log"),
     openSidebarMenu: (routeKey) => ipcRenderer.send("zx-sidebar-menu", routeKey),
     findInPage: (payload) => ipcRenderer.send("zx-find-in-page", payload || {}),
     closeFind: () => ipcRenderer.send("zx-find-close"),
@@ -48,10 +98,14 @@ if (window.location && window.location.protocol === "file:") {
     onHudToast: (cb) => {
       ipcRenderer.removeAllListeners("zx-hud-toast");
       ipcRenderer.on("zx-hud-toast", (_ev, data) => cb(data));
+    },
+    onOfflineSnapshot: (cb) => {
+      ipcRenderer.removeAllListeners("zx-offline-snapshot");
+      ipcRenderer.on("zx-offline-snapshot", (_ev, data) => cb(data));
     }
   });
 } else {
-  // Minimal read-only desktop flag + live Zen UI Light/Dark theme sync for LMS pages
+  // Minimal read-only desktop flag + live Zen UI theme, Vera drawer & encrypted Home snapshot sync for LMS pages
   contextBridge.exposeInMainWorld("OneZenvarexDesktop", {
     isDesktop: true,
     platform: process.platform
@@ -104,6 +158,29 @@ if (window.location && window.location.protocol === "file:") {
     } catch (_) {}
   };
 
+  const captureHomeSnapshot = () => {
+    try {
+      if (!document.getElementById("zx-home-root")) return;
+      const pulse = (document.querySelector(".zx-home-vera-txt")?.textContent || "").trim().slice(0, 220);
+      const queues = Array.from(document.querySelectorAll(".zx-home-qcard")).slice(0, 4).map((el) => ({
+        title: (el.querySelector(".zx-home-qtitle")?.textContent || "").trim().slice(0, 60),
+        count: parseInt((el.querySelector(".zx-home-qval")?.textContent || "0").trim(), 10) || 0,
+        sub: (el.querySelector(".zx-home-qsub")?.textContent || "").trim().slice(0, 120)
+      }));
+      const timeline = Array.from(document.querySelectorAll(".zx-home-tl-row")).slice(0, 6).map((el) => ({
+        title: (el.querySelector(".zx-home-tl-txt strong")?.textContent || "").trim().slice(0, 90),
+        sub: (el.querySelector(".zx-home-tl-txt span")?.textContent || "").trim().slice(0, 120),
+        badge: (el.querySelector(".zx-home-qpill")?.textContent || "").trim().slice(0, 40)
+      }));
+      const cohorts = Array.from(document.querySelectorAll(".zx-home-coh")).slice(0, 6).map((el) => ({
+        name: ((el.querySelector(".zx-home-coh-name strong")?.textContent || "") + " " + (el.querySelector(".zx-home-coh-batch")?.textContent || "")).trim().slice(0, 70),
+        stat: (el.querySelector(".zx-home-coh-stat")?.textContent || "").trim().slice(0, 40),
+        chips: Array.from(el.querySelectorAll(".zx-home-wchip, .zx-home-pend-pill")).map((c) => (c.textContent || "").trim()).filter(Boolean).join(" · ").slice(0, 90)
+      }));
+      ipcRenderer.send("zx-home-snapshot", { veraPulse: pulse, queues, timeline, cohorts });
+    } catch (_) {}
+  };
+
   window.addEventListener("DOMContentLoaded", () => {
     reportTheme();
     watchVeraDrawers();
@@ -115,5 +192,6 @@ if (window.location && window.location.protocol === "file:") {
   window.addEventListener("load", () => {
     reportTheme();
     watchVeraDrawers();
+    setTimeout(captureHomeSnapshot, 350);
   });
 }

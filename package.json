@@ -1,17 +1,18 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "2.0.8",
-  "description": "One Zenvarex \u2014 Autonomous Windows 10/11 Executive Desktop App for One Zenvarex LMS (v18.10+) with Auto-Updates, Silent Tray Startup, Wake Auto-Heal, Taskbar Badges & Jump List, Global Quick-Summon, All 22 LMS Modules, In-App WordPress.com SSO & F11 Fullscreen",
+  "version": "3.0.0",
+  "description": "One Zenvarex \u2014 Cross-Platform Windows & macOS (Apple Silicon + Intel) Executive Desktop App for One Zenvarex LMS (v18.10+) on Electron 45 with Signing/Notarization-Ready CI, Floating Quick-Vera Launcher, Encrypted Offline Snapshot, In-Window Split View, Multi-Profile Workspaces, World Clock, onezenvarex:// Deep Links & Silent In-App Patching",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win --x64 --publish never"
+    "build:win": "electron-builder --win --x64 --publish never",
+    "build:mac": "electron-builder --mac --arm64 --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.1"
   },
   "build": {
     "appId": "com.zenvarex.onezenvarex",
@@ -33,6 +34,7 @@
       "preload.js",
       "shell.html",
       "offline.html",
+      "quick-vera.html",
       "icon.ico",
       "icon.png",
       "package.json"
@@ -69,9 +71,55 @@
       "artifactName": "One-Zenvarex-Portable-${version}.exe",
       "requestExecutionLevel": "user",
       "unpackDirName": "OneZenvarexPortable"
+    },
+    "protocols": [
+      {
+        "name": "One Zenvarex",
+        "schemes": [
+          "onezenvarex"
+        ]
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": false
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "icon.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "entitlements.mac.plist",
+      "entitlementsInherit": "entitlements.mac.plist",
+      "notarize": false,
+      "artifactName": "One-Zenvarex-macOS-${arch}-${version}.${ext}",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "One Zenvarex ${version}",
+      "icon": "icon.png"
     }
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.8.12"
   }
 }

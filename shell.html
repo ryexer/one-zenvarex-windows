@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>One Zenvarex</title>
   <style>
     :root {
@@ -49,6 +50,9 @@
       justify-content: space-between;
       gap: 10px;
       padding: 0 144px 0 12px;
+    }
+    body.is-macos .zxd-topbar {
+      padding: 0 14px 0 78px;
       background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #142f5c 100%);
       border-bottom: 1px solid rgba(6, 188, 211, 0.22);
       -webkit-app-region: drag;
@@ -188,17 +192,38 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 26px;
+      height: 27px;
       padding: 0 10px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: inherit;
       font-size: 11px;
       font-weight: 600;
       color: #cbd5e1;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
+    .zxd-clock:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(103, 232, 249, 0.38);
+      color: #ffffff;
+    }
+    .zxd-clock.is-open {
+      background: rgba(6, 188, 211, 0.22);
+      border-color: rgba(103, 232, 249, 0.55);
+      color: #ecfeff;
+    }
+    .zxd-clock-chev {
+      width: 11px;
+      height: 11px;
+      stroke: currentColor;
+      opacity: 0.72;
+      transition: transform 0.15s ease;
+    }
+    .zxd-clock.is-open .zxd-clock-chev { transform: rotate(180deg); }
     .zxd-clock-dot {
       width: 6px;
       height: 6px;
@@ -887,6 +912,161 @@
     html[data-zx-theme="dark"] .zxd-set-status { color: #67e8f9; }
 
 
+
+    /* Docked Multi-Timezone World Clock Strip (46px, shifts WebContentsView down cleanly) */
+    .zxd-wc-bar {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      height: 46px;
+      z-index: 29;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #0b1b26 0%, #10253c 100%);
+      border-bottom: 1px solid rgba(6, 188, 211, 0.26);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    body.is-wclock-open .zxd-wc-bar { display: flex; }
+    body.is-fullscreen .zxd-wc-bar { top: 0; left: 0; }
+    body.is-wclock-open .zxd-find-bar { top: calc(var(--zx-topbar-h) + 46px); }
+    body.is-fullscreen.is-wclock-open .zxd-find-bar { top: 46px; }
+    .zxd-wc-list {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      min-width: 0;
+      flex: 1;
+      padding: 2px 0;
+    }
+    .zxd-wc-list::-webkit-scrollbar { height: 0; }
+    .zxd-wc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .zxd-wc-chip:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(103, 232, 249, 0.4);
+      color: #ffffff;
+    }
+    .zxd-wc-chip.is-primary {
+      background: rgba(6, 188, 211, 0.2);
+      border-color: rgba(103, 232, 249, 0.55);
+      color: #ffffff;
+    }
+    .zxd-wc-city { font-weight: 700; color: #94a3b8; font-size: 11px; }
+    .zxd-wc-chip.is-primary .zxd-wc-city { color: #67e8f9; }
+    .zxd-wc-time { font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .zxd-wc-day {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+    }
+    .zxd-wc-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .zxd-wc-act-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .zxd-wc-act-btn:hover { border-color: #67e8f9; color: #67e8f9; background: rgba(6, 188, 211, 0.16); }
+
+    /* Global Timezone Selector & Security Badges inside Settings */
+    .zxd-tz-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .zxd-tz-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-family: inherit;
+      font-size: 11.4px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+    .zxd-tz-pill:hover { border-color: #06bcd3; color: #0369a1; }
+    .zxd-tz-pill.is-pinned {
+      background: #e3f7fa;
+      border-color: #06bcd3;
+      color: #0369a1;
+    }
+    html[data-zx-theme="dark"] .zxd-tz-pill { background: #162b3b; border-color: #2b465c; color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-tz-pill.is-pinned { background: rgba(21, 189, 211, 0.22); border-color: #67e8f9; color: #67e8f9; }
+    .zxd-sec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .zxd-sec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #047857;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    html[data-zx-theme="dark"] .zxd-sec-pill { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+    .zxd-set-select {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 11.8px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    html[data-zx-theme="dark"] .zxd-set-select { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
+
     /* Native In-App Find-in-Page Bar (38px, shifts WebContentsView down cleanly) */
     .zxd-find-bar {
       display: none;
@@ -977,6 +1157,190 @@
       color: #67e8f9;
     }
 
+
+    /* Active Workspace Profile Pill (shown cleanly in topbar when on Facilitator or Sandbox) */
+    .zxd-prof-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      color: #fde68a;
+      font-family: inherit;
+      font-size: 10.8px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .zxd-prof-pill.is-show { display: inline-flex; }
+    .zxd-prof-pill:hover { background: rgba(245, 158, 11, 0.3); border-color: #fbbf24; color: #ffffff; }
+
+    /* Sidebar Split-View indicator badge */
+    .zxd-split-tag {
+      display: none;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1.5px 5px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.24);
+      border: 1px solid rgba(165, 180, 252, 0.42);
+      color: #c7d2fe;
+      flex-shrink: 0;
+    }
+    .zxd-nav-btn.is-split .zxd-split-tag { display: inline-flex; }
+    body.is-collapsed .zxd-split-tag { display: none; }
+
+    /* Topbar active state for Split View button */
+    .zxd-tbtn.is-active {
+      background: rgba(6, 188, 211, 0.24);
+      border-color: rgba(103, 232, 249, 0.5);
+      color: #67e8f9;
+    }
+
+    /* In-Window Split View Divider & Right-Pane Control Strip (34px) */
+    .zxd-split-divider {
+      display: none;
+      position: fixed;
+      width: 1px;
+      background: rgba(6, 188, 211, 0.34);
+      z-index: 24;
+      pointer-events: none;
+    }
+    body.is-split-visible .zxd-split-divider { display: block; }
+    .zxd-split-bar {
+      display: none;
+      position: fixed;
+      height: 34px;
+      z-index: 24;
+      padding: 0 10px;
+      background: linear-gradient(90deg, #0d1f2d 0%, #112840 100%);
+      border-bottom: 1px solid rgba(6, 188, 211, 0.26);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    body.is-split-visible .zxd-split-bar { display: flex; }
+    .zxd-split-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .zxd-split-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #67e8f9;
+      background: rgba(6, 188, 211, 0.16);
+      border: 1px solid rgba(103, 232, 249, 0.3);
+      padding: 2px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .zxd-split-sel {
+      height: 24px;
+      max-width: 190px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 11.4px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+    .zxd-split-sel option { background: #0c1b24; color: #f8fafc; }
+    .zxd-split-r {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .zxd-split-btn {
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .zxd-split-btn:hover { border-color: #67e8f9; color: #67e8f9; background: rgba(6, 188, 211, 0.16); }
+
+    /* Live Diagnostics KPI Strip inside Settings */
+    .zxd-diag-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 680px) { .zxd-diag-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .zxd-diag-kpi {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e5edf5;
+    }
+    html[data-zx-theme="dark"] .zxd-diag-kpi { background: #0f1f2b; border-color: #22384a; }
+    .zxd-diag-kpi span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+    html[data-zx-theme="dark"] .zxd-diag-kpi span { color: #94a3b8; }
+    .zxd-diag-kpi strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    html[data-zx-theme="dark"] .zxd-diag-kpi strong { color: #f8fafc; }
+
+
+    /* Drag-and-Drop File Triage Indicator on Sidebar & Topbar */
+    .zxd-drop-banner {
+      display: none;
+      position: fixed;
+      top: 48px;
+      left: 10px;
+      width: calc(var(--zx-side-w) - 20px);
+      z-index: 40;
+      padding: 10px 10px;
+      border-radius: 10px;
+      background: rgba(6, 188, 211, 0.94);
+      color: #06212c;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+    body.is-shell-dragover .zxd-drop-banner { display: block; }
+    body.is-shell-dragover .zxd-sidebar { border-right-color: #06bcd3; }
+
     /* Edge-to-Edge True Fullscreen (F11) */
     body.is-fullscreen .zxd-topbar,
     body.is-fullscreen .zxd-sidebar,
@@ -985,13 +1349,15 @@
   </style>
 </head>
 <body>
+  <div id="zxd-drop-banner" class="zxd-drop-banner">Drop file to triage with Quick Vera</div>
+
   <!-- Custom Windows 11 Titlebar -->
   <header class="zxd-topbar">
     <div class="zxd-top-left">
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.8</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.0.0</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1006,6 +1372,7 @@
       </button>
 
       <span class="zxd-page-crumb" id="zxd-crumb">Home — Action Inbox</span>
+      <button type="button" id="zxd-prof-pill" class="zxd-prof-pill zxd-no-drag" title="Active isolated workspace profile — click to switch in Settings"></button>
     </div>
 
     <div class="zxd-top-right zxd-no-drag">
@@ -1035,6 +1402,9 @@
         <kbd>Ctrl+K</kbd>
       </button>
 
+      <button type="button" id="btn-split" class="zxd-tbtn" title="Toggle In-Window Split View (Ctrl+\)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+      </button>
       <button type="button" id="btn-fs" class="zxd-tbtn" title="Toggle Fullscreen (F11 / Esc to exit)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
       </button>
@@ -1048,10 +1418,11 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
       </button>
 
-      <div id="zxd-clock" class="zxd-clock" title="Philippine Standard Time (GMT+8) · Online">
+      <button type="button" id="zxd-clock" class="zxd-clock" aria-expanded="false" title="World Clock &amp; Timezones (Ctrl+Shift+T) · Online">
         <span class="zxd-clock-dot"></span>
         <span id="zxd-pht-time">PHT</span>
-      </div>
+        <svg class="zxd-clock-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
     </div>
   </header>
 
@@ -1279,6 +1650,56 @@
     </div>
   </aside>
 
+  <!-- In-Window Split View Divider & Right-Pane Header Strip (Ctrl+\) -->
+  <div id="zxd-split-divider" class="zxd-split-divider" aria-hidden="true"></div>
+  <div id="zxd-split-bar" class="zxd-split-bar" role="region" aria-label="Split View Secondary Pane">
+    <div class="zxd-split-l">
+      <span class="zxd-split-pill">Split</span>
+      <select id="zxd-split-sel" class="zxd-split-sel" aria-label="Secondary Split View Module">
+        <option value="home">Home — Action Inbox</option>
+        <option value="registrations">Registrations &amp; Proofs</option>
+        <option value="attendance">Attendance &amp; Schedules</option>
+        <option value="materials">Training Materials</option>
+        <option value="exams">Assessments &amp; Capstones</option>
+        <option value="chat">Live Chat</option>
+        <option value="coaching">1-on-1 Coaching</option>
+        <option value="certificates">Certificates</option>
+        <option value="courses">Courses &amp; Batches</option>
+        <option value="analytics">Core Analytics</option>
+        <option value="surveys">Feedback Surveys</option>
+        <option value="corporate">Corporate Portals</option>
+        <option value="vouchers">Promo Codes</option>
+        <option value="sms">SMS Blast</option>
+        <option value="newsletter">Newsletter</option>
+        <option value="master-schedule">Master Schedule Radar</option>
+        <option value="facilitators">Facilitators</option>
+        <option value="vera-studio">AI Knowledge &amp; Vera</option>
+        <option value="automations">Automations</option>
+        <option value="theme-studio">Zen UI Studio</option>
+        <option value="backup">Smart Backup</option>
+        <option value="security">Security</option>
+        <option value="app">One Zenvarex App</option>
+      </select>
+    </div>
+    <div class="zxd-split-r">
+      <button type="button" id="zxd-split-ratio" class="zxd-split-btn" title="Cycle split width (62/38 · 70/30 · 50/50)">62 / 38</button>
+      <button type="button" id="zxd-split-swap" class="zxd-split-btn" title="Swap left and right panes">⇄ Swap</button>
+      <button type="button" id="zxd-split-reload" class="zxd-split-btn" title="Reload right pane">↻</button>
+      <button type="button" id="zxd-split-close" class="zxd-split-btn" title="Close Split View (Ctrl+\)">✕</button>
+    </div>
+  </div>
+
+  <!-- Docked Multi-Timezone World Clock Strip (Ctrl+Shift+T) -->
+  <div id="zxd-wc-bar" class="zxd-wc-bar" role="region" aria-label="Global World Clock">
+    <div id="zxd-wc-list" class="zxd-wc-list"></div>
+    <div class="zxd-wc-acts">
+      <button type="button" id="zxd-wc-manage" class="zxd-wc-act-btn" title="Customize pinned timezones in Settings">Customize</button>
+      <button type="button" id="zxd-wc-close" class="zxd-find-btn" title="Close World Clock (Esc)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  </div>
+
   <!-- Native In-App Find-in-Page Bar (Ctrl+F) -->
   <div id="zxd-find-bar" class="zxd-find-bar" role="search" aria-label="Find in current page">
     <input type="text" id="zxd-find-in" class="zxd-find-in" placeholder="Find in page..." autocomplete="off" />
@@ -1310,6 +1731,7 @@
           <h3 class="zxd-set-card-t">Navigation &amp; Tabs</h3>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Core Modules (Home → Courses)</strong><span>Jump directly to any Core Operations tab</span></div><span class="zxd-hk-kbd">Ctrl+1 – 9</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Switch to Previous Tab</strong><span>Flip back and forth between last two modules</span></div><span class="zxd-hk-kbd">Ctrl+Tab</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>In-Window Split View</strong><span>Dock a second module side-by-side (or right-click sidebar)</span></div><span class="zxd-hk-kbd">Ctrl+\</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Filter Sidebar Modules</strong><span>Type to jump across all 22 modules</span></div><span class="zxd-hk-kbd">Ctrl+/</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Master Schedule / Analytics</strong><span>Direct jump to Radar or Core Analytics</span></div><span class="zxd-hk-kbd">Ctrl+Shift+M / A</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Back / Forward in Tab</strong><span>Navigate history inside active module</span></div><span class="zxd-hk-kbd">Alt+← / →</span></div>
@@ -1319,8 +1741,10 @@
           <h3 class="zxd-set-card-t">Vera AI, Search &amp; Display</h3>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Open Vera Command AI</strong><span>Available from any module or titlebar</span></div><span class="zxd-hk-kbd">Ctrl+K</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Find in Current Page</strong><span>Search rosters, tables, or logs inside active tab</span></div><span class="zxd-hk-kbd">Ctrl+F</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Floating Quick-Vera Bar</strong><span>Spotlight-style AI command, clipboard &amp; file triage anywhere on Windows</span></div><span class="zxd-hk-kbd">Ctrl+Shift+V</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global Quick-Summon</strong><span>Focus or hide One Zenvarex from any Windows app</span></div><span class="zxd-hk-kbd">Ctrl+Shift+Space</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Zoom In / Out / Reset</strong><span>Synced across all tabs &amp; saved on restart</span></div><span class="zxd-hk-kbd">Ctrl + / - / 0</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global World Clock Strip</strong><span>Compare pinned international cohort timezones live</span></div><span class="zxd-hk-kbd">Ctrl+Shift+T</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Sidebar / Fullscreen / Settings</strong><span>Collapse rail, edge-to-edge mode, or settings</span></div><span class="zxd-hk-kbd">Ctrl+B · F11 · Ctrl+,</span></div>
         </div>
 
@@ -1351,10 +1775,10 @@
 
       <div class="zxd-set-grid">
         <div class="zxd-set-card">
-          <h3 class="zxd-set-card-t">Windows Lifecycle &amp; Startup</h3>
+          <h3 class="zxd-set-card-t" id="set-life-title">System Lifecycle &amp; Startup</h3>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
-              <strong>Start with Windows</strong>
+              <strong id="set-launch-lbl">Start with Windows</strong>
               <span>Launch One Zenvarex automatically on PC sign-in</span>
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-launch-login" /><i></i></label>
@@ -1422,6 +1846,121 @@
         </div>
 
         <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">AI-Native Copilot &amp; Encrypted Offline Resilience</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Floating Quick-Vera Launcher (Ctrl+Shift+V)</strong>
+              <span>Summon Vera over Zoom, Excel, or Outlook with automatic clipboard ref detection &amp; drag-and-drop receipt triage</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn is-primary" id="btn-launch-qv">Launch Quick-Vera</button>
+              <label class="zxd-sw" style="margin-left:4px;"><input type="checkbox" id="set-qv-hk" /><i></i></label>
+            </div>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Encrypted Local Offline Snapshot (safeStorage)</strong>
+              <span id="set-off-snap-status">Caches a read-only Home &amp; Queue snapshot encrypted via Windows DPAPI for travel or Wi-Fi drops</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="btn-clear-snap">Clear Snapshot</button>
+              <label class="zxd-sw" style="margin-left:4px;"><input type="checkbox" id="set-off-snap" /><i></i></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Pro Multitasking, Workspaces &amp; Memory</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Isolated Workspace Profile</strong>
+              <span>Switch between Admin, Facilitator, or Sandbox sessions without logging out of WordPress SSO + MFA</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-prof-primary">Primary (Admin)</button>
+              <button type="button" class="zxd-set-btn" id="set-prof-facilitator">Facilitator</button>
+              <button type="button" class="zxd-set-btn" id="set-prof-staging">Sandbox</button>
+            </div>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Auto-Hibernate Idle Background Tabs</strong>
+              <span>Automatically frees RAM from background modules untouched for the selected interval</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-trim-15">15m</button>
+              <button type="button" class="zxd-set-btn" id="set-trim-30">30m</button>
+              <button type="button" class="zxd-set-btn" id="set-trim-60">60m</button>
+              <label class="zxd-sw" style="margin-left:4px;"><input type="checkbox" id="set-trim-en" /><i></i></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Live Diagnostics &amp; Support Telemetry</h3>
+          <div class="zxd-diag-kpis">
+            <div class="zxd-diag-kpi"><span>Total App RAM</span><strong id="diag-ram">-- MB</strong></div>
+            <div class="zxd-diag-kpi"><span>Warm Tabs</span><strong id="diag-tabs">-- / 6</strong></div>
+            <div class="zxd-diag-kpi"><span>Hibernated</span><strong id="diag-hib">0</strong></div>
+            <div class="zxd-diag-kpi"><span>Uptime</span><strong id="diag-up">--</strong></div>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Memory &amp; Diagnostic Actions</strong>
+              <span id="diag-meta">Sanitized logs never include cookies, passwords, or learner data</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="btn-diag-hib">Hibernate Inactive Tabs</button>
+              <button type="button" class="zxd-set-btn" id="btn-diag-ref">Refresh</button>
+              <button type="button" class="zxd-set-btn is-primary" id="btn-diag-exp">Export Support Log</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Global World Clock &amp; Timezones</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Primary Topbar Clock</strong>
+              <span>Displayed in the titlebar; click any city in the World Clock strip to switch quickly</span>
+            </div>
+            <select id="set-primary-tz" class="zxd-set-select" aria-label="Primary Topbar Timezone">
+              <option value="Asia/Manila">Manila (PHT)</option>
+              <option value="auto">Auto (PC Local Time)</option>
+              <option value="Asia/Singapore">Singapore (SGT)</option>
+              <option value="Asia/Tokyo">Tokyo (JST)</option>
+              <option value="Australia/Sydney">Sydney (AEST/AEDT)</option>
+              <option value="Asia/Dubai">Dubai (GST)</option>
+              <option value="Asia/Kolkata">India (IST)</option>
+              <option value="Europe/London">London (GMT/BST)</option>
+              <option value="Europe/Berlin">Central Europe (CET)</option>
+              <option value="America/New_York">New York (ET)</option>
+              <option value="America/Chicago">Chicago (CT)</option>
+              <option value="America/Los_Angeles">San Francisco (PT)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </div>
+          <div class="zxd-set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="zxd-set-row-l">
+              <strong>Pinned World Clock Hubs</strong>
+              <span>Toggle up to 8 international cohort hubs shown in the live World Clock strip (Ctrl+Shift+T)</span>
+            </div>
+            <div id="set-tz-grid" class="zxd-tz-grid"></div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Enterprise Security, Runtime &amp; Deep Links</h3>
+          <div class="zxd-set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div class="zxd-set-row-l">
+              <strong>Active Hardening &amp; Protocol Status</strong>
+              <span id="set-sec-runtime">Electron 45 · Sandboxed · IPC Origin Guard · Cookie Encryption · onezenvarex://</span>
+            </div>
+            <div id="set-sec-pills" class="zxd-sec-pills"></div>
+          </div>
+        </div>
+
+        <div class="zxd-set-card is-full">
           <h3 class="zxd-set-card-t">Self-Maintaining Auto-Updates &amp; Cache</h3>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
@@ -1430,10 +1969,20 @@
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-auto-upd" /><i></i></label>
           </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Release Update Channel</strong>
+              <span>Stable delivers verified production builds; Beta includes early preview releases</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-ch-stable">Stable</button>
+              <button type="button" class="zxd-set-btn" id="set-ch-beta">Beta</button>
+            </div>
+          </div>
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v2.0.8 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.0.0 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -1476,12 +2025,47 @@
     (function () {
       const api = window.ONE_ZENVAREX_DESKTOP;
       if (!api) return;
+      const isMac = api.platform === "darwin";
+      if (isMac) {
+        document.body.classList.add("is-macos");
+        const launchLbl = document.getElementById("set-launch-lbl");
+        if (launchLbl) launchLbl.textContent = "Start at macOS Login";
+        document.querySelectorAll(".zxd-kbd, .zxd-filter-kbd, .zxd-hk-kbd, #btn-vera kbd").forEach((el) => {
+          el.textContent = (el.textContent || "").replace(/Ctrl\+/g, "⌘").replace(/Ctrl /g, "⌘ ");
+        });
+      }
 
       const btnBrandHome = document.getElementById("btn-brand-home");
       const btnBack = document.getElementById("btn-back");
       const btnFwd = document.getElementById("btn-fwd");
       const btnReload = document.getElementById("btn-reload");
       const btnVera = document.getElementById("btn-vera");
+      const btnSplit = document.getElementById("btn-split");
+      const profPill = document.getElementById("zxd-prof-pill");
+      const splitDivider = document.getElementById("zxd-split-divider");
+      const splitBar = document.getElementById("zxd-split-bar");
+      const splitSel = document.getElementById("zxd-split-sel");
+      const splitRatioBtn = document.getElementById("zxd-split-ratio");
+      const splitSwapBtn = document.getElementById("zxd-split-swap");
+      const splitReloadBtn = document.getElementById("zxd-split-reload");
+      const splitCloseBtn = document.getElementById("zxd-split-close");
+      const setProfPrimary = document.getElementById("set-prof-primary");
+      const setProfFac = document.getElementById("set-prof-facilitator");
+      const setProfStaging = document.getElementById("set-prof-staging");
+      const setTrim15 = document.getElementById("set-trim-15");
+      const setTrim30 = document.getElementById("set-trim-30");
+      const setTrim60 = document.getElementById("set-trim-60");
+      const setTrimEn = document.getElementById("set-trim-en");
+      const setChStable = document.getElementById("set-ch-stable");
+      const setChBeta = document.getElementById("set-ch-beta");
+      const diagRam = document.getElementById("diag-ram");
+      const diagTabs = document.getElementById("diag-tabs");
+      const diagHib = document.getElementById("diag-hib");
+      const diagUp = document.getElementById("diag-up");
+      const diagMeta = document.getElementById("diag-meta");
+      const btnDiagHib = document.getElementById("btn-diag-hib");
+      const btnDiagRef = document.getElementById("btn-diag-ref");
+      const btnDiagExp = document.getElementById("btn-diag-exp");
       const btnFs = document.getElementById("btn-fs");
       const btnPrint = document.getElementById("btn-print");
       const btnExt = document.getElementById("btn-ext");
@@ -1498,6 +2082,11 @@
       const setNotif = document.getElementById("set-notif");
       const setClassRem = document.getElementById("set-class-rem");
       const setGlobalHk = document.getElementById("set-global-hk");
+      const setQvHk = document.getElementById("set-qv-hk");
+      const btnLaunchQv = document.getElementById("btn-launch-qv");
+      const setOffSnap = document.getElementById("set-off-snap");
+      const setOffSnapStatus = document.getElementById("set-off-snap-status");
+      const btnClearSnap = document.getElementById("btn-clear-snap");
       const setAutoUpd = document.getElementById("set-auto-upd");
       const setZoomOut = document.getElementById("set-zoom-out");
       const setZoomReset = document.getElementById("set-zoom-reset");
@@ -1527,7 +2116,31 @@
       const findClose = document.getElementById("zxd-find-close");
       const clockWrap = document.getElementById("zxd-clock");
       const clockEl = document.getElementById("zxd-pht-time");
+      const wcList = document.getElementById("zxd-wc-list");
+      const wcManage = document.getElementById("zxd-wc-manage");
+      const wcClose = document.getElementById("zxd-wc-close");
+      const setPrimaryTz = document.getElementById("set-primary-tz");
+      const setTzGrid = document.getElementById("set-tz-grid");
+      const setSecRuntime = document.getElementById("set-sec-runtime");
+      const setSecPills = document.getElementById("set-sec-pills");
       const filterIn = document.getElementById("zxd-filter");
+
+      const TZ_CATALOG = [
+        { id: "Asia/Manila", city: "Manila", abbr: "PHT" },
+        { id: "Asia/Singapore", city: "Singapore", abbr: "SGT" },
+        { id: "Asia/Tokyo", city: "Tokyo", abbr: "JST" },
+        { id: "Australia/Sydney", city: "Sydney", abbr: "SYD" },
+        { id: "Asia/Dubai", city: "Dubai", abbr: "GST" },
+        { id: "Asia/Kolkata", city: "India", abbr: "IST" },
+        { id: "Europe/London", city: "London", abbr: "LON" },
+        { id: "Europe/Berlin", city: "Europe", abbr: "CET" },
+        { id: "America/New_York", city: "New York", abbr: "ET" },
+        { id: "America/Chicago", city: "Chicago", abbr: "CT" },
+        { id: "America/Los_Angeles", city: "San Francisco", abbr: "PT" },
+        { id: "UTC", city: "UTC", abbr: "UTC" }
+      ];
+      let curPrimaryTz = "Asia/Manila";
+      let curWorldZones = ["Asia/Manila", "Asia/Singapore", "Europe/London", "America/New_York", "America/Los_Angeles"];
 
       let lastDlPath = "";
       let dlTimer = null;
@@ -1541,12 +2154,123 @@
         hudTimer = setTimeout(() => hudPill.classList.remove("is-show"), 1900);
       }
 
+      function resolvePrimaryTzId() {
+        if (curPrimaryTz === "auto") {
+          try {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Manila";
+          } catch (_) {
+            return "Asia/Manila";
+          }
+        }
+        return curPrimaryTz || "Asia/Manila";
+      }
+
+      function getTzShortLabel(tzId, now) {
+        const hit = TZ_CATALOG.find((z) => z.id === tzId);
+        if (hit && hit.id === "Asia/Manila") return "PHT";
+        if (hit && hit.id === "Asia/Singapore") return "SGT";
+        if (hit && hit.id === "UTC") return "UTC";
+        try {
+          const parts = new Intl.DateTimeFormat("en-US", { timeZone: tzId, timeZoneName: "short" }).formatToParts(now);
+          const tzPart = parts.find((p) => p.type === "timeZoneName");
+          if (tzPart && tzPart.value) return tzPart.value;
+        } catch (_) {}
+        return hit ? hit.abbr : tzId;
+      }
+
+      function getDayKeyInTz(tzId, now) {
+        try {
+          const p = new Intl.DateTimeFormat("en-CA", { timeZone: tzId, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+          return p;
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function renderWorldClockBar(now) {
+        if (!wcList) return;
+        const primId = resolvePrimaryTzId();
+        const primDay = getDayKeyInTz(primId, now);
+        wcList.innerHTML = "";
+        curWorldZones.forEach((tzId) => {
+          const meta = TZ_CATALOG.find((z) => z.id === tzId) || { id: tzId, city: tzId, abbr: "" };
+          let timeStr = "--:--";
+          try {
+            timeStr = new Intl.DateTimeFormat("en-US", { timeZone: tzId, hour: "numeric", minute: "2-digit", hour12: true }).format(now);
+          } catch (_) {}
+          const dKey = getDayKeyInTz(tzId, now);
+          let dayBadge = "";
+          if (primDay && dKey && dKey !== primDay) {
+            dayBadge = dKey > primDay ? "+1d" : "-1d";
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zxd-wc-chip" + (tzId === primId ? " is-primary" : "");
+          btn.title = `Set ${meta.city} (${tzId}) as primary topbar clock`;
+
+          const citySp = document.createElement("span");
+          citySp.className = "zxd-wc-city";
+          citySp.textContent = meta.city;
+          btn.appendChild(citySp);
+
+          const timeSp = document.createElement("span");
+          timeSp.className = "zxd-wc-time";
+          timeSp.textContent = timeStr;
+          btn.appendChild(timeSp);
+
+          if (dayBadge) {
+            const dSp = document.createElement("span");
+            dSp.className = "zxd-wc-day";
+            dSp.textContent = dayBadge;
+            btn.appendChild(dSp);
+          }
+
+          btn.addEventListener("click", () => {
+            curPrimaryTz = tzId;
+            api.updateSettings({ primaryTimezone: tzId });
+            showHud(`Primary clock: ${meta.city}`);
+            updatePhtClock();
+          });
+          wcList.appendChild(btn);
+        });
+      }
+
+      function renderTimezoneSettingsGrid() {
+        if (!setTzGrid) return;
+        setTzGrid.innerHTML = "";
+        TZ_CATALOG.forEach((z) => {
+          const pinned = curWorldZones.indexOf(z.id) !== -1;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "zxd-tz-pill" + (pinned ? " is-pinned" : "");
+          b.textContent = (pinned ? "✓ " : "+ ") + z.city + " (" + z.abbr + ")";
+          b.addEventListener("click", () => {
+            let next = curWorldZones.slice();
+            if (pinned) {
+              if (next.length <= 1) return;
+              next = next.filter((id) => id !== z.id);
+            } else {
+              if (next.length >= 8) {
+                showHud("Up to 8 hubs can be pinned");
+                return;
+              }
+              next.push(z.id);
+            }
+            curWorldZones = next;
+            api.updateSettings({ worldClockZones: next });
+            renderTimezoneSettingsGrid();
+            updatePhtClock();
+          });
+          setTzGrid.appendChild(b);
+        });
+      }
+
       function syncOnlineBadge() {
         const online = navigator.onLine !== false;
         if (clockWrap) {
           clockWrap.classList.toggle("is-offline", !online);
           clockWrap.title = online
-            ? "Philippine Standard Time (GMT+8) · Connected"
+            ? "World Clock & Timezones (Ctrl+Shift+T) · Connected"
             : "Offline — waiting for internet connection";
         }
         if (!online) {
@@ -1557,18 +2281,23 @@
       }
 
       function updatePhtClock() {
+        const now = new Date();
+        const primId = resolvePrimaryTzId();
         try {
-          const fmt = new Intl.DateTimeFormat("en-PH", {
-            timeZone: "Asia/Manila",
+          const fmt = new Intl.DateTimeFormat("en-US", {
+            timeZone: primId,
             hour: "numeric",
             minute: "2-digit",
             hour12: true
           });
-          clockEl.textContent = fmt.format(new Date()) + " PHT";
+          const abbr = getTzShortLabel(primId, now);
+          clockEl.textContent = fmt.format(now) + " " + abbr;
         } catch (_) {
           clockEl.textContent = "PHT";
         }
+        renderWorldClockBar(now);
       }
+      renderTimezoneSettingsGrid();
       syncOnlineBadge();
       window.addEventListener("online", syncOnlineBadge);
       window.addEventListener("offline", syncOnlineBadge);
@@ -1639,6 +2368,12 @@
 
       document.querySelectorAll("[data-route]").forEach((btn) => {
         const routeKey = btn.getAttribute("data-route");
+        if (!btn.querySelector(".zxd-split-tag")) {
+          const stg = document.createElement("span");
+          stg.className = "zxd-split-tag";
+          stg.textContent = "Split";
+          btn.appendChild(stg);
+        }
         let hoverTimer = null;
         const triggerWarm = () => {
           if (!routeKey || routeKey === "verify") return;
@@ -1673,6 +2408,25 @@
       btnFwd.addEventListener("click", () => api.goForward());
       btnReload.addEventListener("click", (e) => api.reload(!!e.shiftKey));
       if (btnVera) btnVera.addEventListener("click", () => api.openVera());
+      if (btnSplit) btnSplit.addEventListener("click", () => api.splitAction({ action: "toggle" }));
+      if (profPill) profPill.addEventListener("click", () => api.toggleSettings(true));
+      if (splitSel) splitSel.addEventListener("change", () => api.splitAction({ action: "open", routeKey: splitSel.value }));
+      if (splitRatioBtn) splitRatioBtn.addEventListener("click", () => api.splitAction({ action: "ratio" }));
+      if (splitSwapBtn) splitSwapBtn.addEventListener("click", () => api.splitAction({ action: "swap" }));
+      if (splitReloadBtn) splitReloadBtn.addEventListener("click", () => api.splitAction({ action: "reload" }));
+      if (splitCloseBtn) splitCloseBtn.addEventListener("click", () => api.splitAction({ action: "close" }));
+      if (setProfPrimary) setProfPrimary.addEventListener("click", () => api.switchProfile("primary"));
+      if (setProfFac) setProfFac.addEventListener("click", () => api.switchProfile("facilitator"));
+      if (setProfStaging) setProfStaging.addEventListener("click", () => api.switchProfile("staging"));
+      if (setTrim15) setTrim15.addEventListener("click", () => api.updateSettings({ idleTabTrimMinutes: 15 }));
+      if (setTrim30) setTrim30.addEventListener("click", () => api.updateSettings({ idleTabTrimMinutes: 30 }));
+      if (setTrim60) setTrim60.addEventListener("click", () => api.updateSettings({ idleTabTrimMinutes: 60 }));
+      if (setTrimEn) setTrimEn.addEventListener("change", () => api.updateSettings({ idleTabTrimEnabled: !!setTrimEn.checked }));
+      if (setChStable) setChStable.addEventListener("click", () => api.updateSettings({ updateChannel: "stable" }));
+      if (setChBeta) setChBeta.addEventListener("click", () => api.updateSettings({ updateChannel: "beta" }));
+      if (btnDiagHib) btnDiagHib.addEventListener("click", () => api.hibernateTabs());
+      if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
+      if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
       btnExt.addEventListener("click", () => api.openExternalCurrent());
@@ -1680,6 +2434,14 @@
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
       if (btnShortcuts) btnShortcuts.addEventListener("click", () => api.toggleShortcuts());
       if (btnShortcutsClose) btnShortcutsClose.addEventListener("click", () => api.toggleShortcuts(false));
+      if (clockWrap) clockWrap.addEventListener("click", () => api.toggleWorldClock());
+      if (wcClose) wcClose.addEventListener("click", () => api.toggleWorldClock(false));
+      if (wcManage) wcManage.addEventListener("click", () => { api.toggleWorldClock(false); api.toggleSettings(true); });
+      if (setPrimaryTz) setPrimaryTz.addEventListener("change", () => {
+        curPrimaryTz = setPrimaryTz.value;
+        api.updateSettings({ primaryTimezone: curPrimaryTz });
+        updatePhtClock();
+      });
       if (findIn) {
         findIn.addEventListener("input", () => {
           api.findInPage({ query: findIn.value, forward: true, findNext: false });
@@ -1706,6 +2468,21 @@
       setNotif.addEventListener("change", () => api.updateSettings({ desktopNotifications: !!setNotif.checked }));
       setClassRem.addEventListener("change", () => api.updateSettings({ classReminders: !!setClassRem.checked }));
       setGlobalHk.addEventListener("change", () => api.updateSettings({ globalShortcutEnabled: !!setGlobalHk.checked }));
+      if (setQvHk) setQvHk.addEventListener("change", () => api.updateSettings({ quickVeraHotkeyEnabled: !!setQvHk.checked }));
+      if (btnLaunchQv) btnLaunchQv.addEventListener("click", () => api.openQuickVera());
+      if (setOffSnap) setOffSnap.addEventListener("change", () => api.updateSettings({ offlineSnapshotEnabled: !!setOffSnap.checked }));
+      if (btnClearSnap) btnClearSnap.addEventListener("click", () => api.clearOfflineSnapshot());
+      let shellDragDepth = 0;
+      document.addEventListener("dragenter", (ev) => { ev.preventDefault(); shellDragDepth++; document.body.classList.add("is-shell-dragover"); });
+      document.addEventListener("dragover", (ev) => { ev.preventDefault(); if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy"; });
+      document.addEventListener("dragleave", () => { shellDragDepth = Math.max(0, shellDragDepth - 1); if (shellDragDepth === 0) document.body.classList.remove("is-shell-dragover"); });
+      document.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        shellDragDepth = 0;
+        document.body.classList.remove("is-shell-dragover");
+        const files = ev.dataTransfer && ev.dataTransfer.files ? Array.from(ev.dataTransfer.files) : [];
+        if (files.length && typeof api.triageFiles === "function") api.triageFiles(files);
+      });
       setAutoUpd.addEventListener("change", () => api.updateSettings({ autoCheckUpdates: !!setAutoUpd.checked }));
       setZoomOut.addEventListener("click", () => api.zoom("out"));
       setZoomReset.addEventListener("click", () => api.zoom("reset"));
@@ -1741,6 +2518,47 @@
         document.body.classList.toggle("is-settings-open", !!st.settingsOpen);
         document.body.classList.toggle("is-shortcuts-open", !!st.shortcutsOpen);
         document.body.classList.toggle("is-find-open", !!st.findBarOpen);
+        document.body.classList.toggle("is-wclock-open", !!st.worldClockOpen);
+        const sp = st.split || {};
+        document.body.classList.toggle("is-split-visible", !!sp.visible);
+        if (btnSplit) btnSplit.classList.toggle("is-active", !!sp.open);
+        if (sp.visible && splitBar && splitDivider) {
+          splitDivider.style.left = sp.dividerX + "px";
+          splitDivider.style.top = sp.headerTop + "px";
+          splitDivider.style.height = sp.height + "px";
+          splitBar.style.left = sp.headerLeft + "px";
+          splitBar.style.top = sp.headerTop + "px";
+          splitBar.style.width = sp.headerWidth + "px";
+          if (splitSel && sp.routeKey) splitSel.value = sp.routeKey;
+          if (splitRatioBtn) {
+            const lp = Math.round((sp.ratio || 0.62) * 100);
+            splitRatioBtn.textContent = lp + " / " + (100 - lp);
+          }
+        }
+        if (profPill && st.profile) {
+          const nonPrimary = st.profile.id && st.profile.id !== "primary";
+          profPill.classList.toggle("is-show", !!nonPrimary);
+          if (nonPrimary) profPill.textContent = st.profile.shortLabel || st.profile.label;
+        }
+        if (st.diagnostics) {
+          const dg = st.diagnostics;
+          if (diagRam) diagRam.textContent = (dg.totalRamMb || 0) + " MB";
+          if (diagTabs) diagTabs.textContent = (dg.warmTabCount || 0) + " / " + (dg.maxWarmTabs || 6);
+          if (diagHib) diagHib.textContent = String(dg.hibernatedCount || 0);
+          if (diagUp) {
+            const s = Number(dg.uptimeSec || 0);
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            diagUp.textContent = h > 0 ? (h + "h " + m + "m") : (m > 0 ? (m + "m") : (s + "s"));
+          }
+          if (diagMeta) {
+            diagMeta.textContent = (dg.processCount || 0) + " processes · " + (dg.activeProfileLabel || "Primary") + " · " + ((dg.updateChannel === "beta") ? "Beta" : "Stable") + " channel";
+          }
+        }
+        if (clockWrap) {
+          clockWrap.classList.toggle("is-open", !!st.worldClockOpen);
+          clockWrap.setAttribute("aria-expanded", st.worldClockOpen ? "true" : "false");
+        }
         btnSettings.classList.toggle("is-active", !!st.settingsOpen);
         if (btnShortcuts) btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen);
         if (btnVera) {
@@ -1757,16 +2575,74 @@
           setNotif.checked = st.settings.desktopNotifications !== false;
           setClassRem.checked = st.settings.classReminders !== false;
           setGlobalHk.checked = st.settings.globalShortcutEnabled !== false;
+          if (setQvHk) setQvHk.checked = st.settings.quickVeraHotkeyEnabled !== false;
+          if (setOffSnap) setOffSnap.checked = st.settings.offlineSnapshotEnabled !== false;
+          if (setOffSnapStatus) {
+            const sm = st.settings.offlineSnapshotMeta || {};
+            if (sm.available && sm.savedAt) {
+              const mins = Math.max(0, Math.round((Date.now() - Date.parse(sm.savedAt)) / 60000));
+              const ago = mins < 1 ? "just now" : (mins < 60 ? (mins + "m ago") : (Math.floor(mins / 60) + "h ago"));
+              const encLbl = isMac ? "Encrypted via macOS Keychain" : "Encrypted via Windows DPAPI";
+              setOffSnapStatus.textContent = (sm.encrypted ? encLbl : "Cached locally") + " · Last synced " + ago;
+            } else {
+              setOffSnapStatus.textContent = "Caches a read-only Home & Queue snapshot encrypted via Windows DPAPI for travel or Wi-Fi drops";
+            }
+          }
           setAutoUpd.checked = st.settings.autoCheckUpdates !== false;
           setStartHome.classList.toggle("is-active", st.settings.startupRoute !== "app");
           setStartApp.classList.toggle("is-active", st.settings.startupRoute === "app");
+          if (setProfPrimary) setProfPrimary.classList.toggle("is-active", (st.settings.activeProfile || "primary") === "primary");
+          if (setProfFac) setProfFac.classList.toggle("is-active", st.settings.activeProfile === "facilitator");
+          if (setProfStaging) setProfStaging.classList.toggle("is-active", st.settings.activeProfile === "staging");
+          if (setTrimEn) setTrimEn.checked = st.settings.idleTabTrimEnabled !== false;
+          if (setTrim15) setTrim15.classList.toggle("is-active", st.settings.idleTabTrimMinutes === 15);
+          if (setTrim30) setTrim30.classList.toggle("is-active", (st.settings.idleTabTrimMinutes || 30) === 30);
+          if (setTrim60) setTrim60.classList.toggle("is-active", st.settings.idleTabTrimMinutes === 60);
+          if (setChStable) setChStable.classList.toggle("is-active", (st.settings.updateChannel || "stable") !== "beta");
+          if (setChBeta) setChBeta.classList.toggle("is-active", st.settings.updateChannel === "beta");
+          if (st.settings.primaryTimezone && st.settings.primaryTimezone !== curPrimaryTz) {
+            curPrimaryTz = st.settings.primaryTimezone;
+          }
+          if (setPrimaryTz) setPrimaryTz.value = curPrimaryTz;
+          if (Array.isArray(st.settings.worldClockZones) && st.settings.worldClockZones.length) {
+            const nextKey = st.settings.worldClockZones.join(",");
+            if (nextKey !== curWorldZones.join(",")) {
+              curWorldZones = st.settings.worldClockZones.slice();
+              renderTimezoneSettingsGrid();
+            }
+          }
+          if (navigator.onLine !== false) updatePhtClock();
+          if (setSecRuntime) {
+            const ev = st.settings.electronVersion ? ("Electron " + st.settings.electronVersion) : "Electron 45";
+            const cv = st.settings.chromeVersion ? ("Chromium " + st.settings.chromeVersion.split(".")[0]) : "Chromium 156";
+            const nv = st.settings.nodeVersion ? ("Node " + st.settings.nodeVersion) : "Node 24";
+            setSecRuntime.textContent = ev + " · " + cv + " · " + nv;
+          }
+          if (setSecPills) {
+            const badges = [
+              "Sandboxed Views",
+              "Strict CSP",
+              "IPC Origin Guard",
+              "ASAR-Only & Cookie Encryption",
+              st.settings.safeStorageAvailable ? (isMac ? "safeStorage Keychain Encrypted" : "safeStorage DPAPI Encrypted") : "Offline Snapshot Ready",
+              isMac ? "macOS Native (arm64/x64)" : "Windows Native (x64)",
+              st.settings.protocolRegistered ? "onezenvarex:// Registered" : "onezenvarex:// Ready"
+            ];
+            setSecPills.innerHTML = "";
+            badges.forEach((lbl) => {
+              const sp = document.createElement("span");
+              sp.className = "zxd-sec-pill";
+              sp.textContent = "✓ " + lbl;
+              setSecPills.appendChild(sp);
+            });
+          }
         }
         if (typeof st.zoomFactor === "number") {
           setZoomReset.textContent = Math.round(st.zoomFactor * 100) + "%";
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "2.0.8");
+          const verStr = "v" + (st.version || "3.0.0");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -1869,6 +2745,7 @@
           const isAct = (r === st.activeRoute);
           const isWarm = warmList.indexOf(r) !== -1;
           btn.classList.toggle("is-active", isAct);
+          btn.classList.toggle("is-split", !!(st.split && st.split.open && st.split.routeKey === r));
           btn.classList.toggle("is-warm", isWarm);
           if (!btn.dataset.baseTitle) btn.dataset.baseTitle = btn.title || "";
           btn.title = isWarm && !isAct ? (btn.dataset.baseTitle + " · Loaded in memory") : btn.dataset.baseTitle;

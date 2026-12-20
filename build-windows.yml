@@ -1,4 +1,4 @@
-name: Build One Zenvarex Windows PC App
+name: Build One Zenvarex Desktop (Windows + macOS)
 
 on:
   push:
@@ -10,22 +10,22 @@ permissions:
   actions: write
 
 concurrency:
-  group: build-windows-${{ github.ref }}
+  group: build-desktop-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-windows:
-    name: Build Windows Installer & Portable (.exe)
+    name: Build Windows Installer & Portable (x64)
     runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Pre-seed winCodeSign cache (skip macOS symlinks)
         shell: pwsh
@@ -39,12 +39,21 @@ jobs:
             & $sevenZip x $archive "-o$cacheDir" "-xr!darwin" -y | Out-Null
           }
 
-      - name: Stage flat project & compile Windows EXE
+      - name: Stage flat project & compile Windows EXE (unsigned or signed via secrets)
         shell: pwsh
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
           $ErrorActionPreference = "Stop"
+          $hasWinSign = (-not [string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK))
+          if (-not $hasWinSign) {
+            $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
+            Write-Host "Windows code signing secret not configured — building unsigned EXE ($0 mode)."
+          } else {
+            Write-Host "WIN_CSC_LINK detected — building signed Windows EXE."
+          }
+
           $stage = Join-Path $env:GITHUB_WORKSPACE "_stage"
           if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -59,10 +68,9 @@ jobs:
             -not $excluded
           }
 
-          $needed = @("package.json", "main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png")
+          $needed = @("package.json", "main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png")
           $missing = @()
           foreach ($name in $needed) {
-            # Prefer root-level file first (shortest path) so legacy src/ files never override flat v1.9.0 files
             $match = $allFiles | Where-Object { $_.Name -ieq $name } | Sort-Object { $_.FullName.Length } | Select-Object -First 1
             if ($null -eq $match) {
               $missing += $name
@@ -73,9 +81,7 @@ jobs:
           }
 
           if ($missing.Count -gt 0) {
-            Write-Host "=== Files currently in repository ==="
-            $allFiles | ForEach-Object { Write-Host " - $($_.FullName)" }
-            Write-Error ("Missing required file(s): " + ($missing -join ", ") + ". Upload all 7 flat files from one-zenvarex-windows-v1.9.0.zip to your repository root.")
+            Write-Error ("Missing required file(s): " + ($missing -join ", "))
             exit 1
           }
 
@@ -86,28 +92,27 @@ jobs:
           $pkg.build.asar = $true
           $pubUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download/"
           $pkg.build.publish = @([pscustomobject]@{ provider = "generic"; url = $pubUrl; useMultipleRangeRequest = $false })
-          $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png", "package.json")
+          $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png", "package.json")
           $pkg.build.directories = [pscustomobject]@{ output = "dist" }
           if ($pkg.build.win) {
             $pkg.build.win.icon = "icon.ico"
+            $verifySig = $hasWinSign
             if ($null -eq $pkg.build.win.PSObject.Properties["verifyUpdateCodeSignature"]) {
-              $pkg.build.win | Add-Member -NotePropertyName verifyUpdateCodeSignature -NotePropertyValue $false
+              $pkg.build.win | Add-Member -NotePropertyName verifyUpdateCodeSignature -NotePropertyValue $verifySig
             } else {
-              $pkg.build.win.verifyUpdateCodeSignature = $false
+              $pkg.build.win.verifyUpdateCodeSignature = $verifySig
             }
           }
           $pkg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $pkgPath -Encoding utf8NoBOM
 
           Push-Location $stage
-          Write-Host "=== Staged build files ==="
-          Get-ChildItem | Format-Table Name, Length -AutoSize
           npm install --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npx electron-builder --win --x64 --publish never
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
 
-          $outDir = Join-Path $env:GITHUB_WORKSPACE "release"
+          $outDir = Join-Path $env:GITHUB_WORKSPACE "release-win"
           if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           $distDir = Join-Path $stage "dist"
@@ -118,15 +123,16 @@ jobs:
           }
           $exes | Copy-Item -Destination $outDir -Force
           Get-ChildItem -Path $distDir -File -Filter "*.blockmap" | Copy-Item -Destination $outDir -Force
+
           $latestYml = Join-Path $distDir "latest.yml"
           $outLatestYml = Join-Path $outDir "latest.yml"
           if (Test-Path $latestYml) {
             Copy-Item -LiteralPath $latestYml -Destination $outLatestYml -Force
           } else {
-            Write-Host "dist/latest.yml was not emitted by electron-builder; generating spec-compliant latest.yml..."
+            Write-Host "Generating spec-compliant latest.yml..."
             $setupExe = Get-ChildItem -Path $outDir -File -Filter "One-Zenvarex-Setup-*.exe" | Select-Object -First 1
             if ($null -eq $setupExe) {
-              Write-Error "Cannot generate latest.yml: One-Zenvarex-Setup-*.exe not found in release/"
+              Write-Error "Cannot generate latest.yml: One-Zenvarex-Setup-*.exe not found"
               exit 1
             }
             $sha = [System.Security.Cryptography.SHA512]::Create()
@@ -146,63 +152,202 @@ jobs:
             ) -join "`n"
             Set-Content -LiteralPath $outLatestYml -Value ($ymlContent + "`n") -Encoding utf8NoBOM
           }
-          if (-not (Test-Path $outLatestYml)) {
-            Write-Error "FATAL: release/latest.yml is missing — aborting publish."
-            exit 1
-          }
-          Write-Host "=== Verified latest.yml ==="
-          Get-Content -LiteralPath $outLatestYml
-          Write-Host "=== Compiled Release Artifacts (EXE + Blockmap + latest.yml) ==="
+          Write-Host "=== Windows Artifacts Ready ==="
           Get-ChildItem $outDir | Select-Object Name, @{Name="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
 
-      - name: Free old GitHub Actions artifact storage (clean)
-        shell: pwsh
+      - name: Upload Windows artifacts for release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-win
+          path: release-win/
+          retention-days: 1
+
+  build-macos:
+    name: Build macOS DMG & ZIP (Apple Silicon + Intel)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Stage flat project & compile macOS arm64 + x64 (unsigned or signed/notarized via secrets)
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          STAGE="${GITHUB_WORKSPACE}/_stage_mac"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+
+          for f in package.json main.js preload.js shell.html offline.html quick-vera.html icon.ico icon.png entitlements.mac.plist; do
+            if [ -f "${GITHUB_WORKSPACE}/${f}" ]; then
+              cp "${GITHUB_WORKSPACE}/${f}" "${STAGE}/${f}"
+              echo "Staged ${f}"
+            elif [ "$f" = "entitlements.mac.plist" ]; then
+              echo "Optional ${f} not found — continuing without custom entitlements"
+            else
+              echo "ERROR: Missing required file ${f}"
+              exit 1
+            fi
+          done
+
+          HAS_MAC_SIGN="false"
+          HAS_NOTARIZE="false"
+          if [ -n "${CSC_LINK:-}" ] && [ -n "${CSC_KEY_PASSWORD:-}" ]; then
+            HAS_MAC_SIGN="true"
+            echo "MAC_CSC_LINK detected — building Developer ID signed macOS app."
+            if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+              HAS_NOTARIZE="true"
+              echo "Apple notarization credentials detected — notarization enabled."
+            fi
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY="false"
+            echo "macOS signing secrets not configured — building unsigned Apple Silicon & Intel DMGs ($0 mode)."
+          fi
+
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            const repo = process.env.GITHUB_REPOSITORY;
+            const hasSign = process.argv[2] === "true";
+            const hasNotarize = process.argv[3] === "true";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.main = "main.js";
+            pkg.build = pkg.build || {};
+            pkg.build.asar = true;
+            pkg.build.publish = [{ provider: "generic", url: `https://github.com/${repo}/releases/latest/download/`, useMultipleRangeRequest: false }];
+            pkg.build.files = ["main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png", "package.json"];
+            pkg.build.directories = { output: "dist" };
+            pkg.build.mac = Object.assign({
+              category: "public.app-category.productivity",
+              icon: "icon.png",
+              hardenedRuntime: hasSign,
+              gatekeeperAssess: false,
+              artifactName: "One-Zenvarex-macOS-${arch}-${version}.${ext}",
+              target: [
+                { target: "dmg", arch: ["arm64", "x64"] },
+                { target: "zip", arch: ["arm64", "x64"] }
+              ]
+            }, pkg.build.mac || {});
+            pkg.build.mac.hardenedRuntime = hasSign;
+            pkg.build.mac.notarize = hasNotarize;
+            if (!hasSign) {
+              pkg.build.mac.identity = null;
+            }
+            if (!fs.existsSync(p.replace("package.json", "entitlements.mac.plist"))) {
+              delete pkg.build.mac.entitlements;
+              delete pkg.build.mac.entitlementsInherit;
+            }
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n", "utf8");
+          ' "${STAGE}/package.json" "$HAS_MAC_SIGN" "$HAS_NOTARIZE"
+
+          pushd "$STAGE" >/dev/null
+          npm install --no-audit --no-fund
+          npx electron-builder --mac --arm64 --x64 --publish never
+          popd >/dev/null
+
+          OUTDIR="${GITHUB_WORKSPACE}/release-mac"
+          rm -rf "$OUTDIR"
+          mkdir -p "$OUTDIR"
+          find "${STAGE}/dist" -maxdepth 1 -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.blockmap" -o -name "latest-mac.yml" \) -exec cp {} "$OUTDIR/" \;
+          echo "=== macOS Artifacts Ready ==="
+          ls -lh "$OUTDIR"
+          if ! ls "$OUTDIR"/*.dmg >/dev/null 2>&1; then
+            echo "ERROR: No .dmg files were produced in dist/"
+            exit 1
+          fi
+
+      - name: Upload macOS artifacts for release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mac
+          path: release-mac/
+          retention-days: 1
+
+  publish-release:
+    name: Publish Windows & macOS Release (Zero Actions Quota)
+    needs: [ build-windows, build-macos ]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Windows build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-win
+          path: release-all
+
+      - name: Download macOS build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-mac
+          path: release-all
+
+      - name: Verify combined release assets
+        run: |
+          ls -lh release-all
+          test -f release-all/latest.yml
+
+      - name: Remove stale release assets from rolling 'latest' release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $ErrorActionPreference = "SilentlyContinue"
-          $arts = gh api --paginate "repos/${{ github.repository }}/actions/artifacts" --jq ".artifacts[].id" 2>$null
-          foreach ($id in $arts) {
-            if ($id) {
-              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" 2>$null | Out-Null
-            }
-          }
-          exit 0
+          assets=$(gh release view latest --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if [ -n "$assets" ]; then
+            while IFS= read -r name; do
+              [ -z "$name" ] && continue
+              case "$name" in
+                *.exe|*.dmg|*.zip|*.blockmap|latest.yml|latest-mac.yml)
+                  gh release delete-asset latest "$name" --repo "${{ github.repository }}" --yes 2>/dev/null || true
+                  ;;
+              esac
+            done <<< "$assets"
+          fi
 
-      - name: Remove stale .exe assets from rolling 'latest' release (clean)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $ErrorActionPreference = "SilentlyContinue"
-          $assets = gh release view latest --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>$null
-          if ($LASTEXITCODE -eq 0 -and $assets) {
-            foreach ($name in $assets) {
-              if ($name -like "*.exe" -or $name -like "*.blockmap" -or $name -eq "latest.yml") {
-                gh release delete-asset latest "$name" --repo "${{ github.repository }}" --yes 2>$null | Out-Null
-              }
-            }
-          }
-          exit 0
-
-      - name: Publish Windows EXE to GitHub Releases (Zero Actions Artifact Quota)
+      - name: Publish Windows & macOS Installers to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: One Zenvarex Desktop (Latest Build)
           body: |
-            Automated Windows build from commit `${{ github.sha }}`.
+            Automated cross-platform Windows & macOS build from commit `${{ github.sha }}`.
 
-            ### Downloads
-            - **Installer (`One-Zenvarex-Setup-*.exe`):** Recommended for daily use (adds Start Menu & Desktop shortcuts).
-            - **Portable (`One-Zenvarex-Portable-*.exe`):** Run directly without installing.
+            ### Windows Downloads
+            - **Windows Installer (`One-Zenvarex-Setup-*.exe`):** Recommended for daily use (silent in-app updates, Start Menu & Desktop shortcuts).
+            - **Windows Portable (`One-Zenvarex-Portable-*.exe`):** Run directly without installing.
+
+            ### macOS Downloads
+            - **Apple Silicon (`One-Zenvarex-macOS-arm64-*.dmg`):** For M1, M2, M3, and M4 Macs.
+            - **Intel (`One-Zenvarex-macOS-x64-*.dmg`):** For Intel-based Macs.
+            - *First-launch note (unsigned builds):* Drag **One Zenvarex** to **Applications**, open it once, and approve via **System Settings → Privacy & Security → Open Anyway** if prompted by Gatekeeper.
           draft: false
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
           files: |
-            release/*.exe
-            release/*.blockmap
-            release/latest.yml
+            release-all/*.exe
+            release-all/*.dmg
+            release-all/*.zip
+            release-all/*.blockmap
+            release-all/latest*.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Clean up temporary GitHub Actions artifacts (0 MB storage)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ids=$(gh api --paginate "repos/${{ github.repository }}/actions/artifacts" --jq ".artifacts[].id" 2>/dev/null || true)
+          for id in $ids; do
+            [ -n "$id" ] && gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" 2>/dev/null || true
+          done

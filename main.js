@@ -15,7 +15,9 @@ const {
   net,
   powerMonitor,
   globalShortcut,
-  clipboard
+  clipboard,
+  safeStorage,
+  screen
 } = require("electron");
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
@@ -36,11 +38,30 @@ function getAutoUpdater() {
 }
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const { spawn } = require("child_process");
 
 const PRIMARY_HOST = "zenvarex.com";
 const TOPBAR_HEIGHT = 44;
 const FIND_BAR_HEIGHT = 38;
+const WORLD_CLOCK_BAR_HEIGHT = 46;
+const SPLIT_HEADER_HEIGHT = 34;
+const SPLIT_DIVIDER_WIDTH = 1;
+const PROFILES = {
+  primary: { id: "primary", label: "Primary (Admin)", shortLabel: "Admin", partition: "" },
+  facilitator: { id: "facilitator", label: "Facilitator", shortLabel: "Facilitator", partition: "persist:zx-profile-facilitator" },
+  staging: { id: "staging", label: "Secondary / Sandbox", shortLabel: "Sandbox", partition: "persist:zx-profile-staging" }
+};
+const DEEP_LINK_PROTOCOL = "onezenvarex";
+const DEFAULT_WORLD_CLOCK_ZONES = ["Asia/Manila", "Asia/Singapore", "Europe/London", "America/New_York", "America/Los_Angeles"];
+const ALLOWED_WORLD_CLOCK_ZONES = new Set([
+  "Asia/Manila", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney",
+  "Asia/Dubai", "Asia/Kolkata", "Europe/London", "Europe/Berlin",
+  "America/New_York", "America/Chicago", "America/Los_Angeles", "UTC"
+]);
+const SAFE_DEEP_LINK_PARAMS = new Set([
+  "status", "tab", "zx_tab", "reg_id", "belt", "batch", "search", "s", "view", "filter", "sub", "id", "thread"
+]);
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
 const MAX_WARM_TABS = 6;
@@ -232,10 +253,19 @@ const CLEAN_DESKTOP_CSS = `
 `;
 
 let mainWindow = null;
+let quickVeraWindow = null;
 let tray = null;
 let isQuitting = false;
 let activeTab = "home";
 let previousTab = "";
+let splitTab = "";
+let lastSplitTab = "chat";
+let idleTrimTimer = null;
+let hibernatedCount = 0;
+let lastTrimAt = 0;
+let diagnosticsSnapshot = null;
+const configuredSessions = new WeakSet();
+const appStartedAt = Date.now();
 let baseUserAgent = "";
 let pollTimer = null;
 let lastPollAt = 0;
@@ -250,8 +280,14 @@ const notifiedUpcomingKeys = new Set();
 let settingsOpen = false;
 let shortcutsOpen = false;
 let findBarOpen = false;
+let worldClockOpen = false;
+let protocolRegistered = false;
+let pendingDeepLinkUrl = "";
 let findQuery = "";
 let pendingOpenVeraTab = "";
+let pendingVeraPrompt = "";
+let stagedFileTriage = null;
+let offlineSnapshotMeta = { available: false, encrypted: false, savedAt: "" };
 let cacheClearedAt = 0;
 let trayRebuildFn = null;
 const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
@@ -259,6 +295,7 @@ const launchedHiddenArg = process.argv.includes("--hidden");
 const RELEASES_PAGE_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest";
 const UPDATE_FEED_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest/download/";
 const RELEASES_API_URL = "https://api.github.com/repos/ryexer/one-zenvarex-windows/releases/latest";
+const RELEASES_LIST_API_URL = "https://api.github.com/repos/ryexer/one-zenvarex-windows/releases?per_page=8";
 
 let updateState = {
   status: "idle", // idle | checking | available | downloading | downloaded | up-to-date | error | unsupported
@@ -300,6 +337,15 @@ let appState = {
   startMinimizedToTray: false,
   autoCheckUpdates: true,
   globalShortcutEnabled: true,
+  quickVeraHotkeyEnabled: true,
+  offlineSnapshotEnabled: true,
+  primaryTimezone: "Asia/Manila",
+  worldClockZones: DEFAULT_WORLD_CLOCK_ZONES.slice(),
+  activeProfile: "primary",
+  splitRatio: 0.62,
+  idleTabTrimEnabled: true,
+  idleTabTrimMinutes: 30,
+  updateChannel: "stable",
   theme: "light",
   zoomFactor: 1.0
 };
@@ -328,6 +374,18 @@ function loadAppState() {
       if (typeof parsed.startMinimizedToTray === "boolean") appState.startMinimizedToTray = parsed.startMinimizedToTray;
       if (typeof parsed.autoCheckUpdates === "boolean") appState.autoCheckUpdates = parsed.autoCheckUpdates;
       if (typeof parsed.globalShortcutEnabled === "boolean") appState.globalShortcutEnabled = parsed.globalShortcutEnabled;
+      if (typeof parsed.quickVeraHotkeyEnabled === "boolean") appState.quickVeraHotkeyEnabled = parsed.quickVeraHotkeyEnabled;
+      if (typeof parsed.offlineSnapshotEnabled === "boolean") appState.offlineSnapshotEnabled = parsed.offlineSnapshotEnabled;
+      if (typeof parsed.primaryTimezone === "string" && (parsed.primaryTimezone === "auto" || ALLOWED_WORLD_CLOCK_ZONES.has(parsed.primaryTimezone))) appState.primaryTimezone = parsed.primaryTimezone;
+      if (Array.isArray(parsed.worldClockZones)) {
+        const validZ = parsed.worldClockZones.filter((z) => typeof z === "string" && ALLOWED_WORLD_CLOCK_ZONES.has(z));
+        if (validZ.length > 0) appState.worldClockZones = Array.from(new Set(validZ)).slice(0, 8);
+      }
+      if (typeof parsed.activeProfile === "string" && Object.prototype.hasOwnProperty.call(PROFILES, parsed.activeProfile)) appState.activeProfile = parsed.activeProfile;
+      if (typeof parsed.splitRatio === "number" && isFinite(parsed.splitRatio)) appState.splitRatio = Math.max(0.45, Math.min(0.75, Math.round(parsed.splitRatio * 100) / 100));
+      if (typeof parsed.idleTabTrimEnabled === "boolean") appState.idleTabTrimEnabled = parsed.idleTabTrimEnabled;
+      if (typeof parsed.idleTabTrimMinutes === "number" && [15, 30, 60].includes(parsed.idleTabTrimMinutes)) appState.idleTabTrimMinutes = parsed.idleTabTrimMinutes;
+      if (parsed.updateChannel === "stable" || parsed.updateChannel === "beta") appState.updateChannel = parsed.updateChannel;
       if (parsed.theme === "dark" || parsed.theme === "light") appState.theme = parsed.theme;
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
@@ -355,6 +413,15 @@ function saveAppState(sync) {
       startMinimizedToTray: !!appState.startMinimizedToTray,
       autoCheckUpdates: appState.autoCheckUpdates !== false,
       globalShortcutEnabled: appState.globalShortcutEnabled !== false,
+      primaryTimezone: appState.primaryTimezone || "Asia/Manila",
+      worldClockZones: Array.isArray(appState.worldClockZones) && appState.worldClockZones.length ? appState.worldClockZones : DEFAULT_WORLD_CLOCK_ZONES.slice(),
+      activeProfile: Object.prototype.hasOwnProperty.call(PROFILES, appState.activeProfile) ? appState.activeProfile : "primary",
+      splitRatio: appState.splitRatio || 0.62,
+      idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
+      idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
+      quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
+      offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
+      updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       theme: appState.theme === "dark" ? "dark" : "light",
       zoomFactor: appState.zoomFactor || 1.0
     }, null, 2);
@@ -367,10 +434,14 @@ function saveAppState(sync) {
   } catch (_) {}
 }
 
+function getPlatformIconPath() {
+  return path.join(__dirname, process.platform === "darwin" ? "icon.png" : "icon.ico");
+}
+
 function getEffectiveUserAgent() {
   const cleaned = String(baseUserAgent || "").replace(/Electron\/[^\s]+\s*/g, "").trim();
   return appState.cleanAppMode
-    ? `${cleaned} OneZenvarexWindows/${app.getVersion()}`.trim()
+    ? `${cleaned} OneZenvarexDesktop/${app.getVersion()} OneZenvarexWindows/${app.getVersion()}`.trim()
     : cleaned;
 }
 
@@ -458,16 +529,18 @@ function hasExtraQueryParams(urlString, targetKey) {
 }
 
 function getContentRect() {
+  const clockH = worldClockOpen ? WORLD_CLOCK_BAR_HEIGHT : 0;
   const findH = findBarOpen ? FIND_BAR_HEIGHT : 0;
+  const extraTop = clockH + findH;
   if (!mainWindow || mainWindow.isDestroyed()) {
-    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT + findH, width: 1000, height: 700 };
+    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT + extraTop, width: 1000, height: 700 };
   }
   const [cw, ch] = mainWindow.getContentSize();
   if (mainWindow.isFullScreen()) {
-    return { x: 0, y: findH, width: Math.max(200, cw), height: Math.max(200, ch - findH) };
+    return { x: 0, y: extraTop, width: Math.max(200, cw), height: Math.max(200, ch - extraTop) };
   }
   const sideW = appState.sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
-  const topY = TOPBAR_HEIGHT + findH;
+  const topY = TOPBAR_HEIGHT + extraTop;
   return {
     x: sideW,
     y: topY,
@@ -476,14 +549,61 @@ function getContentRect() {
   };
 }
 
+function computeSplitLayout(rect) {
+  const active = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen);
+  if (!active) {
+    return {
+      active: false,
+      leftRect: rect,
+      rightRect: null,
+      dividerX: 0,
+      headerTop: rect.y,
+      headerLeft: 0,
+      headerWidth: 0,
+      height: rect.height
+    };
+  }
+  const ratio = Math.max(0.45, Math.min(0.75, Number(appState.splitRatio || 0.62)));
+  let leftW = Math.round(rect.width * ratio);
+  if (rect.width >= 720) {
+    leftW = Math.max(360, Math.min(rect.width - 320, leftW));
+  } else {
+    leftW = Math.max(220, Math.round(rect.width * 0.5));
+  }
+  const rightX = rect.x + leftW + SPLIT_DIVIDER_WIDTH;
+  const rightW = Math.max(200, rect.width - leftW - SPLIT_DIVIDER_WIDTH);
+  const rightY = rect.y + SPLIT_HEADER_HEIGHT;
+  const rightH = Math.max(160, rect.height - SPLIT_HEADER_HEIGHT);
+  return {
+    active: true,
+    leftRect: { x: rect.x, y: rect.y, width: leftW, height: rect.height },
+    rightRect: { x: rightX, y: rightY, width: rightW, height: rightH },
+    dividerX: rect.x + leftW,
+    headerTop: rect.y,
+    headerLeft: rightX,
+    headerWidth: rightW,
+    height: rect.height
+  };
+}
+
 function updateAllViewBounds() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const rect = getContentRect();
+  const layout = computeSplitLayout(rect);
   for (const [key, entry] of tabPool.entries()) {
     if (!entry || !entry.view) continue;
-    entry.view.setBounds(rect);
-    const shouldShow = (!settingsOpen && !shortcutsOpen && key === activeTab && entry.ready);
-    entry.view.setVisible(shouldShow);
+    const isLeft = (key === activeTab);
+    const isRight = (layout.active && key === splitTab);
+    if (isRight && layout.rightRect) {
+      entry.view.setBounds(layout.rightRect);
+      entry.view.setVisible(!!entry.ready);
+    } else if (isLeft) {
+      entry.view.setBounds(layout.leftRect);
+      entry.view.setVisible(!settingsOpen && !shortcutsOpen && !!entry.ready);
+    } else {
+      entry.view.setBounds(rect);
+      entry.view.setVisible(false);
+    }
   }
 }
 
@@ -517,6 +637,7 @@ function pushShellState() {
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
     findBarOpen: !!findBarOpen,
+    worldClockOpen: !!worldClockOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
@@ -527,9 +648,41 @@ function pushShellState() {
       startMinimizedToTray: !!appState.startMinimizedToTray,
       autoCheckUpdates: appState.autoCheckUpdates !== false,
       globalShortcutEnabled: appState.globalShortcutEnabled !== false,
+      primaryTimezone: appState.primaryTimezone || "Asia/Manila",
+      worldClockZones: Array.isArray(appState.worldClockZones) && appState.worldClockZones.length ? appState.worldClockZones : DEFAULT_WORLD_CLOCK_ZONES.slice(),
+      activeProfile: Object.prototype.hasOwnProperty.call(PROFILES, appState.activeProfile) ? appState.activeProfile : "primary",
+      splitRatio: appState.splitRatio || 0.62,
+      idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
+      idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
+      quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
+      offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
+      safeStorageAvailable: isSafeStorageReady(),
+      offlineSnapshotMeta,
+      updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
+      protocolRegistered: !!protocolRegistered,
+      electronVersion: process.versions.electron || "",
+      chromeVersion: process.versions.chrome || "",
+      nodeVersion: process.versions.node || "",
       isPortable: isPortableBuild,
       isPackaged: !!app.isPackaged
     },
+    profile: PROFILES[appState.activeProfile] || PROFILES.primary,
+    split: (() => {
+      const layout = computeSplitLayout(getContentRect());
+      return {
+        open: !!(splitTab && splitTab !== activeTab),
+        visible: !!layout.active,
+        routeKey: splitTab || "",
+        title: splitTab ? (ROUTE_TITLES[splitTab] || splitTab) : "",
+        ratio: appState.splitRatio || 0.62,
+        dividerX: layout.dividerX,
+        headerTop: layout.headerTop,
+        headerLeft: layout.headerLeft,
+        headerWidth: layout.headerWidth,
+        height: layout.height
+      };
+    })(),
+    diagnostics: diagnosticsSnapshot,
     update: updateState,
     cacheClearedAt,
     activeRoute: activeTab,
@@ -566,11 +719,25 @@ async function syncDesktopCssForEntry(entry, force) {
   }
 }
 
+function destroyTabEntry(key, entry) {
+  if (!entry) return;
+  try {
+    if (entry.revealTimer) clearTimeout(entry.revealTimer);
+    if (mainWindow && !mainWindow.isDestroyed() && entry.view) {
+      mainWindow.contentView.removeChildView(entry.view);
+    }
+    if (entry.view && entry.view.webContents && !entry.view.webContents.isDestroyed()) {
+      entry.view.webContents.close();
+    }
+  } catch (_) {}
+  tabPool.delete(key);
+}
+
 function pruneWarmTabsIfNeeded() {
   if (tabPool.size <= MAX_WARM_TABS) return;
   const candidates = [];
   for (const [key, entry] of tabPool.entries()) {
-    if (key === activeTab || key === "home") continue;
+    if (key === activeTab || key === splitTab || key === "home") continue;
     candidates.push({ key, entry });
   }
   candidates.sort((a, b) => (a.entry.lastUsed || 0) - (b.entry.lastUsed || 0));
@@ -578,17 +745,268 @@ function pruneWarmTabsIfNeeded() {
   while (tabPool.size > MAX_WARM_TABS && candidates.length > 0) {
     const victim = candidates.shift();
     if (!victim) break;
-    try {
-      if (victim.entry.revealTimer) clearTimeout(victim.entry.revealTimer);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.contentView.removeChildView(victim.entry.view);
-      }
-      if (!victim.entry.view.webContents.isDestroyed()) {
-        victim.entry.view.webContents.close();
-      }
-    } catch (_) {}
-    tabPool.delete(victim.key);
+    destroyTabEntry(victim.key, victim.entry);
   }
+}
+
+function trimIdleTabs(forceAllInactive) {
+  if (!forceAllInactive && appState.idleTabTrimEnabled === false) return 0;
+  const now = Date.now();
+  const maxAgeMs = Math.max(5, Number(appState.idleTabTrimMinutes || 30)) * 60 * 1000;
+  let trimmed = 0;
+  for (const [key, entry] of Array.from(tabPool.entries())) {
+    if (key === activeTab || key === splitTab) continue;
+    if (!forceAllInactive && key === "home") continue;
+    const idleMs = now - Number(entry.lastUsed || 0);
+    if (forceAllInactive || idleMs >= maxAgeMs) {
+      destroyTabEntry(key, entry);
+      trimmed++;
+    }
+  }
+  if (trimmed > 0) {
+    hibernatedCount += trimmed;
+    lastTrimAt = now;
+    collectDiagnostics();
+    pushShellState();
+  }
+  return trimmed;
+}
+
+function restartIdleTabTrimmer() {
+  if (idleTrimTimer) clearInterval(idleTrimTimer);
+  idleTrimTimer = setInterval(() => {
+    trimIdleTabs(false);
+  }, 5 * 60 * 1000);
+}
+
+function getActiveProfileConfig() {
+  return PROFILES[appState.activeProfile] || PROFILES.primary;
+}
+
+function getActiveSession() {
+  const prof = getActiveProfileConfig();
+  return prof.partition ? session.fromPartition(prof.partition) : session.defaultSession;
+}
+
+function collectDiagnostics() {
+  let totalRamMb = 0;
+  let processCount = 0;
+  try {
+    const metrics = app.getAppMetrics();
+    processCount = Array.isArray(metrics) ? metrics.length : 0;
+    for (const m of (metrics || [])) {
+      const kb = (m && m.memory && typeof m.memory.workingSetSize === "number") ? m.memory.workingSetSize : 0;
+      totalRamMb += kb / 1024;
+    }
+  } catch (_) {}
+  const warmTabsList = Array.from(tabPool.keys());
+  const prof = getActiveProfileConfig();
+  diagnosticsSnapshot = {
+    collectedAt: new Date().toISOString(),
+    totalRamMb: Math.round(totalRamMb),
+    processCount,
+    warmTabCount: tabPool.size,
+    maxWarmTabs: MAX_WARM_TABS,
+    warmTabs: warmTabsList,
+    hibernatedCount,
+    lastTrimAt,
+    uptimeSec: Math.max(1, Math.round((Date.now() - appStartedAt) / 1000)),
+    activeProfile: prof.id,
+    activeProfileLabel: prof.label,
+    splitActive: !!(splitTab && splitTab !== activeTab),
+    splitRoute: splitTab || "",
+    updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
+    osPlatform: process.platform,
+    osRelease: typeof os.release === "function" ? os.release() : ""
+  };
+  return diagnosticsSnapshot;
+}
+
+function exportSupportLog() {
+  try {
+    const diag = collectDiagnostics();
+    const downloadsDir = app.getPath("downloads");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const savePath = getUniqueDownloadPath(downloadsDir, `one-zenvarex-diagnostics-${stamp}.json`);
+    const report = {
+      product: "One Zenvarex Desktop",
+      version: app.getVersion(),
+      exportedAt: new Date().toISOString(),
+      privacyNote: "Sanitized diagnostic report — contains zero cookies, tokens, passwords, or learner records.",
+      runtime: {
+        electron: process.versions.electron || "",
+        chromium: process.versions.chrome || "",
+        node: process.versions.node || "",
+        platform: process.platform,
+        arch: process.arch,
+        osRelease: diag.osRelease,
+        isPackaged: !!app.isPackaged,
+        isPortable: isPortableBuild
+      },
+      diagnostics: diag,
+      settings: {
+        cleanAppMode: !!appState.cleanAppMode,
+        startupRoute: appState.startupRoute,
+        activeProfile: diag.activeProfile,
+        splitRatio: appState.splitRatio,
+        idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
+        idleTabTrimMinutes: appState.idleTabTrimMinutes,
+        updateChannel: diag.updateChannel,
+        primaryTimezone: appState.primaryTimezone,
+        worldClockZones: appState.worldClockZones,
+        zoomFactor: appState.zoomFactor,
+        theme: appState.theme,
+        autoCheckUpdates: appState.autoCheckUpdates !== false,
+        protocolRegistered: !!protocolRegistered
+      },
+      updater: {
+        status: updateState.status,
+        version: updateState.version,
+        channel: diag.updateChannel,
+        error: updateState.error || ""
+      }
+    };
+    fs.writeFileSync(savePath, JSON.stringify(report, null, 2) + "
+", "utf8");
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("zx-download-done", {
+        filename: path.basename(savePath),
+        savePath
+      });
+    }
+    sendHudToast("Exported sanitized support log");
+    shell.showItemInFolder(savePath);
+  } catch (_) {
+    sendHudToast("Could not export support log");
+  }
+}
+
+function handleSplitAction(payload) {
+  if (!payload || typeof payload !== "object") return;
+  const act = String(payload.action || "toggle");
+  const reqRoute = typeof payload.routeKey === "string" && ROUTES[payload.routeKey] && payload.routeKey !== "verify" ? payload.routeKey : "";
+
+  if (act === "close") {
+    if (splitTab) {
+      splitTab = "";
+      updateAllViewBounds();
+      pushShellState();
+      sendHudToast("Closed Split View");
+    }
+    return;
+  }
+
+  if (act === "swap") {
+    if (splitTab && splitTab !== activeTab) {
+      const oldActive = activeTab;
+      activeTab = splitTab;
+      splitTab = oldActive;
+      lastSplitTab = splitTab;
+      const le = tabPool.get(activeTab);
+      const re = tabPool.get(splitTab);
+      if (le) le.lastUsed = Date.now();
+      if (re) re.lastUsed = Date.now();
+      updateAllViewBounds();
+      pushShellState();
+      sendHudToast("Swapped Split View panes");
+    }
+    return;
+  }
+
+  if (act === "ratio") {
+    const r = Number(payload.ratio);
+    const nextRatio = isFinite(r)
+      ? Math.max(0.45, Math.min(0.75, Math.round(r * 100) / 100))
+      : (appState.splitRatio >= 0.68 ? 0.50 : (appState.splitRatio <= 0.54 ? 0.62 : 0.70));
+    appState.splitRatio = nextRatio;
+    updateAllViewBounds();
+    pushShellState();
+    saveAppState();
+    sendHudToast(`Split ratio ${Math.round(nextRatio * 100)} / ${Math.round((1 - nextRatio) * 100)}`);
+    return;
+  }
+
+  if (act === "reload") {
+    if (splitTab && tabPool.has(splitTab)) {
+      const se = tabPool.get(splitTab);
+      if (se && se.view && !se.view.webContents.isDestroyed()) {
+        armRevealGuard(splitTab);
+        se.view.webContents.reload();
+        sendHudToast(`Reloading ${ROUTE_TITLES[splitTab] || splitTab}...`);
+      }
+    }
+    return;
+  }
+
+  if (act === "toggle" && splitTab && !reqRoute) {
+    splitTab = "";
+    updateAllViewBounds();
+    pushShellState();
+    sendHudToast("Closed Split View");
+    return;
+  }
+
+  let target = reqRoute || lastSplitTab || "chat";
+  if (target === activeTab) {
+    target = (activeTab === "chat") ? "master-schedule" : "chat";
+  }
+  if (!ROUTES[target] || target === "verify") target = "chat";
+  settingsOpen = false;
+  shortcutsOpen = false;
+  splitTab = target;
+  lastSplitTab = target;
+
+  if (!tabPool.has(target)) {
+    updateAllViewBounds();
+    pushShellState();
+    createTabView(target);
+  } else {
+    const se = tabPool.get(target);
+    if (se) se.lastUsed = Date.now();
+    updateAllViewBounds();
+    pushShellState();
+  }
+  sendHudToast(`Split View: ${ROUTE_TITLES[target] || target}`);
+}
+
+function switchProfile(profileId) {
+  if (!Object.prototype.hasOwnProperty.call(PROFILES, profileId)) return;
+  if (appState.activeProfile === profileId) return;
+
+  clearPrewarmTimers();
+  if (findBarOpen) closeFindBar(false);
+  splitTab = "";
+  settingsOpen = false;
+  shortcutsOpen = false;
+
+  for (const [k, entry] of Array.from(tabPool.entries())) {
+    destroyTabEntry(k, entry);
+  }
+
+  appState.activeProfile = profileId;
+  hasAuthenticatedSession = false;
+  hasPrewarmedCore = false;
+  lastNotifId = 0;
+  lastProofId = 0;
+  lastChatUnread = -1;
+  notifiedUpcomingKeys.clear();
+  liveBadges = { home: 0, registrations: 0, chat: 0, exams: 0, coaching: 0 };
+  updateTaskbarAndTrayBadges();
+
+  const ses = getActiveSession();
+  configureSession(ses);
+  try {
+    ses.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
+  } catch (_) {}
+
+  activeTab = appState.startupRoute === "app" ? "app" : "home";
+  createTabView(activeTab);
+  if (typeof trayRebuildFn === "function") trayRebuildFn();
+  readOfflineSnapshot(profileId);
+  collectDiagnostics();
+  saveAppState();
+  pushShellState();
+  sendHudToast(`Workspace: ${getActiveProfileConfig().label}`);
 }
 
 function getUniqueDownloadPath(dir, filename) {
@@ -651,7 +1069,7 @@ function applyShellTheme(next) {
 
 async function syncThemeFromCookies() {
   try {
-    const list = await session.defaultSession.cookies.get({
+    const list = await getActiveSession().cookies.get({
       url: `https://${PRIMARY_HOST}`,
       name: "zx_theme_mode"
     });
@@ -755,17 +1173,28 @@ function updateTaskbarAndTrayBadges() {
         mainWindow.setOverlayIcon(null, "");
       }
     } catch (_) {}
+  } else if (process.platform === "darwin" && app.dock && typeof app.dock.setBadge === "function") {
+    try {
+      app.dock.setBadge(total > 0 ? (total > 99 ? "99+" : String(total)) : "");
+    } catch (_) {}
   }
 }
 
 function applyLoginItemSettings() {
-  if (process.platform !== "win32" || !app.isPackaged) return;
+  if (!app.isPackaged) return;
   try {
-    app.setLoginItemSettings({
-      openAtLogin: !!appState.launchAtLogin,
-      path: process.execPath,
-      args: appState.startMinimizedToTray ? ["--hidden"] : []
-    });
+    if (process.platform === "win32") {
+      app.setLoginItemSettings({
+        openAtLogin: !!appState.launchAtLogin,
+        path: process.execPath,
+        args: appState.startMinimizedToTray ? ["--hidden"] : []
+      });
+    } else if (process.platform === "darwin") {
+      app.setLoginItemSettings({
+        openAtLogin: !!appState.launchAtLogin,
+        openAsHidden: !!appState.startMinimizedToTray
+      });
+    }
   } catch (_) {}
 }
 
@@ -819,23 +1248,388 @@ function configureWindowsJumpList() {
   } catch (_) {}
 }
 
-function syncGlobalShortcut() {
-  try { globalShortcut.unregisterAll(); } catch (_) {}
-  if (appState.globalShortcutEnabled === false) return;
+function getOfflineSnapshotPath(profileId) {
+  const safeId = String(profileId || appState.activeProfile || "primary").replace(/[^a-z0-9_-]/gi, "");
+  return path.join(app.getPath("userData"), `offline-snapshot-${safeId || "primary"}.bin`);
+}
+
+function isSafeStorageReady() {
   try {
-    globalShortcut.register("CommandOrControl+Shift+Space", () => {
-      if (!mainWindow || mainWindow.isDestroyed()) {
-        createWindow();
-        return;
-      }
-      if (mainWindow.isVisible() && mainWindow.isFocused() && !mainWindow.isMinimized()) {
-        if (appState.minimizeToTray && tray) mainWindow.hide();
-        else mainWindow.minimize();
-      } else {
-        showAndFocusMain();
-      }
+    return !!(safeStorage && typeof safeStorage.isEncryptionAvailable === "function" && safeStorage.isEncryptionAvailable());
+  } catch (_) {
+    return false;
+  }
+}
+
+function readOfflineSnapshot(profileId) {
+  const filePath = getOfflineSnapshotPath(profileId);
+  if (!fs.existsSync(filePath)) {
+    offlineSnapshotMeta = { available: false, encrypted: isSafeStorageReady(), savedAt: "" };
+    return null;
+  }
+  try {
+    const rawBuf = fs.readFileSync(filePath);
+    let jsonStr = "";
+    let wasEncrypted = false;
+    if (rawBuf.length > 4 && rawBuf.subarray(0, 4).toString("ascii") === "ZXE1") {
+      if (!isSafeStorageReady()) return null;
+      jsonStr = safeStorage.decryptString(rawBuf.subarray(4));
+      wasEncrypted = true;
+    } else {
+      jsonStr = rawBuf.toString("utf8");
+    }
+    const parsed = JSON.parse(jsonStr);
+    if (parsed && typeof parsed === "object") {
+      offlineSnapshotMeta = { available: true, encrypted: wasEncrypted, savedAt: String(parsed.savedAt || "") };
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function mergeAndSaveOfflineSnapshot(patch) {
+  if (appState.offlineSnapshotEnabled === false || !patch || typeof patch !== "object") return;
+  try {
+    const existing = readOfflineSnapshot() || {};
+    const merged = Object.assign({}, existing, patch, {
+      savedAt: new Date().toISOString(),
+      profileId: getActiveProfileConfig().id,
+      profileLabel: getActiveProfileConfig().label
+    });
+    const serialized = JSON.stringify(merged);
+    const filePath = getOfflineSnapshotPath();
+    if (isSafeStorageReady()) {
+      const enc = safeStorage.encryptString(serialized);
+      const out = Buffer.concat([Buffer.from("ZXE1", "ascii"), enc]);
+      fs.promises.writeFile(filePath, out).catch(() => {});
+      offlineSnapshotMeta = { available: true, encrypted: true, savedAt: merged.savedAt };
+    } else {
+      fs.promises.writeFile(filePath, serialized, "utf8").catch(() => {});
+      offlineSnapshotMeta = { available: true, encrypted: false, savedAt: merged.savedAt };
+    }
+  } catch (_) {}
+}
+
+function clearOfflineSnapshot() {
+  try {
+    const filePath = getOfflineSnapshotPath();
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (_) {}
+  offlineSnapshotMeta = { available: false, encrypted: isSafeStorageReady(), savedAt: "" };
+  pushShellState();
+  sendHudToast("Encrypted offline snapshot cleared");
+}
+
+function analyzeClipboardForTriage() {
+  try {
+    const raw = String(clipboard.readText() || "").replace(/\r?\n+/g, " ").trim();
+    if (!raw || raw.length < 3 || raw.length > 180) return null;
+
+    const refMatch = raw.match(/\b((?:ZX|ZEN|REG|INV|ORD|REF)[-_][A-Z0-9-]{3,28})\b/i);
+    if (refMatch) {
+      const code = refMatch[1].toUpperCase();
+      return {
+        badge: "Clipboard · Registration Ref Detected",
+        title: code,
+        actions: [
+          { label: "Lookup in Registrations", payload: { type: "search-reg", query: code } },
+          { label: "Audit Ref in Vera", payload: { type: "vera", prompt: `Look up registration reference ${code}, summarize payment & receipt status, and suggest next action.` } },
+          { label: "Draft Payment Follow-Up", payload: { type: "vera", prompt: `Draft a polite payment and receipt upload follow-up for registration ${code}.` } }
+        ]
+      };
+    }
+
+    const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    if (emailMatch) {
+      const email = emailMatch[0];
+      return {
+        badge: "Clipboard · Learner Email Detected",
+        title: email,
+        actions: [
+          { label: "Search Registrations", payload: { type: "search-reg", query: email } },
+          { label: "Ask Vera for History", payload: { type: "vera", prompt: `Check enrollment, payment, attendance, and certificate status for learner email ${email}.` } },
+          { label: "Open Live Chat", payload: { type: "route", routeKey: "chat" } }
+        ]
+      };
+    }
+
+    const phoneMatch = raw.match(/(?:\+?63|0)9\d{2}[-\s]?\d{3}[-\s]?\d{4}/);
+    if (phoneMatch) {
+      const phone = phoneMatch[0].trim();
+      return {
+        badge: "Clipboard · Mobile Number Detected",
+        title: phone,
+        actions: [
+          { label: "Search Registrations", payload: { type: "search-reg", query: phone } },
+          { label: "Open SMS Blast", payload: { type: "route", routeKey: "sms" } }
+        ]
+      };
+    }
+
+    if (!/^https?:\/\//i.test(raw) && raw.length <= 56 && /[A-Za-z]{2,}/.test(raw)) {
+      return {
+        badge: "Clipboard · Quick Triage",
+        title: raw,
+        actions: [
+          { label: "Search in Registrations", payload: { type: "search-reg", query: raw } },
+          { label: "Ask Vera about Selection", payload: { type: "vera", prompt: `Look up "${raw}" across ZENVAREX registrations, cohorts, and recent learner activity.` } }
+        ]
+      };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function buildFileTriageContext(files) {
+  if (!Array.isArray(files) || !files.length) return null;
+  const first = files[0];
+  const name = String(first.name || "file").slice(0, 120);
+  const ext = path.extname(name).toLowerCase();
+  const sizeKb = Math.max(1, Math.round(Number(first.size || 0) / 1024));
+  const extraCount = files.length > 1 ? ` (+${files.length - 1} more)` : "";
+  const labelTitle = `${name}${extraCount} · ${sizeKb >= 1024 ? (sizeKb / 1024).toFixed(1) + " MB" : sizeKb + " KB"}`;
+  const safePath = typeof first.path === "string" ? first.path : "";
+
+  if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"].includes(ext)) {
+    const acts = [
+      { label: "Open Pending Proofs", payload: { type: "route", routeKey: "registrations", overrideUrl: `${ROUTES.registrations}&status=pending` } },
+      { label: "Ask Vera: Payment Verification Guide", payload: { type: "vera", prompt: `I have a payment proof file named "${name}" (${sizeKb} KB). Show me our current pending payment proofs queue so I can match and verify this receipt.` } }
+    ];
+    if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
+    return { badge: "Dropped Payment Proof / Document", title: labelTitle, actions: acts };
+  }
+
+  if ([".csv", ".xlsx", ".xls"].includes(ext)) {
+    const acts = [
+      { label: "Open Registrations", payload: { type: "route", routeKey: "registrations" } },
+      { label: "Open Corporate Portals", payload: { type: "route", routeKey: "corporate" } },
+      { label: "Ask Vera: Roster Triage", payload: { type: "vera", prompt: `I dropped a spreadsheet "${name}" (${sizeKb} KB). Summarize our active cohorts and current enrollment counts so I can reconcile this roster.` } }
+    ];
+    if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
+    return { badge: "Dropped Roster / Spreadsheet", title: labelTitle, actions: acts };
+  }
+
+  const acts = [
+    { label: "Open Training Materials", payload: { type: "route", routeKey: "materials" } },
+    { label: "Open Courses & Batches", payload: { type: "route", routeKey: "courses" } }
+  ];
+  if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
+  return { badge: "Dropped Training Asset", title: labelTitle, actions: acts };
+}
+
+function positionQuickVeraWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const cursor = screen.getCursorScreenPoint();
+    const disp = screen.getDisplayNearestPoint(cursor) || screen.getPrimaryDisplay();
+    const wa = disp.workArea;
+    const w = 640;
+    const h = 440;
+    const x = Math.round(wa.x + (wa.width - w) / 2);
+    const y = Math.round(wa.y + Math.min(130, Math.max(48, wa.height * 0.14)));
+    win.setBounds({ x, y, width: w, height: h });
+  } catch (_) {}
+}
+
+function sendQuickVeraInit(resetInput) {
+  if (!quickVeraWindow || quickVeraWindow.isDestroyed()) return;
+  try {
+    quickVeraWindow.webContents.send("zx-qv-init", {
+      theme: appState.theme === "light" ? "light" : "dark",
+      profileLabel: getActiveProfileConfig().label,
+      badges: liveBadges,
+      clipboardTriage: analyzeClipboardForTriage(),
+      fileTriage: stagedFileTriage,
+      resetInput: !!resetInput
     });
   } catch (_) {}
+}
+
+function createQuickVeraWindow() {
+  if (quickVeraWindow && !quickVeraWindow.isDestroyed()) return quickVeraWindow;
+  const qvFile = path.join(__dirname, "quick-vera.html");
+  if (!fs.existsSync(qvFile)) return null;
+
+  quickVeraWindow = new BrowserWindow({
+    title: "Quick Vera",
+    width: 640,
+    height: 440,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  quickVeraWindow.setAlwaysOnTop(true, "floating");
+  quickVeraWindow.on("blur", () => {
+    if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
+      quickVeraWindow.hide();
+    }
+  });
+  quickVeraWindow.on("closed", () => {
+    quickVeraWindow = null;
+  });
+  quickVeraWindow.loadFile(qvFile).catch(() => {});
+  return quickVeraWindow;
+}
+
+function toggleQuickVeraWindow(forceShow, newFileTriage) {
+  if (typeof newFileTriage !== "undefined") {
+    stagedFileTriage = newFileTriage;
+  }
+  const win = createQuickVeraWindow();
+  if (!win) {
+    showAndFocusMain();
+    openVeraInActiveTab();
+    return;
+  }
+  if (!forceShow && win.isVisible()) {
+    win.hide();
+    return;
+  }
+  positionQuickVeraWindow(win);
+  if (win.webContents.isLoading()) {
+    win.webContents.once("did-finish-load", () => {
+      if (!win.isDestroyed()) {
+        sendQuickVeraInit(true);
+        win.show();
+        win.focus();
+      }
+    });
+  } else {
+    sendQuickVeraInit(true);
+    win.show();
+    win.focus();
+  }
+}
+
+function openVeraWithPrompt(promptTxt) {
+  const cleanPrompt = String(promptTxt || "").trim();
+  showAndFocusMain();
+  if (settingsOpen || shortcutsOpen) {
+    settingsOpen = false;
+    shortcutsOpen = false;
+    updateAllViewBounds();
+    pushShellState();
+  }
+  const entry = getActiveEntry();
+  const wc = entry && entry.view && !entry.view.webContents.isDestroyed() ? entry.view.webContents : null;
+  const curUrl = wc ? (wc.getURL() || "") : "";
+  const isLmsView = !!(isZenvarexAdminUrl(curUrl) || (isPrimarySiteUrl(curUrl) && curUrl.includes("zx_cm_app=1")));
+
+  const jsPrompt = JSON.stringify(cleanPrompt);
+  const runJs = `(function(){
+    if (typeof window.zxOpenVera === "function") {
+      window.zxOpenVera(${jsPrompt});
+      return true;
+    }
+    var f = document.getElementById("zx-vcmd-fab") || document.getElementById("zxm-ops-ai-btn") || document.getElementById("zxm-vera-fab");
+    if (f) { f.click(); return true; }
+    return false;
+  })()`;
+
+  if (!wc || !isLmsView) {
+    pendingOpenVeraTab = "home";
+    pendingVeraPrompt = cleanPrompt;
+    switchToTab("home");
+    const homeEntry = tabPool.get("home");
+    if (homeEntry && homeEntry.ready && homeEntry.view && !homeEntry.view.webContents.isDestroyed()) {
+      pendingOpenVeraTab = "";
+      pendingVeraPrompt = "";
+      try { homeEntry.view.webContents.focus(); } catch (_) {}
+      homeEntry.view.webContents.executeJavaScript(runJs, true)
+        .then((ok) => { if (ok) { homeEntry.veraOpen = true; pushShellState(); } })
+        .catch(() => {});
+    }
+    return;
+  }
+
+  try { wc.focus(); } catch (_) {}
+  wc.executeJavaScript(runJs, true)
+    .then((ok) => { if (ok) { entry.veraOpen = true; pushShellState(); } })
+    .catch(() => {});
+}
+
+function executeQuickVeraAction(payload) {
+  if (!payload || typeof payload !== "object") return;
+  if (quickVeraWindow && !quickVeraWindow.isDestroyed()) {
+    quickVeraWindow.hide();
+  }
+  const t = String(payload.type || "");
+  if (t === "vera") {
+    openVeraWithPrompt(payload.prompt || "");
+    return;
+  }
+  if (t === "route" && typeof payload.routeKey === "string" && ROUTES[payload.routeKey]) {
+    showAndFocusMain();
+    if (payload.split) {
+      handleSplitAction({ action: "open", routeKey: payload.routeKey });
+    } else {
+      switchToTab(payload.routeKey, typeof payload.overrideUrl === "string" ? payload.overrideUrl : undefined);
+    }
+    return;
+  }
+  if (t === "search-reg" && typeof payload.query === "string") {
+    const q = payload.query.trim().slice(0, 120);
+    if (!q) return;
+    showAndFocusMain();
+    const targetUrl = `${ROUTES.registrations}&s=${encodeURIComponent(q)}`;
+    if (payload.split) {
+      handleSplitAction({ action: "open", routeKey: "registrations" });
+      const se = tabPool.get("registrations");
+      if (se && se.view && !se.view.webContents.isDestroyed()) {
+        se.view.webContents.loadURL(targetUrl).catch(() => {});
+      }
+    } else {
+      switchToTab("registrations", targetUrl);
+    }
+    sendHudToast(`Searching Registrations: ${q}`);
+    return;
+  }
+  if (t === "reveal-file" && typeof payload.filePath === "string") {
+    try {
+      if (payload.filePath && fs.existsSync(payload.filePath)) {
+        shell.showItemInFolder(payload.filePath);
+      }
+    } catch (_) {}
+  }
+}
+
+function syncGlobalShortcut() {
+  try { globalShortcut.unregisterAll(); } catch (_) {}
+  if (appState.globalShortcutEnabled !== false) {
+    try {
+      globalShortcut.register("CommandOrControl+Shift+Space", () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          createWindow();
+          return;
+        }
+        if (mainWindow.isVisible() && mainWindow.isFocused() && !mainWindow.isMinimized()) {
+          if (appState.minimizeToTray && tray) mainWindow.hide();
+          else mainWindow.minimize();
+        } else {
+          showAndFocusMain();
+        }
+      });
+    } catch (_) {}
+  }
+  if (appState.quickVeraHotkeyEnabled !== false) {
+    try {
+      globalShortcut.register("CommandOrControl+Shift+V", () => {
+        toggleQuickVeraWindow(false);
+      });
+    } catch (_) {}
+  }
 }
 
 function extractRouteFromArgv(argv) {
@@ -847,6 +1641,166 @@ function extractRouteFromArgv(argv) {
     }
   }
   return "";
+}
+
+function extractDeepLinkFromArgv(argv) {
+  if (!Array.isArray(argv)) return "";
+  const prefix = `${DEEP_LINK_PROTOCOL}://`;
+  for (const arg of argv) {
+    if (typeof arg === "string" && arg.toLowerCase().startsWith(prefix)) {
+      return arg.trim();
+    }
+  }
+  return "";
+}
+
+function parseDeepLinkUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed.toLowerCase().startsWith(`${DEEP_LINK_PROTOCOL}://`)) return null;
+  try {
+    const u = new URL(trimmed);
+    const hostPart = String(u.hostname || "").toLowerCase();
+    const pathPart = String(u.pathname || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    const target = hostPart || pathPart || "home";
+
+    if (target === "quick-vera" || target === "launcher") {
+      return { action: "quick-vera" };
+    }
+    if (target === "vera" || target === "ask-vera") {
+      return { action: "vera" };
+    }
+    if (target === "settings") {
+      return { action: "settings" };
+    }
+    if (target === "world-clock" || target === "clock") {
+      return { action: "world-clock" };
+    }
+
+    const routeKey = ROUTES[target] ? target : (ROUTES[pathPart] ? pathPart : "");
+    if (!routeKey) return null;
+    if (routeKey === "verify") {
+      return { action: "external", url: ROUTES.verify };
+    }
+
+    const dest = new URL(ROUTES[routeKey]);
+    let hasSafeQuery = false;
+    for (const [k, v] of u.searchParams.entries()) {
+      const key = String(k || "").toLowerCase();
+      const val = String(v || "").trim();
+      if (SAFE_DEEP_LINK_PARAMS.has(key) && val && /^[A-Za-z0-9_.:@ -]{1,120}$/.test(val)) {
+        dest.searchParams.set(key, val);
+        hasSafeQuery = true;
+      }
+    }
+    return {
+      action: "route",
+      routeKey,
+      overrideUrl: hasSafeQuery ? dest.toString() : ""
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function handleDeepLink(rawUrl) {
+  const parsed = parseDeepLinkUrl(rawUrl);
+  if (!parsed) return false;
+  showAndFocusMain();
+  if (parsed.action === "quick-vera") {
+    toggleQuickVeraWindow(true);
+    return true;
+  }
+  if (parsed.action === "vera") {
+    openVeraInActiveTab();
+    return true;
+  }
+  if (parsed.action === "settings") {
+    shortcutsOpen = false;
+    settingsOpen = true;
+    updateAllViewBounds();
+    pushShellState();
+    return true;
+  }
+  if (parsed.action === "world-clock") {
+    worldClockOpen = true;
+    updateAllViewBounds();
+    pushShellState();
+    return true;
+  }
+  if (parsed.action === "external" && parsed.url) {
+    shell.openExternal(parsed.url);
+    return true;
+  }
+  if (parsed.action === "route" && parsed.routeKey) {
+    switchToTab(parsed.routeKey, parsed.overrideUrl || undefined);
+    sendHudToast(`Opened ${ROUTE_TITLES[parsed.routeKey] || parsed.routeKey}`);
+    return true;
+  }
+  return false;
+}
+
+function registerProtocolClient() {
+  try {
+    if (process.defaultApp && process.argv.length >= 2) {
+      protocolRegistered = app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+    } else {
+      protocolRegistered = app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL);
+    }
+  } catch (_) {
+    protocolRegistered = false;
+  }
+}
+
+// Strict IPC senderFrame verification (blocks untrusted frames or external web pages from invoking privileged IPC)
+function isTrustedShellEvent(ev, allowOfflinePage) {
+  try {
+    if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
+    const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
+    if (!frameUrl.startsWith("file://")) return false;
+    const lower = frameUrl.toLowerCase();
+    if (mainWindow && !mainWindow.isDestroyed() && ev.sender === mainWindow.webContents) {
+      return lower.endsWith("/shell.html");
+    }
+    if (allowOfflinePage && lower.endsWith("/offline.html")) {
+      for (const entry of tabPool.values()) {
+        if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
+          return true;
+        }
+      }
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+function isTrustedQuickVeraEvent(ev) {
+  try {
+    if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
+    if (!quickVeraWindow || quickVeraWindow.isDestroyed() || ev.sender !== quickVeraWindow.webContents) return false;
+    const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
+    return frameUrl.startsWith("file://") && frameUrl.toLowerCase().endsWith("/quick-vera.html");
+  } catch (_) {
+    return false;
+  }
+}
+
+function isTrustedLmsEvent(ev) {
+  try {
+    if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
+    const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
+    if (!isPrimarySiteUrl(frameUrl)) return false;
+    if (ev.senderFrame && ev.senderFrame.parent) return false;
+    for (const entry of tabPool.values()) {
+      if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
+        return true;
+      }
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
 }
 
 function healAfterWake() {
@@ -929,7 +1883,7 @@ function notifyUpdateReady(ver) {
     const n = new Notification({
       title: `One Zenvarex v${ver || "Update"} Ready to Patch`,
       body: "Click to silently install the update and relaunch One Zenvarex.",
-      icon: path.join(__dirname, "icon.ico")
+      icon: getPlatformIconPath()
     });
     n.on("click", () => performSilentInstallNow(true));
     n.show();
@@ -940,7 +1894,7 @@ function performSilentInstallNow(relaunchAfter) {
   if (silentInstallLaunched) return;
   setUpdateTaskbarProgress(-1);
 
-  if (updateState.localInstallerPath && fs.existsSync(updateState.localInstallerPath)) {
+  if (process.platform === "win32" && updateState.localInstallerPath && fs.existsSync(updateState.localInstallerPath)) {
     silentInstallLaunched = true;
     isQuitting = true;
     const args = relaunchAfter !== false ? ["/S", "--force-run"] : ["/S"];
@@ -1090,26 +2044,39 @@ async function checkGitHubReleaseFallback(origErr) {
   if (fallbackCheckInFlight) return true;
   fallbackCheckInFlight = true;
   try {
-    const res = await session.defaultSession.fetch(RELEASES_API_URL, {
+    const apiEndpoint = appState.updateChannel === "beta" ? RELEASES_LIST_API_URL : RELEASES_API_URL;
+    const res = await session.defaultSession.fetch(apiEndpoint, {
       headers: {
         "Accept": "application/vnd.github+json",
         "User-Agent": `OneZenvarexWindows/${app.getVersion()}`
       }
     });
     if (!res || !res.ok) return false;
-    const rel = await res.json();
+    const rawJson = await res.json();
+    const rel = Array.isArray(rawJson) ? (rawJson.find((r) => r && !r.draft && Array.isArray(r.assets) && r.assets.length > 0) || rawJson[0]) : rawJson;
     const assets = Array.isArray(rel && rel.assets) ? rel.assets : [];
-    const setupAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Setup-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
-    const portAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Portable-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
-    const chosen = (isPortableBuild ? (portAsset || setupAsset) : (setupAsset || portAsset)) || null;
-    const hasLatestYml = assets.some((a) => a && a.name === "latest.yml");
+    let chosen = null;
+    let setupAsset = null;
+    const isMac = process.platform === "darwin";
+    const archTag = process.arch === "arm64" ? "arm64" : "x64";
+    if (isMac) {
+      const macArchDmg = assets.find((a) => a && typeof a.name === "string" && new RegExp(`^One-Zenvarex-macOS-${archTag}-(\\d+\\.\\d+\\.\\d+)\\.dmg$`, "i").test(a.name));
+      const macAnyDmg = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-macOS-.*(\d+\.\d+\.\d+)\.dmg$/i.test(a.name));
+      chosen = macArchDmg || macAnyDmg || null;
+    } else {
+      setupAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Setup-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
+      const portAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Portable-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
+      chosen = (isPortableBuild ? (portAsset || setupAsset) : (setupAsset || portAsset)) || null;
+    }
+    const manifestName = isMac ? "latest-mac.yml" : "latest.yml";
+    const hasLatestYml = assets.some((a) => a && a.name === manifestName);
 
     if (chosen) {
       const m = chosen.name.match(/(\d+\.\d+\.\d+)/);
       const remoteVer = m ? m[1] : "";
       const dlUrl = chosen.browser_download_url || RELEASES_PAGE_URL;
       if (remoteVer && compareSemver(remoteVer, app.getVersion()) > 0) {
-        if (!isPortableBuild && setupAsset && setupAsset.browser_download_url) {
+        if (!isMac && !isPortableBuild && setupAsset && setupAsset.browser_download_url) {
           downloadFallbackInstallerInApp(setupAsset.browser_download_url, remoteVer);
         } else {
           setUpdateState({
@@ -1120,7 +2087,7 @@ async function checkGitHubReleaseFallback(origErr) {
             total: 0,
             bytesPerSecond: 0,
             error: "",
-            note: "Portable build ready on GitHub Releases.",
+            note: isMac ? `macOS (${archTag}) installer ready on GitHub Releases.` : "Portable build ready on GitHub Releases.",
             downloadUrl: dlUrl,
             localInstallerPath: ""
           });
@@ -1168,7 +2135,8 @@ function setupAutoUpdater() {
     });
     updater.autoDownload = !isPortableBuild;
     updater.autoInstallOnAppQuit = !isPortableBuild;
-    updater.allowPrerelease = false;
+    updater.allowPrerelease = (appState.updateChannel === "beta");
+    updater.channel = (appState.updateChannel === "beta") ? "beta" : "latest";
 
     updater.on("checking-for-update", () => {
       setUpdateState({ status: "checking", error: "", note: "", downloadUrl: "", localInstallerPath: "", percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
@@ -1325,7 +2293,7 @@ function popOutRouteWindow(routeKey) {
   const url = ROUTES[routeKey];
   if (!url || routeKey === "verify") return;
   const title = (ROUTE_TITLES[routeKey] || "One Zenvarex") + " — One Zenvarex";
-  const iconPath = path.join(__dirname, "icon.ico");
+  const iconPath = getPlatformIconPath();
   const pop = new BrowserWindow({
     title,
     width: 1280,
@@ -1337,6 +2305,7 @@ function popOutRouteWindow(routeKey) {
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      session: getActiveSession(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -1395,9 +2364,11 @@ function showSidebarContextMenu(routeKey) {
     }
     items.push(
       { type: "separator" },
+      { label: "Open in Split View (Ctrl+\\)", click: () => handleSplitAction({ action: "open", routeKey }) },
       { label: "Pop Out in New Window", click: () => popOutRouteWindow(routeKey) },
       { label: "Open in Default Browser", click: () => shell.openExternal(url) },
-      { label: "Copy Module Link", click: () => { clipboard.writeText(url); sendHudToast(`Copied ${label} link`); } }
+      { label: "Copy Module Link", click: () => { clipboard.writeText(url); sendHudToast(`Copied ${label} link`); } },
+      { label: "Copy App Deep Link (onezenvarex://)", click: () => { clipboard.writeText(`${DEEP_LINK_PROTOCOL}://${routeKey}`); sendHudToast(`Copied onezenvarex://${routeKey}`); } }
     );
   }
   Menu.buildFromTemplate(items).popup({ window: mainWindow });
@@ -1516,6 +2487,13 @@ function attachShortcuts(wc) {
         closeFindBar(true);
         return;
       }
+      if (worldClockOpen) {
+        event.preventDefault();
+        worldClockOpen = false;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
       if (shortcutsOpen) {
         event.preventDefault();
         shortcutsOpen = false;
@@ -1601,10 +2579,16 @@ function attachShortcuts(wc) {
           return;
         }
       }
+      if (key === "\\") {
+        event.preventDefault();
+        handleSplitAction({ action: "toggle" });
+        return;
+      }
       if (key === ",") {
         event.preventDefault();
         shortcutsOpen = false;
         settingsOpen = !settingsOpen;
+        if (settingsOpen) collectDiagnostics();
         updateAllViewBounds();
         pushShellState();
         return;
@@ -1645,6 +2629,13 @@ function attachShortcuts(wc) {
         handleRouteKey("analytics");
         return;
       }
+      if (key === "t") {
+        event.preventDefault();
+        worldClockOpen = !worldClockOpen;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
     }
 
     if (key === "f5") {
@@ -1675,7 +2666,7 @@ function armRevealGuard(tabKey) {
   entry.revealTimer = setTimeout(() => {
     if (!entry.ready) revealTabIfActive(tabKey);
   }, 3000);
-  if (activeTab === tabKey) {
+  if (activeTab === tabKey || splitTab === tabKey) {
     updateAllViewBounds();
     pushShellState();
   }
@@ -1697,7 +2688,7 @@ function revealTabIfActive(tabKey) {
     entry.revealTimer = null;
   }
   entry.ready = true;
-  if (activeTab === tabKey) {
+  if (activeTab === tabKey || splitTab === tabKey) {
     updateAllViewBounds();
   }
   pushShellState();
@@ -1716,12 +2707,13 @@ function createTabView(tabKey, overrideUrl) {
     return existing;
   }
 
-  const iconPath = path.join(__dirname, "icon.ico");
+  const iconPath = getPlatformIconPath();
   const targetUrl = overrideUrl || ROUTES[tabKey] || ROUTES.home;
 
   const view = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      session: getActiveSession(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -1828,8 +2820,13 @@ function createTabView(tabKey, overrideUrl) {
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
     if (pendingOpenVeraTab && pendingOpenVeraTab === tabKey && activeTab === tabKey) {
+      const queuedPrompt = pendingVeraPrompt;
       pendingOpenVeraTab = "";
-      setTimeout(() => openVeraInActiveTab(), 120);
+      pendingVeraPrompt = "";
+      setTimeout(() => {
+        if (queuedPrompt) openVeraWithPrompt(queuedPrompt);
+        else openVeraInActiveTab();
+      }, 150);
     }
   });
 
@@ -1987,6 +2984,27 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
+  if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
+    const oldActive = activeTab;
+    previousTab = oldActive;
+    activeTab = tabKey;
+    splitTab = oldActive;
+    lastSplitTab = splitTab;
+    if (findBarOpen) closeFindBar(false);
+    settingsOpen = false;
+    shortcutsOpen = false;
+    const se = tabPool.get(activeTab);
+    if (se) se.lastUsed = Date.now();
+    if (overrideUrl && se && se.view && !se.view.webContents.isDestroyed()) {
+      se.lastUrl = overrideUrl;
+      armRevealGuard(activeTab);
+      se.view.webContents.loadURL(overrideUrl).catch(() => {});
+      return;
+    }
+    updateAllViewBounds();
+    pushShellState();
+    return;
+  }
   if (tabKey !== activeTab) {
     previousTab = activeTab;
     if (findBarOpen) closeFindBar(false);
@@ -2035,18 +3053,26 @@ function showAndFocusMain() {
   mainWindow.focus();
 }
 
-function configureDefaultSession() {
-  const ses = session.defaultSession;
+let nativeThemeBound = false;
+
+function configureSession(ses) {
+  if (!ses) ses = getActiveSession();
+  syncThemeFromCookies();
+  if (!nativeThemeBound) {
+    nativeThemeBound = true;
+    nativeTheme.on("updated", () => {
+      syncThemeFromCookies();
+    });
+  }
+  if (configuredSessions.has(ses)) return;
+  configuredSessions.add(ses);
 
   // Live Dark/Light/System theme sync between LMS pages and Electron shell (zero white flash on tab switch)
-  syncThemeFromCookies();
   ses.cookies.on("changed", (_event, cookie, _cause, removed) => {
+    if (ses !== getActiveSession()) return;
     if (cookie && cookie.name === "zx_theme_mode" && !removed && cookie.value) {
       applyShellTheme(resolveThemeFromMode(cookie.value));
     }
-  });
-  nativeTheme.on("updated", () => {
-    syncThemeFromCookies();
   });
 
   // Strip custom OneZenvarexWindows UA token only on Google OAuth endpoints
@@ -2109,7 +3135,7 @@ async function pollLmsNotifications() {
       if (hidden && appState.desktopNotifications === false) return;
     }
     lastPollAt = Date.now();
-    const ses = session.defaultSession;
+    const ses = getActiveSession();
     const pollUrl = `https://${PRIMARY_HOST}/?zx_cm_notif_poll=1&since_id=${lastNotifId}`;
     const res = await ses.fetch(pollUrl, {
       credentials: "include",
@@ -2133,11 +3159,28 @@ async function pollLmsNotifications() {
       exams: examsPend,
       coaching: coachPend
     };
+    mergeAndSaveOfflineSnapshot({
+      counts: {
+        registrations: regPending,
+        chat: chatUnread,
+        exams: examsPend,
+        coaching: coachPend,
+        total: liveBadges.home
+      },
+      latestProofWho: d.latest_proof_who ? String(d.latest_proof_who) : "",
+      latestChatWho: d.latest_chat_who ? String(d.latest_chat_who) : "",
+      latestChatPreview: d.latest_chat_preview ? String(d.latest_chat_preview).slice(0, 140) : "",
+      upcomingSoon: Array.isArray(d.upcoming_soon) ? d.upcoming_soon.slice(0, 6).map((x) => ({
+        title: String(x && x.title || "Upcoming Session").slice(0, 90),
+        subtitle: String(x && x.subtitle || "").slice(0, 120),
+        badge: x && x.starts_in_min ? `In ${x.starts_in_min}m` : ""
+      })) : []
+    });
     updateTaskbarAndTrayBadges();
     pushShellState();
 
     const canToast = !!(appState.desktopNotifications !== false && Notification.isSupported());
-    const iconIco = path.join(__dirname, "icon.ico");
+    const iconIco = getPlatformIconPath();
 
     // 1) New Registration Toast
     const latestId = Number(d.latest_id || 0);
@@ -2234,13 +3277,18 @@ function restartNotificationPoller() {
 function createTray() {
   const pngPath = path.join(__dirname, "icon.png");
   const icoPath = path.join(__dirname, "icon.ico");
-  const img = nativeImage.createFromPath(fs.existsSync(pngPath) ? pngPath : icoPath);
+  let img = nativeImage.createFromPath(fs.existsSync(pngPath) ? pngPath : icoPath);
+  if (!img.isEmpty() && process.platform === "darwin") {
+    img = img.resize({ width: 18, height: 18 });
+  }
   tray = new Tray(img.isEmpty() ? icoPath : img);
   tray.setToolTip("One Zenvarex — Executive Desktop");
+  const modLbl = process.platform === "darwin" ? "⌘" : "Ctrl+";
 
   const rebuildTray = () => {
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
+      { label: `Quick Vera Launcher (${modLbl}Shift+V)`, click: () => toggleQuickVeraWindow(true) },
       { type: "separator" },
       { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
       { label: "Registrations & Proofs", click: () => { showAndFocusMain(); handleRouteKey("registrations"); } },
@@ -2249,6 +3297,15 @@ function createTray() {
       { label: "Master Schedule", click: () => { showAndFocusMain(); handleRouteKey("master-schedule"); } },
       { label: "One Zenvarex App (Card View)", click: () => { showAndFocusMain(); handleRouteKey("app"); } },
       { type: "separator" },
+      {
+        label: "Workspace Profile",
+        submenu: Object.values(PROFILES).map((p) => ({
+          label: p.label,
+          type: "radio",
+          checked: (appState.activeProfile || "primary") === p.id,
+          click: () => { showAndFocusMain(); switchProfile(p.id); }
+        }))
+      },
       {
         label: "Default Startup Page",
         submenu: [
@@ -2273,7 +3330,7 @@ function createTray() {
         click: (mi) => { appState.desktopNotifications = mi.checked; saveAppState(); }
       },
       {
-        label: "Start with Windows",
+        label: process.platform === "darwin" ? "Start at Login" : "Start with Windows",
         type: "checkbox",
         checked: !!appState.launchAtLogin,
         click: (mi) => { appState.launchAtLogin = mi.checked; applyLoginItemSettings(); saveAppState(); pushShellState(); }
@@ -2306,11 +3363,21 @@ function createTray() {
 }
 
 function createWindow(startHidden) {
-  const argRoute = extractRouteFromArgv(process.argv);
+  const argDeep = extractDeepLinkFromArgv(process.argv);
+  const parsedDeep = argDeep ? parseDeepLinkUrl(argDeep) : null;
+  const argRoute = (parsedDeep && parsedDeep.action === "route" && parsedDeep.routeKey)
+    ? parsedDeep.routeKey
+    : extractRouteFromArgv(process.argv);
   activeTab = argRoute || (appState.startupRoute === "app" ? "app" : "home");
-  const iconPath = path.join(__dirname, "icon.ico");
+  if (parsedDeep && parsedDeep.action === "route" && parsedDeep.overrideUrl) {
+    pendingDeepLinkUrl = argDeep;
+  } else if (parsedDeep && (parsedDeep.action === "vera" || parsedDeep.action === "settings" || parsedDeep.action === "world-clock")) {
+    pendingDeepLinkUrl = argDeep;
+  }
+  const iconPath = getPlatformIconPath();
 
-  mainWindow = new BrowserWindow({
+  const isMac = process.platform === "darwin";
+  const winOpts = {
     title: "One Zenvarex",
     width: appState.width,
     height: appState.height,
@@ -2320,12 +3387,7 @@ function createWindow(startHidden) {
     minHeight: 640,
     backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
     icon: iconPath,
-    titleBarStyle: "hidden",
-    titleBarOverlay: {
-      color: "#11284b",
-      symbolColor: "#e2e8f0",
-      height: TOPBAR_HEIGHT
-    },
+    titleBarStyle: isMac ? "hiddenInset" : "hidden",
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -2333,13 +3395,79 @@ function createWindow(startHidden) {
       nodeIntegration: false,
       sandbox: true
     }
-  });
+  };
+  if (isMac) {
+    winOpts.trafficLightPosition = { x: 14, y: 14 };
+  } else {
+    winOpts.titleBarOverlay = {
+      color: "#11284b",
+      symbolColor: "#e2e8f0",
+      height: TOPBAR_HEIGHT
+    };
+  }
+  mainWindow = new BrowserWindow(winOpts);
 
   if (appState.isMaximized && !startHidden) {
     mainWindow.maximize();
   }
 
-  Menu.setApplicationMenu(null);
+  if (isMac) {
+    const macMenu = Menu.buildFromTemplate([
+      {
+        label: app.name,
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          { label: "Settings...", accelerator: "CmdOrCtrl+,", click: () => { settingsOpen = true; shortcutsOpen = false; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
+          { label: "Check for Updates...", click: () => checkForUpdatesNow(true) },
+          { type: "separator" },
+          { role: "services" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "unhide" },
+          { type: "separator" },
+          { label: "Quit One Zenvarex", accelerator: "CmdOrCtrl+Q", click: () => { isQuitting = true; app.quit(); } }
+        ]
+      },
+      {
+        label: "Edit",
+        submenu: [
+          { role: "undo" },
+          { role: "redo" },
+          { type: "separator" },
+          { role: "cut" },
+          { role: "copy" },
+          { role: "paste" },
+          { role: "pasteAndMatchStyle" },
+          { role: "delete" },
+          { role: "selectAll" }
+        ]
+      },
+      {
+        label: "View",
+        submenu: [
+          { label: "Reload Active Tab", accelerator: "CmdOrCtrl+R", click: () => reloadActiveTab(false) },
+          { label: "Toggle Split View", accelerator: "CmdOrCtrl+\\", click: () => handleSplitAction({ action: "toggle" }) },
+          { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => { worldClockOpen = !worldClockOpen; updateAllViewBounds(); pushShellState(); } },
+          { type: "separator" },
+          { role: "togglefullscreen" }
+        ]
+      },
+      {
+        label: "Window",
+        submenu: [
+          { role: "minimize" },
+          { role: "zoom" },
+          { type: "separator" },
+          { role: "front" }
+        ]
+      }
+    ]);
+    Menu.setApplicationMenu(macMenu);
+  } else {
+    Menu.setApplicationMenu(null);
+  }
   attachShortcuts(mainWindow.webContents);
 
   const refreshBounds = () => {
@@ -2376,6 +3504,10 @@ function createWindow(startHidden) {
   mainWindow.on("closed", () => {
     clearPrewarmTimers();
     tabPool.clear();
+    if (quickVeraWindow && !quickVeraWindow.isDestroyed()) {
+      try { quickVeraWindow.destroy(); } catch (_) {}
+      quickVeraWindow = null;
+    }
     mainWindow = null;
   });
 
@@ -2391,7 +3523,14 @@ function createWindow(startHidden) {
   });
 
   // Start initial active tab in parallel with shell.html for faster cold paint
-  createTabView(activeTab);
+  const initialDeep = pendingDeepLinkUrl ? parseDeepLinkUrl(pendingDeepLinkUrl) : null;
+  const initialOverride = (initialDeep && initialDeep.action === "route" && initialDeep.overrideUrl) ? initialDeep.overrideUrl : undefined;
+  createTabView(activeTab, initialOverride);
+  if (initialDeep && initialDeep.action !== "route") {
+    const deferredUrl = pendingDeepLinkUrl;
+    setTimeout(() => handleDeepLink(deferredUrl), 450);
+  }
+  pendingDeepLinkUrl = "";
   mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
     updateAllViewBounds();
     pushShellState();
@@ -2402,8 +3541,21 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      handleDeepLink(url);
+    } else {
+      pendingDeepLinkUrl = url;
+    }
+  });
+
   app.on("second-instance", (_event, argv) => {
     showAndFocusMain();
+    const deepUrl = extractDeepLinkFromArgv(argv);
+    if (deepUrl && handleDeepLink(deepUrl)) {
+      return;
+    }
     const jumpRoute = extractRouteFromArgv(argv);
     if (jumpRoute) {
       handleRouteKey(jumpRoute);
@@ -2415,23 +3567,28 @@ if (!gotLock) {
       app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
     loadAppState();
-    configureDefaultSession();
+    readOfflineSnapshot();
+    const activeSes = getActiveSession();
+    configureSession(activeSes);
     try {
-      session.defaultSession.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
+      activeSes.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
     } catch (_) {}
 
     // Create and paint the window FIRST — defer all non-visual OS/Win32 integrations until after first paint
     createWindow(launchedHiddenArg);
 
     setTimeout(() => {
+      registerProtocolClient();
       createTray();
       syncGlobalShortcut();
       setupPowerMonitor();
       configureWindowsJumpList();
+      pushShellState();
     }, 750);
 
     setTimeout(pollLmsNotifications, 8500);
     restartNotificationPoller();
+    restartIdleTabTrimmer();
 
     if (appState.autoCheckUpdates !== false) {
       setTimeout(() => checkForUpdatesNow(false), 20000);
@@ -2450,6 +3607,7 @@ if (!gotLock) {
     clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
     if (updateTimer) clearInterval(updateTimer);
+    if (idleTrimTimer) clearInterval(idleTrimTimer);
     if (!silentInstallLaunched && updateState.localInstallerPath && fs.existsSync(updateState.localInstallerPath)) {
       performSilentInstallNow(false);
     }
@@ -2463,19 +3621,29 @@ if (!gotLock) {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    else showAndFocusMain();
   });
 }
 
-// IPC Handlers
-ipcMain.on("zx-shell-ready", () => {
+// Hardened IPC Handlers (every channel enforces strict senderFrame origin validation)
+ipcMain.on("zx-shell-ready", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   updateAllViewBounds();
   pushShellState();
 });
 
-ipcMain.on("zx-open-route", (_ev, key) => handleRouteKey(key));
-ipcMain.on("zx-warm-route", (_ev, key) => warmTabInBackground(key));
+ipcMain.on("zx-open-route", (ev, key) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (typeof key === "string") handleRouteKey(key);
+});
 
-ipcMain.on("zx-nav-action", (_ev, act) => {
+ipcMain.on("zx-warm-route", (ev, key) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (typeof key === "string") warmTabInBackground(key);
+});
+
+ipcMain.on("zx-nav-action", (ev, act) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   if (act === "open-vera") {
     openVeraInActiveTab();
     return;
@@ -2494,24 +3662,27 @@ ipcMain.on("zx-nav-action", (_ev, act) => {
   else if (act === "print") wc.print({ printBackground: true });
   else if (act === "open-external") {
     const cur = wc.getURL();
-    if (cur && cur.startsWith("http")) shell.openExternal(cur);
+    if (cur && (cur.startsWith("https://") || cur.startsWith("http://"))) shell.openExternal(cur);
   }
 });
 
-ipcMain.on("zx-zoom", (_ev, dir) => {
+ipcMain.on("zx-zoom", (ev, dir) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   if (dir === "in") applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
   else if (dir === "out") applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
   else applyGlobalZoom(1.0);
 });
 
-ipcMain.on("zx-toggle-sidebar", () => {
+ipcMain.on("zx-toggle-sidebar", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   appState.sidebarCollapsed = !appState.sidebarCollapsed;
   updateAllViewBounds();
   pushShellState();
   saveAppState();
 });
 
-ipcMain.on("zx-toggle-wp-chrome", async () => {
+ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   appState.cleanAppMode = !appState.cleanAppMode;
   const ua = getEffectiveUserAgent();
   for (const [k, entry] of tabPool.entries()) {
@@ -2526,13 +3697,14 @@ ipcMain.on("zx-toggle-wp-chrome", async () => {
   saveAppState();
 });
 
-ipcMain.on("zx-theme-sync", (_ev, theme) => {
+ipcMain.on("zx-theme-sync", (ev, theme) => {
+  if (!isTrustedLmsEvent(ev)) return;
   applyShellTheme(resolveThemeFromMode(theme));
 });
 
 ipcMain.on("zx-vera-state", (ev, isOpen) => {
-  const sender = ev && ev.sender;
-  if (!sender) return;
+  if (!isTrustedLmsEvent(ev)) return;
+  const sender = ev.sender;
   for (const [k, entry] of tabPool.entries()) {
     if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === sender) {
       entry.veraOpen = !!isOpen;
@@ -2542,7 +3714,8 @@ ipcMain.on("zx-vera-state", (ev, isOpen) => {
   }
 });
 
-ipcMain.on("zx-retry-online", () => {
+ipcMain.on("zx-retry-online", (ev) => {
+  if (!isTrustedShellEvent(ev, true)) return;
   const entry = getActiveEntry();
   if (!entry || entry.view.webContents.isDestroyed()) return;
   const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[activeTab] || ROUTES.home);
@@ -2550,31 +3723,51 @@ ipcMain.on("zx-retry-online", () => {
   entry.view.webContents.loadURL(target).catch(() => {});
 });
 
-ipcMain.on("zx-show-file", (_ev, filePath) => {
-  if (filePath && fs.existsSync(filePath)) {
-    shell.showItemInFolder(filePath);
-  }
+ipcMain.on("zx-show-file", (ev, filePath) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (typeof filePath !== "string" || !filePath) return;
+  try {
+    const downloadsDir = path.resolve(app.getPath("downloads"));
+    const resolved = path.resolve(filePath);
+    if (resolved.startsWith(downloadsDir + path.sep) && fs.existsSync(resolved)) {
+      shell.showItemInFolder(resolved);
+    }
+  } catch (_) {}
 });
 
-ipcMain.on("zx-toggle-settings", (_ev, forceOpen) => {
+ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   settingsOpen = typeof forceOpen === "boolean" ? forceOpen : !settingsOpen;
-  if (settingsOpen) shortcutsOpen = false;
+  if (settingsOpen) {
+    shortcutsOpen = false;
+    collectDiagnostics();
+  }
   updateAllViewBounds();
   pushShellState();
 });
 
-ipcMain.on("zx-toggle-shortcuts", (_ev, forceOpen) => {
+ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   shortcutsOpen = typeof forceOpen === "boolean" ? forceOpen : !shortcutsOpen;
   if (shortcutsOpen) settingsOpen = false;
   updateAllViewBounds();
   pushShellState();
 });
 
-ipcMain.on("zx-sidebar-menu", (_ev, routeKey) => {
-  showSidebarContextMenu(routeKey);
+ipcMain.on("zx-toggle-world-clock", (ev, forceOpen) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  worldClockOpen = typeof forceOpen === "boolean" ? forceOpen : !worldClockOpen;
+  updateAllViewBounds();
+  pushShellState();
 });
 
-ipcMain.on("zx-find-in-page", (_ev, payload) => {
+ipcMain.on("zx-sidebar-menu", (ev, routeKey) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (typeof routeKey === "string") showSidebarContextMenu(routeKey);
+});
+
+ipcMain.on("zx-find-in-page", (ev, payload) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   const q = payload && typeof payload.query === "string" ? payload.query : "";
   const forward = payload && payload.forward === false ? false : true;
   const findNext = !!(payload && payload.findNext);
@@ -2594,11 +3787,13 @@ ipcMain.on("zx-find-in-page", (_ev, payload) => {
   } catch (_) {}
 });
 
-ipcMain.on("zx-find-close", () => {
+ipcMain.on("zx-find-close", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   closeFindBar(true);
 });
 
-ipcMain.on("zx-update-settings", (_ev, patch) => {
+ipcMain.on("zx-update-settings", (ev, patch) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   if (!patch || typeof patch !== "object") return;
   let loginChanged = false;
   let shortcutChanged = false;
@@ -2619,6 +3814,40 @@ ipcMain.on("zx-update-settings", (_ev, patch) => {
     appState.globalShortcutEnabled = patch.globalShortcutEnabled;
     shortcutChanged = true;
   }
+  if (typeof patch.quickVeraHotkeyEnabled === "boolean") {
+    appState.quickVeraHotkeyEnabled = patch.quickVeraHotkeyEnabled;
+    shortcutChanged = true;
+  }
+  if (typeof patch.offlineSnapshotEnabled === "boolean") {
+    appState.offlineSnapshotEnabled = patch.offlineSnapshotEnabled;
+    if (!patch.offlineSnapshotEnabled) clearOfflineSnapshot();
+  }
+  if (typeof patch.primaryTimezone === "string" && (patch.primaryTimezone === "auto" || ALLOWED_WORLD_CLOCK_ZONES.has(patch.primaryTimezone))) {
+    appState.primaryTimezone = patch.primaryTimezone;
+  }
+  if (Array.isArray(patch.worldClockZones)) {
+    const validZ = patch.worldClockZones.filter((z) => typeof z === "string" && ALLOWED_WORLD_CLOCK_ZONES.has(z));
+    if (validZ.length > 0) appState.worldClockZones = Array.from(new Set(validZ)).slice(0, 8);
+  }
+  if (typeof patch.idleTabTrimEnabled === "boolean") appState.idleTabTrimEnabled = patch.idleTabTrimEnabled;
+  if (typeof patch.idleTabTrimMinutes === "number" && [15, 30, 60].includes(patch.idleTabTrimMinutes)) {
+    appState.idleTabTrimMinutes = patch.idleTabTrimMinutes;
+  }
+  if (patch.updateChannel === "stable" || patch.updateChannel === "beta") {
+    const changedCh = appState.updateChannel !== patch.updateChannel;
+    appState.updateChannel = patch.updateChannel;
+    if (changedCh) {
+      const u = getAutoUpdater();
+      if (u && autoUpdaterInitialized) {
+        try {
+          u.allowPrerelease = (appState.updateChannel === "beta");
+          u.channel = (appState.updateChannel === "beta") ? "beta" : "latest";
+        } catch (_) {}
+      }
+      collectDiagnostics();
+      sendHudToast(`Update channel: ${appState.updateChannel === "beta" ? "Beta" : "Stable"}`);
+    }
+  }
   if (loginChanged) applyLoginItemSettings();
   if (shortcutChanged) syncGlobalShortcut();
   if (typeof trayRebuildFn === "function") trayRebuildFn();
@@ -2626,11 +3855,13 @@ ipcMain.on("zx-update-settings", (_ev, patch) => {
   pushShellState();
 });
 
-ipcMain.on("zx-check-updates", () => {
+ipcMain.on("zx-check-updates", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   checkForUpdatesNow(true);
 });
 
-ipcMain.on("zx-install-update", () => {
+ipcMain.on("zx-install-update", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
   if (updateState.status === "downloading") {
     settingsOpen = true;
     shortcutsOpen = false;
@@ -2649,9 +3880,97 @@ ipcMain.on("zx-install-update", () => {
   shell.openExternal(updateState.downloadUrl || RELEASES_PAGE_URL);
 });
 
-ipcMain.on("zx-clear-cache", async () => {
+ipcMain.on("zx-split-action", (ev, payload) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  handleSplitAction(payload);
+});
+
+ipcMain.on("zx-switch-profile", (ev, profileId) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (typeof profileId === "string") switchProfile(profileId);
+});
+
+ipcMain.on("zx-hibernate-tabs", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  const trimmed = trimIdleTabs(true);
+  sendHudToast(trimmed > 0 ? `Hibernated ${trimmed} inactive tab${trimmed === 1 ? "" : "s"}` : "No inactive tabs to hibernate");
+  collectDiagnostics();
+  pushShellState();
+});
+
+ipcMain.on("zx-refresh-diagnostics", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  collectDiagnostics();
+  pushShellState();
+  sendHudToast("Diagnostics refreshed");
+});
+
+ipcMain.on("zx-export-support-log", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  exportSupportLog();
+});
+
+ipcMain.on("zx-open-quick-vera", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  toggleQuickVeraWindow(true);
+});
+
+ipcMain.on("zx-qv-ready", (ev) => {
+  if (!isTrustedQuickVeraEvent(ev)) return;
+  sendQuickVeraInit(true);
+});
+
+ipcMain.on("zx-qv-close", (ev) => {
+  if (!isTrustedQuickVeraEvent(ev)) return;
+  if (quickVeraWindow && !quickVeraWindow.isDestroyed()) quickVeraWindow.hide();
+});
+
+ipcMain.on("zx-qv-run", (ev, payload) => {
+  if (!isTrustedQuickVeraEvent(ev)) return;
+  executeQuickVeraAction(payload);
+});
+
+ipcMain.on("zx-triage-files", (ev, files) => {
+  if (!isTrustedShellEvent(ev, false) && !isTrustedQuickVeraEvent(ev)) return;
+  const ctx = buildFileTriageContext(files);
+  if (ctx) {
+    toggleQuickVeraWindow(true, ctx);
+  }
+});
+
+ipcMain.on("zx-request-offline-snapshot", (ev) => {
+  if (!isTrustedShellEvent(ev, true)) return;
+  const snap = readOfflineSnapshot();
   try {
-    await session.defaultSession.clearCache();
+    ev.sender.send("zx-offline-snapshot", {
+      theme: appState.theme === "dark" ? "dark" : "light",
+      profileLabel: getActiveProfileConfig().label,
+      encrypted: !!offlineSnapshotMeta.encrypted,
+      snapshot: snap
+    });
+  } catch (_) {}
+});
+
+ipcMain.on("zx-clear-offline-snapshot", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  clearOfflineSnapshot();
+});
+
+ipcMain.on("zx-home-snapshot", (ev, payload) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  if (!payload || typeof payload !== "object") return;
+  mergeAndSaveOfflineSnapshot({
+    veraPulse: typeof payload.veraPulse === "string" ? payload.veraPulse.slice(0, 220) : "",
+    queues: Array.isArray(payload.queues) ? payload.queues.slice(0, 4) : [],
+    timeline: Array.isArray(payload.timeline) ? payload.timeline.slice(0, 6) : [],
+    cohorts: Array.isArray(payload.cohorts) ? payload.cohorts.slice(0, 6) : []
+  });
+});
+
+ipcMain.on("zx-clear-cache", async (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  try {
+    await getActiveSession().clearCache();
     cacheClearedAt = Date.now();
     pushShellState();
     sendHudToast("Cache cleared — reloading...");
