@@ -1392,6 +1392,10 @@
     body.is-split-resizing .zxd-split-ghost-line { display: block; }
     .zxd-split-ghost-pill {
       display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
       position: fixed;
       z-index: 36;
       padding: 5px 11px;
@@ -1407,7 +1411,7 @@
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
-    body.is-split-resizing .zxd-split-ghost-pill { display: block; }
+    body.is-split-resizing .zxd-split-ghost-pill { display: inline-flex; }
 
     .zxd-drag-ghost {
       display: none;
@@ -1551,7 +1555,10 @@
     }
     .zxd-split-btn {
       height: 24px;
-      padding: 0 7px;
+      padding: 0 8px;
+      line-height: 1;
+      box-sizing: border-box;
+      font-variant-numeric: tabular-nums;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.22);
       background: rgba(255, 255, 255, 0.06);
@@ -1833,19 +1840,29 @@
     .zxd-tour-btns {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      flex-shrink: 0;
     }
     .zxd-tour-btn {
-      height: 30px;
-      padding: 0 12px;
-      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      min-width: 68px;
+      padding: 0 14px;
+      border-radius: 9px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #334155;
       font-family: inherit;
       font-size: 12px;
       font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      box-sizing: border-box;
       cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
     }
     .zxd-tour-btn:hover { border-color: #06bcd3; color: #0369a1; background: #f0fbfe; }
     .zxd-tour-btn.is-pri {
@@ -1881,7 +1898,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.1</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.2</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2525,7 +2542,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.1 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.2 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3313,7 +3330,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.1");
+          const verStr = "v" + (st.version || "3.1.2");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;

@@ -1109,11 +1109,13 @@ let splitTipHovered = false;
 let splitTipHideTimer = null;
 
 const SPLIT_TIP_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><style>
-  html,body{margin:0;padding:0;background:transparent;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI Variable","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;}
   .wrap{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;pointer-events:none;}
-  .pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:#0d1f2d;border:1px solid rgba(6,188,211,0.58);color:#f1f5f9;font-size:11.5px;font-weight:700;letter-spacing:0.01em;white-space:nowrap;box-shadow:0 4px 12px rgba(2,6,23,0.38);}
-  svg{width:13px;height:13px;stroke:#67e8f9;flex-shrink:0;}
-</style></head><body><div class="wrap"><div class="pill"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M2 8h12"/></svg><span>Drag to resize</span></div></div></body></html>`;
+  .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 12px 0 10px;border-radius:999px;background:#0d1f2d;border:1px solid rgba(6,188,211,0.58);color:#f1f5f9;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:0.01em;white-space:nowrap;box-shadow:0 4px 12px rgba(2,6,23,0.36);}
+  .pill svg{display:block;width:13px;height:13px;stroke:#67e8f9;flex-shrink:0;}
+  .pill span{display:inline-block;line-height:1;transform:translateY(-0.5px);}
+</style></head><body><div class="wrap"><div class="pill"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M2 8h12"/></svg><span>Drag to resize</span></div></div></body></html>`;
 
 function hideSplitTip() {
   splitTipHovered = false;
@@ -1149,12 +1151,12 @@ function showSplitTip() {
   splitTipHovered = true;
   const view = ensureSplitTipView();
   if (!view || !splitTipReady) return;
-  const tipW = 148;
+  const tipW = 142;
   const tipH = 38;
   const rightSpace = rect.x + rect.width - (layout.dividerX + SPLIT_DIVIDER_WIDTH);
-  const tipX = rightSpace >= tipW + 14
-    ? layout.dividerX + SPLIT_DIVIDER_WIDTH + 6
-    : Math.max(rect.x + 6, layout.dividerX - tipW - 6);
+  const tipX = rightSpace >= tipW + 10
+    ? layout.dividerX + SPLIT_DIVIDER_WIDTH + 4
+    : Math.max(rect.x + 6, layout.dividerX - tipW - 4);
   const centerY = rect.y + SPLIT_HEADER_HEIGHT + Math.round((rect.height - SPLIT_HEADER_HEIGHT) / 2);
   const tipY = Math.max(rect.y + SPLIT_HEADER_HEIGHT + 8, Math.min(rect.y + rect.height - tipH - 8, centerY - Math.round(tipH / 2)));
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
