@@ -239,6 +239,8 @@ const CLEAN_DESKTOP_CSS = `
   .zx-cm-header-actions a[href*="zx_cm_app=1"],
   .zx-cm-header-actions .zx-cm-hdr-nav-drop,
   .zx-cm-header-actions .zx-cm-hdr-vera-btn,
+  .zx-cm-header-actions .zx-cm-hdr-theme-btn,
+  #zx-cm-hdr-theme-btn,
   .zx-home-vchip.is-ask,
   .zx-home-tz-time {
     display: none !important;
@@ -250,6 +252,14 @@ const CLEAN_DESKTOP_CSS = `
   html[data-zx-theme="dark"] ::-webkit-scrollbar-track { background: #0c1b24; }
   html[data-zx-theme="dark"] ::-webkit-scrollbar-thumb { background: #264054; border-radius: 999px; border: 2px solid #0c1b24; }
   html[data-zx-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #385c77; }
+`;
+
+const ELECTRON_HIDE_THEME_BTN_CSS = `
+  #zx-cm-hdr-theme-btn,
+  .zx-cm-header-actions .zx-cm-hdr-theme-btn,
+  .zx-cm-hdr-theme-btn {
+    display: none !important;
+  }
 `;
 
 let mainWindow = null;
@@ -300,6 +310,7 @@ let stagedFileTriage = null;
 let quickVeraShownAt = 0;
 let qvInitSeq = 0;
 let safeStorageAvailableFlag = false;
+let writingThemeCookieUntil = 0;
 const allowedTriagePaths = new Set();
 let offlineSnapshotMeta = { available: false, encrypted: false, savedAt: "" };
 let cacheClearedAt = 0;
@@ -363,6 +374,7 @@ let appState = {
   idleTabTrimMinutes: 30,
   updateChannel: "stable",
   theme: "light",
+  themeMode: "light",
   zoomFactor: 1.0
 };
 
@@ -405,6 +417,11 @@ function loadAppState() {
       if (typeof parsed.idleTabTrimMinutes === "number" && [15, 30, 60].includes(parsed.idleTabTrimMinutes)) appState.idleTabTrimMinutes = parsed.idleTabTrimMinutes;
       if (parsed.updateChannel === "stable" || parsed.updateChannel === "beta") appState.updateChannel = parsed.updateChannel;
       if (parsed.theme === "dark" || parsed.theme === "light") appState.theme = parsed.theme;
+      if (parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system") {
+        appState.themeMode = parsed.themeMode;
+      } else {
+        appState.themeMode = appState.theme;
+      }
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
   } catch (_) {}
@@ -443,6 +460,7 @@ function saveAppState(sync) {
       offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
       updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       theme: appState.theme === "dark" ? "dark" : "light",
+      themeMode: appState.themeMode || appState.theme || "light",
       zoomFactor: appState.zoomFactor || 1.0
     }, null, 2);
     const target = getStatePath();
@@ -661,6 +679,7 @@ function pushShellState() {
     cleanAppMode: !!appState.cleanAppMode,
     isFullscreen: mainWindow.isFullScreen(),
     theme: appState.theme,
+    themeMode: appState.themeMode || appState.theme || "light",
     zoomFactor: appState.zoomFactor || 1.0,
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
@@ -740,7 +759,25 @@ async function syncDesktopCssForEntry(entry, force) {
   if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
   const wc = entry.view.webContents;
   const curUrl = wc.getURL() || "";
-  const shouldInject = !!(appState.cleanAppMode && isZenvarexAdminUrl(curUrl));
+  const isAdmin = isZenvarexAdminUrl(curUrl);
+  const shouldInject = !!(appState.cleanAppMode && isAdmin);
+
+  // Always hide redundant in-module Light/Dark buttons inside Desktop (titlebar owns theme toggle)
+  if (isAdmin && (force || !entry.themeHideCssKey || entry.themeHideUrl !== curUrl)) {
+    if (entry.themeHideCssKey) {
+      try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
+      entry.themeHideCssKey = null;
+      entry.themeHideUrl = "";
+    }
+    try {
+      entry.themeHideCssKey = await wc.insertCSS(ELECTRON_HIDE_THEME_BTN_CSS, { cssOrigin: "author" });
+      entry.themeHideUrl = curUrl;
+    } catch (_) {}
+  } else if (!isAdmin && entry.themeHideCssKey) {
+    try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
+    entry.themeHideCssKey = null;
+    entry.themeHideUrl = "";
+  }
 
   if (!force && shouldInject && entry.cssKey && entry.cssInjectedUrl === curUrl) {
     return;
@@ -1460,17 +1497,59 @@ function wcGoForward(wc) {
   else wc.goForward();
 }
 
-function resolveThemeFromMode(mode) {
+function normalizeThemeMode(mode) {
   const m = String(mode || "").toLowerCase();
+  if (m === "dark" || m === "system") return m;
+  return "light";
+}
+
+function resolveThemeFromMode(mode) {
+  const m = normalizeThemeMode(mode);
   if (m === "dark") return "dark";
   if (m === "system") return nativeTheme.shouldUseDarkColors ? "dark" : "light";
   return "light";
 }
 
-function applyShellTheme(next) {
+function broadcastThemeToTabs(mode, resolved, skipWebContents) {
+  const safeMode = JSON.stringify(mode);
+  const safeResolved = JSON.stringify(resolved);
+  const syncJs = `(function(){
+    try {
+      var m = ${safeMode}, r = ${safeResolved};
+      document.documentElement.setAttribute("data-zx-theme-mode", m);
+      document.documentElement.setAttribute("data-zx-theme", r);
+      try { localStorage.setItem("zx_theme_mode", m); } catch (_) {}
+      if (location.protocol === "https:" || location.protocol === "http:") {
+        try { document.cookie = "zx_theme_mode=" + m + ";path=/;max-age=31536000;SameSite=Lax"; } catch (_) {}
+      }
+      document.querySelectorAll("[data-zx-set-theme]").forEach(function (b) {
+        var on = (b.getAttribute("data-zx-set-theme") === m);
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      try { window.dispatchEvent(new CustomEvent("zx-theme-changed", { detail: { mode: m, theme: r } })); } catch (_) {}
+    } catch (_) {}
+  })()`;
+  for (const entry of tabPool.values()) {
+    if (!entry || !entry.view || !entry.view.webContents || entry.view.webContents.isDestroyed()) continue;
+    if (skipWebContents && entry.view.webContents === skipWebContents) continue;
+    try {
+      const u = entry.view.webContents.getURL() || "";
+      if (isPrimarySiteUrl(u) || (u.startsWith("file://") && u.includes("offline.html"))) {
+        entry.view.webContents.executeJavaScript(syncJs, false).catch(() => {});
+      }
+    } catch (_) {}
+  }
+}
+
+function applyShellTheme(next, modeOverride) {
   const resolved = next === "dark" ? "dark" : "light";
-  if (appState.theme === resolved) return;
+  const nextMode = modeOverride ? normalizeThemeMode(modeOverride) : (appState.themeMode || resolved);
+  const changed = (appState.theme !== resolved || appState.themeMode !== nextMode);
   appState.theme = resolved;
+  appState.themeMode = nextMode;
+  if (!changed) return;
+
   const bg = resolved === "dark" ? "#0c1b24" : "#f4f7fa";
   if (mainWindow && !mainWindow.isDestroyed()) {
     try { mainWindow.setBackgroundColor(bg); } catch (_) {}
@@ -1483,8 +1562,50 @@ function applyShellTheme(next) {
   if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
     sendQuickVeraInit(false);
   }
+  if (splitMenuOpen) {
+    sendSplitMenuState(false);
+  }
   pushShellState();
   saveAppState();
+}
+
+async function setAppThemeMode(mode, broadcastToTabs, showToast, skipWebContents) {
+  const cleanMode = normalizeThemeMode(mode);
+  const resolved = resolveThemeFromMode(cleanMode);
+
+  try {
+    writingThemeCookieUntil = Date.now() + 900;
+    await getActiveSession().cookies.set({
+      url: `https://${PRIMARY_HOST}/`,
+      name: "zx_theme_mode",
+      value: cleanMode,
+      path: "/",
+      sameSite: "lax",
+      expirationDate: Math.floor(Date.now() / 1000) + 31536000
+    });
+  } catch (_) {}
+
+  applyShellTheme(resolved, cleanMode);
+
+  if (broadcastToTabs !== false) {
+    broadcastThemeToTabs(cleanMode, resolved, skipWebContents || null);
+  }
+
+  if (showToast) {
+    const label = cleanMode === "system"
+      ? `Theme: System (${resolved === "dark" ? "Dark" : "Light"})`
+      : (resolved === "dark" ? "Dark Mode" : "Light Mode");
+    sendHudToast(label);
+  }
+}
+
+function toggleAppTheme(useSystem) {
+  if (useSystem) {
+    setAppThemeMode("system", true, true);
+    return;
+  }
+  const next = appState.theme === "dark" ? "light" : "dark";
+  setAppThemeMode(next, true, true);
 }
 
 async function syncThemeFromCookies() {
@@ -1494,8 +1615,13 @@ async function syncThemeFromCookies() {
       name: "zx_theme_mode"
     });
     if (list && list.length > 0 && list[0].value) {
-      applyShellTheme(resolveThemeFromMode(list[0].value));
+      const m = normalizeThemeMode(list[0].value);
+      const r = resolveThemeFromMode(m);
+      applyShellTheme(r, m);
+      return;
     }
+    const fallbackMode = normalizeThemeMode(appState.themeMode || appState.theme || "light");
+    setAppThemeMode(fallbackMode, false, false);
   } catch (_) {}
 }
 
@@ -3163,6 +3289,11 @@ function attachShortcuts(wc) {
         pushShellState();
         return;
       }
+      if (key === "l") {
+        event.preventDefault();
+        toggleAppTheme(false);
+        return;
+      }
     }
 
     if (key === "f5") {
@@ -3270,6 +3401,8 @@ function createTabView(tabKey, overrideUrl) {
     veraOpen: false,
     cssKey: null,
     cssInjectedUrl: "",
+    themeHideCssKey: null,
+    themeHideUrl: "",
     lastUrl: targetUrl,
     lastUsed: Date.now(),
     revealTimer: null
@@ -3343,6 +3476,8 @@ function createTabView(tabKey, overrideUrl) {
   wc.on("dom-ready", () => {
     entry.cssKey = null;
     entry.cssInjectedUrl = "";
+    entry.themeHideCssKey = null;
+    entry.themeHideUrl = "";
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
     // Plugin already injects Zero-Flash Clean Desktop CSS in <head>; sync Electron CSS concurrently without blocking reveal
     syncDesktopCssForEntry(entry, true).catch(() => {});
@@ -3619,7 +3754,11 @@ function configureSession(ses) {
   if (!nativeThemeBound) {
     nativeThemeBound = true;
     nativeTheme.on("updated", () => {
-      syncThemeFromCookies();
+      if (appState.themeMode === "system") {
+        setAppThemeMode("system", true, false);
+      } else {
+        syncThemeFromCookies();
+      }
     });
   }
   if (configuredSessions.has(ses)) return;
@@ -3628,8 +3767,12 @@ function configureSession(ses) {
   // Live Dark/Light/System theme sync between LMS pages and Electron shell (zero white flash on tab switch)
   ses.cookies.on("changed", (_event, cookie, _cause, removed) => {
     if (ses !== getActiveSession()) return;
+    if (Date.now() < writingThemeCookieUntil) return;
     if (cookie && cookie.name === "zx_theme_mode" && !removed && cookie.value) {
-      applyShellTheme(resolveThemeFromMode(cookie.value));
+      const m = normalizeThemeMode(cookie.value);
+      const r = resolveThemeFromMode(m);
+      applyShellTheme(r, m);
+      broadcastThemeToTabs(m, r, null);
     }
   });
 
@@ -4289,9 +4432,28 @@ ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
   saveAppState();
 });
 
-ipcMain.on("zx-theme-sync", (ev, theme) => {
+ipcMain.on("zx-theme-sync", (ev, payload) => {
   if (!isTrustedLmsEvent(ev)) return;
-  applyShellTheme(resolveThemeFromMode(theme));
+  const rawMode = (payload && typeof payload === "object") ? (payload.mode || payload.theme) : payload;
+  const m = normalizeThemeMode(rawMode);
+  const r = (payload && typeof payload === "object" && (payload.theme === "dark" || payload.theme === "light"))
+    ? payload.theme
+    : resolveThemeFromMode(m);
+  const changed = (appState.theme !== r || appState.themeMode !== m);
+  applyShellTheme(r, m);
+  if (changed) {
+    broadcastThemeToTabs(m, r, ev.sender);
+  }
+});
+
+ipcMain.on("zx-toggle-theme", (ev, useSystem) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  toggleAppTheme(!!useSystem);
+});
+
+ipcMain.on("zx-set-theme-mode", (ev, mode) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  setAppThemeMode(mode, true, true);
 });
 
 ipcMain.on("zx-vera-state", (ev, isOpen) => {

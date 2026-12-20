@@ -1198,6 +1198,20 @@
     body.is-collapsed .zxd-split-tag { display: none; }
 
     /* Topbar active state for Split View button */
+    .zxd-tbtn { position: relative; }
+    .zxd-theme-sys-dot {
+      display: none;
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #06bcd3;
+      box-shadow: 0 0 0 1.5px #0e2136;
+      pointer-events: none;
+    }
+    .zxd-tbtn.is-system-theme .zxd-theme-sys-dot { display: block; }
     .zxd-tbtn.is-active {
       background: rgba(6, 188, 211, 0.24);
       border-color: rgba(103, 232, 249, 0.5);
@@ -1756,20 +1770,66 @@
       border-top: 1px solid #e5edf5;
     }
     html[data-zx-theme="dark"] .zxd-tour-foot { border-top-color: #22384a; }
+    .zxd-tour-caret {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      background: #ffffff;
+      transform: rotate(45deg);
+      pointer-events: none;
+      display: none;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-caret { background: #122330; }
+    .zxd-tour-card.is-arrow-top .zxd-tour-caret {
+      display: block;
+      top: -8px;
+      border-top: 2px solid #06bcd3;
+      border-left: 2px solid #06bcd3;
+    }
+    .zxd-tour-card.is-arrow-left .zxd-tour-caret {
+      display: block;
+      left: -6px;
+      border-left: 1px solid #dbe4ef;
+      border-bottom: 1px solid #dbe4ef;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-card.is-arrow-left .zxd-tour-caret {
+      border-left-color: #243c4f;
+      border-bottom-color: #243c4f;
+    }
+    .zxd-tour-foot-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
     .zxd-tour-dots {
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
     .zxd-tour-dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border: none;
       border-radius: 999px;
       background: #cbd5e1;
-      transition: width 0.18s ease, background-color 0.18s ease;
+      cursor: pointer;
+      transition: width 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
     }
+    .zxd-tour-dot:hover { background: #64748b; transform: scale(1.15); }
     html[data-zx-theme="dark"] .zxd-tour-dot { background: #2b465c; }
-    .zxd-tour-dot.is-on { width: 18px; background: #06bcd3; }
+    html[data-zx-theme="dark"] .zxd-tour-dot:hover { background: #4c7391; }
+    .zxd-tour-dot.is-on { width: 20px; background: #06bcd3; }
+    .zxd-tour-dot.is-on:hover { background: #06bcd3; transform: none; }
+    .zxd-tour-khint {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-khint { color: #64748b; }
     .zxd-tour-btns {
       display: inline-flex;
       align-items: center;
@@ -1821,7 +1881,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.0.9</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.1</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1880,6 +1940,11 @@
       </button>
       <button type="button" id="btn-shortcuts" class="zxd-tbtn" title="Keyboard Shortcuts (F1 / Ctrl+?)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </button>
+      <button type="button" id="btn-theme" class="zxd-tbtn" aria-label="Switch Light or Dark Mode" title="Appearance: Light — click to switch (Ctrl+Shift+L · Shift+Click for System)">
+        <svg id="zxd-theme-ico-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"></circle><line x1="12" y1="2" x2="12" y2="4.5"></line><line x1="12" y1="19.5" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4.5" y2="12"></line><line x1="19.5" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line></svg>
+        <svg id="zxd-theme-ico-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <span class="zxd-theme-sys-dot" aria-hidden="true"></span>
       </button>
 
       <button type="button" id="zxd-clock" class="zxd-clock" aria-expanded="false" title="World Clock &amp; Timezones (Ctrl+Shift+T) · Online">
@@ -2211,6 +2276,7 @@
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global Quick-Summon</strong><span>Focus or hide One Zenvarex from any Windows app</span></div><span class="zxd-hk-kbd">Ctrl+Shift+Space</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Zoom In / Out / Reset</strong><span>Synced across all tabs &amp; saved on restart</span></div><span class="zxd-hk-kbd">Ctrl + / - / 0</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global World Clock Strip</strong><span>Compare pinned international cohort timezones live</span></div><span class="zxd-hk-kbd">Ctrl+Shift+T</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Switch Theme (Light / Dark)</strong><span>Syncs instantly across all 22 modules, Split View &amp; Quick-Vera</span></div><span class="zxd-hk-kbd">Ctrl+Shift+L</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Sidebar / Fullscreen / Settings</strong><span>Collapse rail, edge-to-edge mode, or settings</span></div><span class="zxd-hk-kbd">Ctrl+B · F11 · Ctrl+,</span></div>
         </div>
 
@@ -2297,6 +2363,17 @@
               <span>Press Ctrl+Shift+Space from any app to focus/hide</span>
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-global-hk" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Appearance Theme (All Tabs)</strong>
+              <span>Synced globally across desktop shell, modules, Split View &amp; Quick-Vera</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="set-theme-light">Light</button>
+              <button type="button" class="zxd-set-btn" id="set-theme-dark">Dark</button>
+              <button type="button" class="zxd-set-btn" id="set-theme-system">System</button>
+            </div>
           </div>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
@@ -2448,7 +2525,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.0.9 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.1 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2484,14 +2561,18 @@
     </svg>
     <div id="zxd-tour-ring" class="zxd-tour-ring" aria-hidden="true"></div>
     <div id="zxd-tour-card" class="zxd-tour-card">
+      <span id="zxd-tour-caret" class="zxd-tour-caret" aria-hidden="true"></span>
       <div class="zxd-tour-top">
-        <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 7</span>
+        <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 6</span>
         <button type="button" id="zxd-tour-skip" class="zxd-tour-skip">Skip tour</button>
       </div>
       <h3 id="zxd-tour-title" class="zxd-tour-title">Welcome to One Zenvarex Desktop</h3>
       <p id="zxd-tour-desc" class="zxd-tour-desc"></p>
       <div class="zxd-tour-foot">
-        <div id="zxd-tour-dots" class="zxd-tour-dots"></div>
+        <div class="zxd-tour-foot-l">
+          <div id="zxd-tour-dots" class="zxd-tour-dots" role="tablist" aria-label="Tour steps"></div>
+          <span class="zxd-tour-khint" aria-hidden="true">← / →</span>
+        </div>
         <div class="zxd-tour-btns">
           <button type="button" id="zxd-tour-prev" class="zxd-tour-btn">Back</button>
           <button type="button" id="zxd-tour-next" class="zxd-tour-btn is-pri">Next →</button>
@@ -2609,6 +2690,12 @@
       const dlOpen = document.getElementById("zxd-dl-open");
       const hudPill = document.getElementById("zxd-hud-pill");
       const btnShortcuts = document.getElementById("btn-shortcuts");
+      const btnTheme = document.getElementById("btn-theme");
+      const themeIcoSun = document.getElementById("zxd-theme-ico-sun");
+      const themeIcoMoon = document.getElementById("zxd-theme-ico-moon");
+      const setThemeLight = document.getElementById("set-theme-light");
+      const setThemeDark = document.getElementById("set-theme-dark");
+      const setThemeSystem = document.getElementById("set-theme-system");
       const btnShortcutsClose = document.getElementById("btn-shortcuts-close");
       const findIn = document.getElementById("zxd-find-in");
       const findCount = document.getElementById("zxd-find-count");
@@ -2975,6 +3062,14 @@
       btnSettings.addEventListener("click", () => api.toggleSettings());
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
       if (btnShortcuts) btnShortcuts.addEventListener("click", () => api.toggleShortcuts());
+      if (btnTheme) {
+        btnTheme.addEventListener("click", (ev) => {
+          if (typeof api.toggleTheme === "function") api.toggleTheme(!!ev.shiftKey);
+        });
+      }
+      if (setThemeLight) setThemeLight.addEventListener("click", () => { if (typeof api.setThemeMode === "function") api.setThemeMode("light"); });
+      if (setThemeDark) setThemeDark.addEventListener("click", () => { if (typeof api.setThemeMode === "function") api.setThemeMode("dark"); });
+      if (setThemeSystem) setThemeSystem.addEventListener("click", () => { if (typeof api.setThemeMode === "function") api.setThemeMode("system"); });
       if (btnShortcutsClose) btnShortcutsClose.addEventListener("click", () => api.toggleShortcuts(false));
       if (clockWrap) clockWrap.addEventListener("click", () => api.toggleWorldClock());
       if (wcClose) wcClose.addEventListener("click", () => api.toggleWorldClock(false));
@@ -3218,7 +3313,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.0.9");
+          const verStr = "v" + (st.version || "3.1.1");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3301,6 +3396,18 @@
         }
         if (st.theme === "dark" || st.theme === "light") {
           document.documentElement.setAttribute("data-zx-theme", st.theme);
+          const isDark = (st.theme === "dark");
+          const tMode = st.themeMode || st.theme || "light";
+          if (themeIcoSun) themeIcoSun.style.display = isDark ? "none" : "block";
+          if (themeIcoMoon) themeIcoMoon.style.display = isDark ? "block" : "none";
+          if (btnTheme) {
+            btnTheme.classList.toggle("is-system-theme", tMode === "system");
+            const modeLbl = tMode === "system" ? ("System (" + (isDark ? "Dark" : "Light") + ")") : (isDark ? "Dark" : "Light");
+            btnTheme.title = "Appearance: " + modeLbl + " — click to switch (" + (isMac ? "⌘" : "Ctrl+") + "Shift+L · Shift+Click for System)";
+          }
+          if (setThemeLight) setThemeLight.classList.toggle("is-active", tMode === "light");
+          if (setThemeDark) setThemeDark.classList.toggle("is-active", tMode === "dark");
+          if (setThemeSystem) setThemeSystem.classList.toggle("is-active", tMode === "system");
         }
         btnBack.disabled = !st.canGoBack;
         btnFwd.disabled = !st.canGoForward;
@@ -3676,6 +3783,7 @@
       const tourHole = document.getElementById("zxd-tour-hole");
       const tourRing = document.getElementById("zxd-tour-ring");
       const tourCard = document.getElementById("zxd-tour-card");
+      const tourCaret = document.getElementById("zxd-tour-caret");
       const tourKicker = document.getElementById("zxd-tour-kicker");
       const tourTitle = document.getElementById("zxd-tour-title");
       const tourDesc = document.getElementById("zxd-tour-desc");
@@ -3688,63 +3796,80 @@
       let tourStepIdx = 0;
       const kMod = isMac ? "⌘" : "Ctrl+";
 
+      // 6-Step L-Sweep Order: Top Bar (Left → Right), then Sidebar (Top → Bottom)
       const TOUR_STEPS = [
         {
-          sel: "#btn-brand-home",
+          sels: ["#btn-brand-home"],
+          zone: "top",
           title: "One-Click Return to Home",
           html: "Click the Zenvarex emblem anytime (or press <kbd>" + kMod + "1</kbd>) to jump straight back to your unified Home Action Inbox."
         },
         {
-          sel: "#zxd-filter",
-          title: "Instant Jump & Power Sidebar",
-          html: "Press <kbd>" + kMod + "/</kbd> to filter all 22 LMS modules. Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
-        },
-        {
-          sel: "#btn-vera",
+          sels: ["#btn-vera"],
+          zone: "top",
           title: "Vera Command AI & Global Quick-Vera",
-          html: "Click <strong>Vera</strong> (<kbd>" + kMod + "K</kbd>) to open the in-app copilot, or press <kbd>" + kMod + "Shift+V</kbd> from any app to summon Pinned Floating Quick-Vera with clipboard &amp; receipt triage."
+          html: "Click <strong>Vera</strong> (<kbd>" + kMod + "K</kbd>) to toggle the in-app copilot, or press <kbd>" + kMod + "Shift+V</kbd> from any app to summon Pinned Floating Quick-Vera with clipboard &amp; receipt triage."
         },
         {
-          sel: "#btn-split",
+          sels: ["#btn-split"],
+          zone: "top",
           title: "In-Window Split View Multitasking",
           html: "Press <kbd>" + kMod + "\\</kbd> or click here to run two modules side-by-side—like Registrations beside Live Chat—with a live draggable center divider."
         },
         {
-          sel: "#zxd-clock",
-          title: "Global World Clock Strip",
-          html: "Click the live clock (<kbd>" + kMod + "Shift+T</kbd>) to compare up to 8 international cohort timezones alongside PHT, and click any city to pin it to the titlebar."
+          sels: ["#btn-shortcuts", "#btn-theme", "#zxd-clock"],
+          zone: "top",
+          title: "Shortcuts, Global Theme & World Clock",
+          html: "Press <kbd>F1</kbd> for shortcuts &amp; tour replay, toggle <strong>Light ↔ Dark</strong> globally (<kbd>" + kMod + "Shift+L</kbd> · <kbd>Shift+Click</kbd> for OS), or open the live <strong>World Clock</strong> (<kbd>" + kMod + "Shift+T</kbd>)."
         },
         {
-          sel: "#btn-settings",
-          title: "Workspaces, Memory & Silent Updates",
+          sels: ["#zxd-filter"],
+          zone: "side",
+          title: "Quick Jump & Power Sidebar",
+          html: "Press <kbd>" + kMod + "/</kbd> to filter all 22 LMS modules. Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+        },
+        {
+          sels: ["#btn-settings"],
+          zone: "side",
+          title: "Settings, Workspaces & Silent Updates",
           html: "Open <strong>Settings</strong> (<kbd>" + kMod + ",</kbd>) to switch isolated Admin/Facilitator/Sandbox profiles without signing out, inspect live RAM, manage encrypted offline snapshots, or pull silent updates."
-        },
-        {
-          sel: "#btn-shortcuts",
-          title: "Shortcuts & Replay Tour Anytime",
-          html: "Press <kbd>F1</kbd> or click <strong>?</strong> for the complete shortcut reference—and replay this Spotlight Tour anytime from Shortcuts, Settings, or the System Tray."
         }
       ];
+
+      function computeStepRect(sels) {
+        const list = Array.isArray(sels) ? sels : [sels];
+        let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+        for (const s of list) {
+          const el = document.querySelector(s);
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            if (r.left < minL) minL = r.left;
+            if (r.top < minT) minT = r.top;
+            if (r.right > maxR) maxR = r.right;
+            if (r.bottom > maxB) maxB = r.bottom;
+          }
+        }
+        if (!isFinite(minL) || maxR <= minL || maxB <= minT) return null;
+        return { left: minL, top: minT, width: maxR - minL, height: maxB - minT };
+      }
 
       function renderTourStep() {
         if (!tourActive || !tourCard || !tourHole || !tourRing) return;
         const step = TOUR_STEPS[tourStepIdx];
         if (!step) return;
-        const target = document.querySelector(step.sel);
+        const rect = computeStepRect(step.sels);
         const pad = 6;
         let rx = Math.round((window.innerWidth - 360) / 2);
         let ry = 80;
         let rw = 0;
         let rh = 0;
 
-        if (target) {
-          const r = target.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) {
-            rx = Math.max(4, Math.round(r.left - pad));
-            ry = Math.max(4, Math.round(r.top - pad));
-            rw = Math.round(r.width + pad * 2);
-            rh = Math.round(r.height + pad * 2);
-          }
+        if (rect) {
+          rx = Math.max(4, Math.round(rect.left - pad));
+          ry = Math.max(4, Math.round(rect.top - pad));
+          rw = Math.round(rect.width + pad * 2);
+          rh = Math.round(rect.height + pad * 2);
         }
 
         tourHole.setAttribute("x", String(rx));
@@ -3764,23 +3889,52 @@
         tourNext.textContent = tourStepIdx === TOUR_STEPS.length - 1 ? "Finish Tour ✓" : "Next →";
 
         tourDots.innerHTML = "";
-        TOUR_STEPS.forEach((_, i) => {
-          const d = document.createElement("span");
+        TOUR_STEPS.forEach((stItem, i) => {
+          const d = document.createElement("button");
+          d.type = "button";
           d.className = "zxd-tour-dot" + (i === tourStepIdx ? " is-on" : "");
+          d.setAttribute("role", "tab");
+          d.setAttribute("aria-selected", i === tourStepIdx ? "true" : "false");
+          d.setAttribute("aria-label", "Step " + (i + 1) + ": " + stItem.title);
+          d.title = (i + 1) + ". " + stItem.title;
+          d.addEventListener("click", () => {
+            if (tourStepIdx !== i) {
+              tourStepIdx = i;
+              renderTourStep();
+            }
+          });
           tourDots.appendChild(d);
         });
 
         const cw = Math.min(360, window.innerWidth - 32);
         const ch = tourCard.offsetHeight || 205;
         let cx = rx;
-        let cy = ry + rh + 14;
-        if (rx < 240 && ry > 50) {
+        let cy = ry + rh + 16;
+        const isSide = step.zone === "side" && rw > 0;
+        tourCard.classList.remove("is-arrow-top", "is-arrow-left");
+
+        if (isSide) {
           cx = rx + rw + 16;
-          cy = Math.min(window.innerHeight - ch - 18, Math.max(58, ry - 12));
+          cy = Math.min(window.innerHeight - ch - 18, Math.max(58, ry + Math.round(rh / 2) - Math.round(ch / 2)));
+          tourCard.classList.add("is-arrow-left");
+          if (tourCaret) {
+            const targetCenterY = ry + Math.round(rh / 2);
+            const caretY = Math.max(18, Math.min(ch - 26, targetCenterY - cy - 5));
+            tourCaret.style.left = "";
+            tourCaret.style.top = caretY + "px";
+          }
         } else {
           cx = Math.min(window.innerWidth - cw - 16, Math.max(16, rx + Math.round(rw / 2) - Math.round(cw / 2)));
           if (cy + ch > window.innerHeight - 16) {
             cy = Math.max(58, ry - ch - 14);
+          } else if (rw > 0) {
+            tourCard.classList.add("is-arrow-top");
+            if (tourCaret) {
+              const targetCenterX = rx + Math.round(rw / 2);
+              const caretX = Math.max(20, Math.min(cw - 30, targetCenterX - cx - 5));
+              tourCaret.style.top = "";
+              tourCaret.style.left = caretX + "px";
+            }
           }
         }
         tourCard.style.left = cx + "px";

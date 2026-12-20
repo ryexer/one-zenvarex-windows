@@ -80,6 +80,8 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
     startTour: () => ipcRenderer.send("zx-tour-start"),
     finishTour: (completed) => ipcRenderer.send("zx-tour-finish", completed !== false),
     toggleWorldClock: (forceOpen) => ipcRenderer.send("zx-toggle-world-clock", typeof forceOpen === "boolean" ? forceOpen : null),
+    toggleTheme: (useSystem) => ipcRenderer.send("zx-toggle-theme", !!useSystem),
+    setThemeMode: (mode) => ipcRenderer.send("zx-set-theme-mode", String(mode || "light")),
     splitAction: (payload) => ipcRenderer.send("zx-split-action", payload || {}),
     switchProfile: (profileId) => ipcRenderer.send("zx-switch-profile", profileId),
     hibernateTabs: () => ipcRenderer.send("zx-hibernate-tabs"),
@@ -134,8 +136,12 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
       const el = document.documentElement;
       if (!el) return;
       const t = el.getAttribute("data-zx-theme");
+      const m = el.getAttribute("data-zx-theme-mode");
       if (t === "dark" || t === "light") {
-        ipcRenderer.send("zx-theme-sync", t);
+        ipcRenderer.send("zx-theme-sync", {
+          theme: t,
+          mode: (m === "light" || m === "dark" || m === "system") ? m : t
+        });
       }
     } catch (_) {}
   };
@@ -204,7 +210,7 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
     watchVeraDrawers();
     try {
       const obs = new MutationObserver(reportTheme);
-      obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-zx-theme"] });
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-zx-theme", "data-zx-theme-mode"] });
     } catch (_) {}
   });
   window.addEventListener("load", () => {
