@@ -96,6 +96,7 @@ jobs:
           $pkg.build.directories = [pscustomobject]@{ output = "dist" }
           if ($pkg.build.win) {
             $pkg.build.win.icon = "icon.ico"
+            if ($pkg.build.nsis) { $pkg.build.nsis.createDesktopShortcut = "always" }
             $verifySig = $hasWinSign
             if ($null -eq $pkg.build.win.PSObject.Properties["verifyUpdateCodeSignature"]) {
               $pkg.build.win | Add-Member -NotePropertyName verifyUpdateCodeSignature -NotePropertyValue $verifySig

@@ -1,8 +1,8 @@
-# One Zenvarex — Windows Executive Desktop App (v3.0.2)
+# One Zenvarex — Windows Executive Desktop App (v3.0.3)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v3.0.2 (Titlebar Fix, Unified Floating Vera & Stability Audit)
+## What's New in v3.0.3 (Titlebar Fix, Unified Floating Vera & Stability Audit)
 - **Fixed Windows Titlebar CSS Regression (`shell.html`):** Restored `.zxd-topbar` dark navy gradient background, bottom hairline, window drag region (`-webkit-app-region: drag`), and `z-index: 30` that were accidentally scoped inside `body.is-macos` in `v3.0.0–v3.0.1`.
 - **Unified Floating Quick-Vera Design (`quick-vera.html`):** Rebuilt Quick-Vera 1:1 with Zen UI Light/Dark tokens and the in-app Vera Command AI header (**Vera · Live**, `ZENVAREX COMMAND AI` subtitle, `3px` cyan top hairline, pill-framed prompt composer with circular cyan send button, crisp close button, global `Esc` dismiss, and live theme syncing).
 - **Stability, Layout & Security Fixes (`main.js`, `shell.html`):**
@@ -112,4 +112,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.2.exe` and `One-Zenvarex-Portable-3.0.2.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.3.exe` and `One-Zenvarex-Portable-3.0.3.exe` directly to **Releases → Latest**.
