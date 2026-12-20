@@ -1204,50 +1204,77 @@
       color: #67e8f9;
     }
 
-    /* In-Window Split View Divider (8px hit target with crisp 1px visual hairline) & Right-Pane Strip */
+    /* In-Window Split View Divider (12px hit target with seamless header cap, track & grip pill) */
     .zxd-split-divider {
       display: none;
       position: fixed;
-      width: 8px;
-      background: transparent;
+      width: 12px;
+      background: linear-gradient(to bottom, #0d1f2d 0px, #0d1f2d 33px, rgba(6, 188, 211, 0.26) 33px, rgba(6, 188, 211, 0.26) 34px, #eaf1f5 34px);
       z-index: 27;
       pointer-events: auto;
       cursor: col-resize;
       touch-action: none;
+      outline: none;
+    }
+    html[data-zx-theme="dark"] .zxd-split-divider {
+      background: linear-gradient(to bottom, #0d1f2d 0px, #0d1f2d 33px, rgba(6, 188, 211, 0.26) 33px, rgba(6, 188, 211, 0.26) 34px, #0a1720 34px);
     }
     .zxd-split-divider::after {
       content: "";
       position: absolute;
-      top: 0;
+      top: 34px;
       bottom: 0;
       left: 50%;
       width: 1px;
       transform: translateX(-50%);
-      background: rgba(6, 188, 211, 0.36);
+      background: rgba(6, 148, 175, 0.45);
       transition: width 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
     }
-    .zxd-split-divider::before {
-      content: "";
+    html[data-zx-theme="dark"] .zxd-split-divider::after {
+      background: rgba(6, 188, 211, 0.42);
+    }
+    .zxd-split-grip {
       position: absolute;
-      top: 50%;
+      top: calc(50% + 17px);
       left: 50%;
-      width: 4px;
-      height: 36px;
+      width: 10px;
+      height: 52px;
       border-radius: 999px;
       transform: translate(-50%, -50%);
-      background: rgba(103, 232, 249, 0.85);
-      opacity: 0;
-      transition: opacity 0.12s ease;
+      background: #0d1f2d;
+      border: 1px solid rgba(6, 188, 211, 0.48);
+      box-shadow: 0 2px 6px rgba(2, 6, 23, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
       pointer-events: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+    }
+    .zxd-split-grip i {
+      display: block;
+      width: 1px;
+      height: 18px;
+      border-radius: 1px;
+      background: rgba(148, 163, 184, 0.85);
+      transition: background-color 0.12s ease;
     }
     .zxd-split-divider:hover::after,
     body.is-split-resizing .zxd-split-divider::after {
-      width: 3px;
+      width: 2px;
       background: #06bcd3;
-      box-shadow: 0 0 10px rgba(6, 188, 211, 0.55);
+      box-shadow: 0 0 8px rgba(6, 188, 211, 0.55);
     }
-    .zxd-split-divider:hover::before,
-    body.is-split-resizing .zxd-split-divider::before { opacity: 1; }
+    .zxd-split-divider:hover .zxd-split-grip,
+    body.is-split-resizing .zxd-split-grip {
+      border-color: #67e8f9;
+      box-shadow: 0 0 12px rgba(6, 188, 211, 0.48);
+      transform: translate(-50%, -50%) scaleY(1.06);
+    }
+    .zxd-split-divider:hover .zxd-split-grip i,
+    body.is-split-resizing .zxd-split-grip i {
+      background: #67e8f9;
+    }
     body.is-split-visible .zxd-split-divider { display: block; }
 
     /* Interactive Split Drag/Drop & Ghost-Resize Stage */
@@ -1534,7 +1561,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.0.5</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.0.6</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1828,7 +1855,7 @@
   </aside>
 
   <!-- In-Window Split View Divider & Right-Pane Header Strip (Ctrl+\) -->
-  <div id="zxd-split-divider" class="zxd-split-divider" role="separator" aria-orientation="vertical" aria-label="Resize Split View divider" title="Drag to resize · Double-click to reset (62 / 38)"></div>
+  <div id="zxd-split-divider" class="zxd-split-divider" role="separator" aria-orientation="vertical" aria-label="Resize Split View divider — drag left or right, double-click to reset to 62 / 38"><span class="zxd-split-grip" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div id="zxd-split-bar" class="zxd-split-bar" role="region" aria-label="Split View Secondary Pane">
     <div class="zxd-split-l">
       <span class="zxd-split-pill">Split</span>
@@ -2181,7 +2208,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.0.5 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.0.6 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2871,7 +2898,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.0.5");
+          const verStr = "v" + (st.version || "3.0.6");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3101,8 +3128,8 @@
 
       function computeDraggedRatio(clientX, rect) {
         const w = Math.max(200, rect.width);
-        const minPx = w >= 760 ? 360 : Math.max(200, Math.min(220, Math.floor((w - 8) / 2)));
-        const maxLeftPx = Math.max(minPx, w - minPx - 8);
+        const minPx = w >= 760 ? 360 : Math.max(200, Math.min(220, Math.floor((w - 12) / 2)));
+        const maxLeftPx = Math.max(minPx, w - minPx - 12);
         const clampedPx = Math.max(minPx, Math.min(maxLeftPx, clientX - rect.left));
         let ratio = clampedPx / w;
         let snapped = false;
@@ -3166,21 +3193,37 @@
         dragState.lastRatio = res.ratio;
         const lp = Math.round(res.ratio * 100);
         if (ghostLine) {
-          ghostLine.style.left = (res.dividerX + 4) + "px";
+          ghostLine.style.left = (res.dividerX + 6) + "px";
           ghostLine.style.top = dragState.rect.top + "px";
           ghostLine.style.height = dragState.rect.height + "px";
         }
         if (ghostPill) {
-          ghostPill.style.left = (res.dividerX + 4) + "px";
+          ghostPill.style.left = (res.dividerX + 6) + "px";
           ghostPill.style.top = Math.max(dragState.rect.top + 32, Math.min(dragState.rect.top + dragState.rect.height - 32, clientY)) + "px";
           ghostPill.textContent = lp + " / " + (100 - lp) + (res.snapped ? " · Snap" : "");
         }
       }
 
       if (splitDivider) {
+        let tipHoverTimer = null;
+        const clearTipHover = () => {
+          if (tipHoverTimer) { clearTimeout(tipHoverTimer); tipHoverTimer = null; }
+          api.splitAction({ action: "hover-divider", hovering: false });
+        };
+        splitDivider.addEventListener("pointerenter", () => {
+          if (dragState || !document.body.classList.contains("is-split-visible")) return;
+          if (tipHoverTimer) clearTimeout(tipHoverTimer);
+          tipHoverTimer = setTimeout(() => {
+            if (!dragState) api.splitAction({ action: "hover-divider", hovering: true });
+          }, 80);
+        });
+        splitDivider.addEventListener("pointerleave", clearTipHover);
+        splitDivider.addEventListener("mouseleave", clearTipHover);
+
         splitDivider.addEventListener("pointerdown", (ev) => {
           if (ev.button !== 0 || !document.body.classList.contains("is-split-visible")) return;
           ev.preventDefault();
+          clearTipHover();
           try { splitDivider.setPointerCapture(ev.pointerId); } catch (_) {}
           const rect = getStageRect();
           dragState = {
@@ -3201,6 +3244,7 @@
 
         splitDivider.addEventListener("dblclick", (ev) => {
           ev.preventDefault();
+          clearTipHover();
           cancelActiveDrag();
           api.splitAction({ action: "ratio", ratio: 0.62 });
         });

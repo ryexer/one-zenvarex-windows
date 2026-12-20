@@ -46,7 +46,7 @@ const TOPBAR_HEIGHT = 44;
 const FIND_BAR_HEIGHT = 38;
 const WORLD_CLOCK_BAR_HEIGHT = 46;
 const SPLIT_HEADER_HEIGHT = 34;
-const SPLIT_DIVIDER_WIDTH = 8;
+const SPLIT_DIVIDER_WIDTH = 12;
 const PROFILES = {
   primary: { id: "primary", label: "Primary (Admin)", shortLabel: "Admin", partition: "" },
   facilitator: { id: "facilitator", label: "Facilitator", shortLabel: "Facilitator", partition: "persist:zx-profile-facilitator" },
@@ -619,6 +619,9 @@ function updateAllViewBounds() {
       entry.view.setVisible(false);
     }
   }
+  if (!layout.active || splitDragActive) {
+    hideSplitTip();
+  }
 }
 
 function getActiveEntry() {
@@ -979,16 +982,84 @@ function startSplitDrag(mode, routeKey) {
   });
 }
 
+let splitTipView = null;
+let splitTipReady = false;
+let splitTipHovered = false;
+let splitTipHideTimer = null;
+
+const SPLIT_TIP_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><style>
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  .wrap{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:#0d1f2d;border:1px solid rgba(6,188,211,0.58);color:#f1f5f9;font-size:11.5px;font-weight:700;letter-spacing:0.01em;white-space:nowrap;box-shadow:0 4px 12px rgba(2,6,23,0.38);}
+  svg{width:13px;height:13px;stroke:#67e8f9;flex-shrink:0;}
+</style></head><body><div class="wrap"><div class="pill"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M2 8h12"/></svg><span>Drag to resize</span></div></div></body></html>`;
+
+function hideSplitTip() {
+  splitTipHovered = false;
+  if (splitTipHideTimer) { clearTimeout(splitTipHideTimer); splitTipHideTimer = null; }
+  if (splitTipView) {
+    try { splitTipView.setVisible(false); } catch (_) {}
+  }
+}
+
+function ensureSplitTipView() {
+  if (splitTipView || !mainWindow || mainWindow.isDestroyed()) return splitTipView;
+  splitTipView = new WebContentsView({
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  splitTipView.setBackgroundColor("#00000000");
+  splitTipView.setVisible(false);
+  splitTipView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  splitTipView.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  splitTipView.webContents.once("did-finish-load", () => {
+    splitTipReady = true;
+    if (splitTipHovered && !splitDragActive) showSplitTip();
+  });
+  mainWindow.contentView.addChildView(splitTipView);
+  splitTipView.webContents.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(SPLIT_TIP_HTML)).catch(() => {});
+  return splitTipView;
+}
+
+function showSplitTip() {
+  if (!mainWindow || mainWindow.isDestroyed() || splitDragActive) return;
+  const rect = getContentRect();
+  const layout = computeSplitLayout(rect);
+  if (!layout.active) { hideSplitTip(); return; }
+  splitTipHovered = true;
+  const view = ensureSplitTipView();
+  if (!view || !splitTipReady) return;
+  const tipW = 148;
+  const tipH = 38;
+  const rightSpace = rect.x + rect.width - (layout.dividerX + SPLIT_DIVIDER_WIDTH);
+  const tipX = rightSpace >= tipW + 14
+    ? layout.dividerX + SPLIT_DIVIDER_WIDTH + 6
+    : Math.max(rect.x + 6, layout.dividerX - tipW - 6);
+  const centerY = rect.y + SPLIT_HEADER_HEIGHT + Math.round((rect.height - SPLIT_HEADER_HEIGHT) / 2);
+  const tipY = Math.max(rect.y + SPLIT_HEADER_HEIGHT + 8, Math.min(rect.y + rect.height - tipH - 8, centerY - Math.round(tipH / 2)));
+  try { mainWindow.contentView.addChildView(view); } catch (_) {}
+  view.setBounds({ x: tipX, y: tipY, width: tipW, height: tipH });
+  view.setVisible(true);
+  if (splitTipHideTimer) clearTimeout(splitTipHideTimer);
+  splitTipHideTimer = setTimeout(hideSplitTip, 3500);
+}
+
 function handleSplitAction(payload) {
   if (!payload || typeof payload !== "object") return;
   const act = String(payload.action || "toggle");
   const reqRoute = typeof payload.routeKey === "string" && ROUTES[payload.routeKey] && payload.routeKey !== "verify" ? payload.routeKey : "";
 
+  if (act === "hover-divider") {
+    if (payload.hovering) showSplitTip();
+    else hideSplitTip();
+    return;
+  }
   if (act === "drag-start") {
+    hideSplitTip();
     startSplitDrag(payload.mode, reqRoute);
     return;
   }
   if (act === "drag-end") {
+    hideSplitTip();
     endSplitDrag(false);
     return;
   }
@@ -1014,6 +1085,7 @@ function handleSplitAction(payload) {
 
   splitDragActive = false;
   splitDragSeq++;
+  hideSplitTip();
 
   if (act === "close") {
     if (splitTab) {
@@ -2870,6 +2942,9 @@ function createTabView(tabKey, overrideUrl) {
   view.setBounds(getContentRect());
   view.setVisible(false);
   mainWindow.contentView.addChildView(view);
+  if (splitTipView) {
+    try { mainWindow.contentView.addChildView(splitTipView); } catch (_) {}
+  }
 
   const entry = {
     key: tabKey,
@@ -3134,6 +3209,7 @@ function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
   splitDragActive = false;
   splitDragSeq++;
+  hideSplitTip();
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
     const oldActive = activeTab;
     previousTab = oldActive;
@@ -3649,8 +3725,9 @@ function createWindow(startHidden) {
       pollLmsNotifications();
     }
   });
-  mainWindow.on("blur", () => endSplitDrag(true));
-  mainWindow.on("hide", () => endSplitDrag(true));
+  mainWindow.on("blur", () => { hideSplitTip(); endSplitDrag(true); });
+  mainWindow.on("hide", () => { hideSplitTip(); endSplitDrag(true); });
+  mainWindow.on("resize", () => hideSplitTip());
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
 
@@ -3663,6 +3740,12 @@ function createWindow(startHidden) {
   });
 
   mainWindow.on("closed", () => {
+    hideSplitTip();
+    if (splitTipView) {
+      try { splitTipView.webContents.close(); } catch (_) {}
+      splitTipView = null;
+      splitTipReady = false;
+    }
     clearPrewarmTimers();
     tabPool.clear();
     if (quickVeraWindow && !quickVeraWindow.isDestroyed()) {
