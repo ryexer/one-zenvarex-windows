@@ -11,28 +11,32 @@
       --qv-card: #ffffff;
       --qv-sub: #f8fafc;
       --qv-bdr: #dbe4ef;
-      --qv-bdr-sub: #e5edf5;
+      --qv-bdr-sub: #e9eff6;
       --qv-txt: #0f172a;
       --qv-txt-2: #334155;
       --qv-mut: #64748b;
       --qv-accent: #06bcd3;
-      --qv-soft-bg: #e3f7fa;
-      --qv-soft-bdr: #a6e6ee;
+      --qv-soft-bg: rgba(6, 188, 211, 0.10);
+      --qv-soft-bdr: rgba(6, 188, 211, 0.34);
       --qv-soft-txt: #0369a1;
+      --qv-ico-bg: #f1f5f9;
+      --qv-ico-bdr: #e2e8f0;
       --qv-shadow: 0 12px 22px -6px rgba(12, 27, 36, 0.22), 0 3px 8px -2px rgba(12, 27, 36, 0.10);
     }
     html[data-zx-theme="dark"] {
       --qv-card: #122330;
       --qv-sub: #0f1f2b;
       --qv-bdr: #243c4f;
-      --qv-bdr-sub: #1e3547;
+      --qv-bdr-sub: #1c3244;
       --qv-txt: #f1f5f9;
       --qv-txt-2: #cbd5e1;
       --qv-mut: #94a3b8;
       --qv-accent: #06bcd3;
-      --qv-soft-bg: rgba(21, 189, 211, 0.16);
-      --qv-soft-bdr: rgba(103, 232, 249, 0.4);
+      --qv-soft-bg: rgba(21, 189, 211, 0.14);
+      --qv-soft-bdr: rgba(103, 232, 249, 0.36);
       --qv-soft-txt: #67e8f9;
+      --qv-ico-bg: rgba(255, 255, 255, 0.05);
+      --qv-ico-bdr: rgba(148, 163, 184, 0.16);
       --qv-shadow: 0 14px 24px -6px rgba(0, 0, 0, 0.48), 0 3px 10px -2px rgba(0, 0, 0, 0.26);
     }
     html, body {
@@ -43,6 +47,7 @@
       overflow: hidden;
       background: transparent;
       font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
     .qv-frame {
       width: 100%;
@@ -59,18 +64,28 @@
       border-radius: 16px;
       background: var(--qv-card);
       border: 1px solid var(--qv-bdr);
-      border-top: 3px solid var(--qv-accent);
       box-shadow: var(--qv-shadow);
       color: var(--qv-txt);
       overflow: hidden;
       position: relative;
+    }
+    .qv-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #15bdd3 0%, #20419a 100%);
+      z-index: 6;
+      pointer-events: none;
     }
     .qv-drop-mask {
       display: none;
       position: absolute;
       inset: 0;
       z-index: 20;
-      background: rgba(227, 247, 250, 0.94);
+      background: rgba(227, 247, 250, 0.95);
       border: 2px dashed var(--qv-accent);
       border-radius: 14px;
       align-items: center;
@@ -83,54 +98,55 @@
       pointer-events: none;
     }
     html[data-zx-theme="dark"] .qv-drop-mask {
-      background: rgba(18, 35, 48, 0.94);
+      background: rgba(18, 35, 48, 0.95);
       color: #67e8f9;
     }
     .qv-card.is-dragover .qv-drop-mask { display: flex; }
 
-    /* 1:1 Calm Executive Header mirroring Vera Command AI Drawer (.zx-vcmd-hd) */
+    /* Unified Top Surface (Header + Search + Quiet Queue Strip) */
+    .qv-top {
+      background: var(--qv-card);
+      border-bottom: 1px solid var(--qv-bdr-sub);
+      flex-shrink: 0;
+    }
     .qv-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 14px;
-      background: var(--qv-card);
-      border-bottom: 1px solid var(--qv-bdr-sub);
+      padding: 13px 15px 8px;
       -webkit-app-region: drag;
-      flex-shrink: 0;
     }
     .qv-hd-l {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       min-width: 0;
     }
     .qv-vav {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
       background: linear-gradient(145deg, #f0fbfe 0%, #eef2ff 100%);
-      border: 1px solid rgba(21, 189, 211, 0.36);
-      -webkit-app-region: no-drag;
+      border: 1px solid rgba(21, 189, 211, 0.34);
+      flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .qv-vav {
       background: linear-gradient(145deg, #172a44 0%, #0f1f2b 100%);
-      border-color: rgba(103, 232, 249, 0.4);
+      border-color: rgba(103, 232, 249, 0.36);
     }
     .qv-hd-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
     .qv-trow { display: flex; align-items: center; gap: 7px; }
-    .qv-trow h2 {
+    .qv-hd h2 {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.01em;
       color: var(--qv-txt);
-      line-height: 1.2;
+      line-height: 1.1;
     }
     .qv-live-pill {
       display: inline-flex;
@@ -139,11 +155,10 @@
       padding: 2px 7px;
       border-radius: 999px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 700;
       background: #ecfdf5;
-      color: #047857;
+      color: #059669;
       border: 1px solid #a7f3d0;
-      line-height: 1.1;
     }
     .qv-live-pill::before {
       content: "";
@@ -155,43 +170,30 @@
     }
     html[data-zx-theme="dark"] .qv-live-pill {
       background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(52, 211, 153, 0.38);
+      border-color: rgba(52, 211, 153, 0.36);
       color: #6ee7b7;
     }
     .qv-sub {
-      font-size: 10px;
+      font-size: 9.8px;
       font-weight: 700;
-      letter-spacing: 0.055em;
-      text-transform: uppercase;
       color: var(--qv-mut);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
     .qv-hd-r {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-shrink: 0;
       -webkit-app-region: no-drag;
     }
-    .qv-prof-badge {
-      display: inline-flex;
-      align-items: center;
-      height: 24px;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: var(--qv-sub);
-      border: 1px solid var(--qv-bdr);
-      color: var(--qv-mut);
-      font-size: 10.5px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
     .qv-xbtn {
-      width: 28px;
-      height: 28px;
+      width: 27px;
+      height: 27px;
       border-radius: 8px;
       border: 1px solid var(--qv-bdr);
-      background: var(--qv-sub);
-      color: var(--qv-txt-2);
+      background: transparent;
+      color: var(--qv-mut);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -208,11 +210,11 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      height: 28px;
+      height: 27px;
       padding: 0 9px;
       border-radius: 8px;
       border: 1px solid var(--qv-bdr);
-      background: var(--qv-sub);
+      background: transparent;
       color: var(--qv-mut);
       font-family: inherit;
       font-size: 11px;
@@ -231,32 +233,34 @@
       color: var(--qv-soft-txt);
     }
 
-    /* Unified Prompt Composer Row (mirrors Vera Command Pill Input) */
+    /* Seamless Search Bar */
     .qv-prompt-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      background: var(--qv-sub);
-      border-bottom: 1px solid var(--qv-bdr-sub);
-      flex-shrink: 0;
+      padding: 2px 15px 9px;
     }
     .qv-in-wrap {
       flex: 1;
-      min-width: 0;
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 38px;
+      height: 39px;
       padding: 0 5px 0 13px;
-      border-radius: 999px;
-      background: var(--qv-card);
+      border-radius: 11px;
+      background: var(--qv-sub);
       border: 1.5px solid var(--qv-bdr);
-      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
     }
     .qv-in-wrap:focus-within {
+      background: var(--qv-card);
       border-color: var(--qv-accent);
       box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.14);
+    }
+    .qv-in-ico {
+      color: var(--qv-mut);
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
     }
     .qv-in {
       flex: 1;
@@ -266,7 +270,7 @@
       background: transparent;
       color: var(--qv-txt);
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13.4px;
       font-weight: 600;
       outline: none;
       user-select: text;
@@ -275,7 +279,7 @@
     .qv-send {
       width: 28px;
       height: 28px;
-      border-radius: 50%;
+      border-radius: 8px;
       border: none;
       background: var(--qv-accent);
       color: #ffffff;
@@ -289,42 +293,43 @@
     .qv-send:hover { background: #089eb2; }
     .qv-send:active { transform: scale(0.95); }
 
-    /* Live Queue Status Strip (matches Vera Command Queue Pills) */
+    /* Live Queue Status Strip — Zero-Count Ghost Pills vs Active Amber Alerts */
     .qv-queues {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 14px;
-      background: var(--qv-card);
-      border-bottom: 1px solid var(--qv-bdr-sub);
+      padding: 0 15px 10px;
       overflow-x: auto;
-      flex-shrink: 0;
     }
     .qv-queues::-webkit-scrollbar { height: 0; }
     .qv-qpill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 24px;
-      padding: 0 9px;
+      height: 23px;
+      padding: 0 8.5px;
       border-radius: 999px;
-      border: 1px solid var(--qv-bdr);
-      background: var(--qv-sub);
-      color: var(--qv-txt-2);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: transparent;
+      color: var(--qv-mut);
       font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10.8px;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+      opacity: 0.78;
+      transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
     }
     .qv-qpill:hover {
+      opacity: 1;
       border-color: var(--qv-accent);
       background: var(--qv-soft-bg);
       color: var(--qv-soft-txt);
     }
     .qv-qpill.is-alert {
+      opacity: 1;
+      font-weight: 700;
       background: #fffbeb;
       border-color: #fcd34d;
       color: #b45309;
@@ -337,6 +342,9 @@
       background: #f59e0b;
       display: inline-block;
     }
+    html[data-zx-theme="dark"] .qv-qpill {
+      border-color: rgba(148, 163, 184, 0.22);
+    }
     html[data-zx-theme="dark"] .qv-qpill.is-alert {
       background: rgba(245, 158, 11, 0.16);
       border-color: rgba(251, 191, 36, 0.42);
@@ -348,21 +356,22 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 10px 14px 12px;
+      padding: 9px 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       background: var(--qv-card);
     }
     .qv-body::-webkit-scrollbar { width: 5px; }
     .qv-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
 
-    /* Smart Context Card (Clipboard / Dropped File Triage — Zen UI Inset Well) */
+    /* Smart Context Card (Clipboard / Dropped File Triage) */
     .qv-ctx-box {
       display: none;
       flex-direction: column;
       gap: 7px;
-      padding: 10px 12px;
+      margin: 0 3px;
+      padding: 9px 11px;
       border-radius: 11px;
       background: linear-gradient(90deg, #f0fbfd 0%, #f7fcfd 100%);
       border: 1px solid #ccebf3;
@@ -387,7 +396,7 @@
       gap: 8px;
     }
     .qv-ctx-lbl {
-      font-size: 10px;
+      font-size: 9.8px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -396,7 +405,7 @@
     .qv-ctx-box.is-warn .qv-ctx-lbl { color: #b45309; }
     html[data-zx-theme="dark"] .qv-ctx-box.is-warn .qv-ctx-lbl { color: #fde68a; }
     .qv-ctx-val {
-      font-size: 12.6px;
+      font-size: 12.4px;
       font-weight: 700;
       color: var(--qv-txt);
       white-space: nowrap;
@@ -412,14 +421,14 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 27px;
-      padding: 0 10px;
+      height: 26px;
+      padding: 0 9px;
       border-radius: 7px;
       border: 1px solid var(--qv-bdr);
       background: var(--qv-card);
       color: var(--qv-txt);
       font-family: inherit;
-      font-size: 11.4px;
+      font-size: 11.2px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -431,77 +440,155 @@
       color: var(--qv-soft-txt);
     }
 
-    /* Section Label & Action Rows */
-    .qv-sec-t {
-      font-size: 10px;
+    /* Group Labels & Clean Transparent Action Rows */
+    .qv-sec-t,
+    .qv-grp-lbl {
+      font-size: 9.8px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.065em;
+      letter-spacing: 0.07em;
       color: var(--qv-mut);
-      margin: 2px 0 -4px;
+      padding: 2px 8px 0;
+    }
+    .qv-sec-t.is-hidden { display: none; }
+    .qv-grp-lbl:not(:first-child) {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--qv-bdr-sub);
     }
     .qv-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
     .qv-item {
+      position: relative;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
       width: 100%;
-      padding: 8px 11px;
+      padding: 7px 10px;
       border-radius: 10px;
       border: 1px solid transparent;
-      background: var(--qv-sub);
+      background: transparent;
       color: var(--qv-txt);
       font-family: inherit;
       text-align: left;
       cursor: pointer;
-      transition: border-color 0.12s ease, background-color 0.12s ease;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
     }
-    .qv-item:hover, .qv-item.is-sel {
+    .qv-item.is-sel {
       background: var(--qv-soft-bg);
       border-color: var(--qv-soft-bdr);
     }
-    .qv-item-l { min-width: 0; flex: 1; }
-    .qv-item-l strong { display: block; font-size: 12.6px; font-weight: 800; color: var(--qv-txt); line-height: 1.25; }
-    .qv-item-l span { display: block; font-size: 11.2px; color: var(--qv-mut); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .qv-tag {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2.5px 7px;
-      border-radius: 6px;
-      background: var(--qv-card);
-      border: 1px solid var(--qv-bdr);
-      color: var(--qv-txt-2);
-      white-space: nowrap;
-      flex-shrink: 0;
+    .qv-item.is-sel::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 2.5px;
+      border-radius: 0 3px 3px 0;
+      background: var(--qv-accent);
     }
-    .qv-item.is-sel .qv-tag {
+    .qv-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--qv-ico-bg);
+      border: 1px solid var(--qv-ico-bdr);
+      color: var(--qv-mut);
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .qv-ico svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+    .qv-item.is-sel .qv-ico {
+      background: var(--qv-card);
       border-color: var(--qv-soft-bdr);
       color: var(--qv-soft-txt);
     }
+    .qv-item-l { min-width: 0; flex: 1; }
+    .qv-item-l strong {
+      display: block;
+      font-size: 12.6px;
+      font-weight: 700;
+      color: var(--qv-txt);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qv-item.is-sel .qv-item-l strong { color: var(--qv-txt); font-weight: 800; }
+    .qv-item-l span {
+      display: block;
+      font-size: 11.2px;
+      color: var(--qv-mut);
+      margin-top: 1.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qv-row-r {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .qv-row-kbd {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--qv-sub);
+      border: 1px solid var(--qv-bdr);
+      color: var(--qv-mut);
+      white-space: nowrap;
+    }
+    .qv-item.is-sel .qv-row-kbd {
+      background: var(--qv-card);
+      border-color: var(--qv-soft-bdr);
+      color: var(--qv-soft-txt);
+    }
+    .qv-row-ret {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--qv-soft-txt);
+      opacity: 0;
+      transform: translateX(-3px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      padding: 0 2px;
+    }
+    .qv-item.is-sel .qv-row-ret {
+      opacity: 1;
+      transform: translateX(0);
+    }
 
-    /* Footer Hints */
+    /* Quiet Footer Hints + Subtle Workspace Label */
     .qv-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-top: 1px solid var(--qv-bdr-sub);
       background: var(--qv-sub);
-      font-size: 10.6px;
+      font-size: 10.4px;
       font-weight: 600;
       color: var(--qv-mut);
       flex-shrink: 0;
     }
-    .qv-hints { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .qv-hints { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
     .qv-hints kbd {
       font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 9.8px;
+      font-size: 9.6px;
       font-weight: 700;
       padding: 1.5px 5px;
       border-radius: 4px;
@@ -509,6 +596,18 @@
       border: 1px solid var(--qv-bdr);
       color: var(--qv-txt-2);
     }
+    .qv-foot-r {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .qv-foot-prof {
+      color: var(--qv-txt-2);
+      font-weight: 700;
+    }
+    .qv-foot-sep { opacity: 0.45; }
   </style>
 </head>
 <body>
@@ -519,52 +618,56 @@
         <div style="font-size:11.5px;font-weight:600;opacity:.85;">Vera will stage smart triage actions immediately</div>
       </div>
 
-      <div class="qv-hd">
-        <div class="qv-hd-l">
-          <span class="qv-vav" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-              <defs>
-                <linearGradient id="qvL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="50%" stop-color="#0284C7"/><stop offset="100%" stop-color="#3730A3"/></linearGradient>
-                <linearGradient id="qvR" x1="56" y1="10" x2="26" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="48%" stop-color="#0369A1"/><stop offset="100%" stop-color="#4338CA"/></linearGradient>
-                <linearGradient id="qvF" x1="16" y1="30" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0EA5E9"/><stop offset="52%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient>
-                <linearGradient id="qvS" x1="20" y1="13" x2="44" y2="39" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#D97706"/><stop offset="42%" stop-color="#F59E0B"/><stop offset="78%" stop-color="#FDE047"/><stop offset="100%" stop-color="#FEF08A"/></linearGradient>
-              </defs>
-              <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="url(#qvL)"/>
-              <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.2 44.6L55 12.5Z" fill="url(#qvR)"/>
-              <path d="M16.6 29.5C20.8 34.4 25.4 38.6 28.4 44.2C30.4 48 33.4 48.2 36.4 44.8C40.1 40.6 44.2 35.8 48.4 29.5L42.8 43.8C39.6 51.4 35.8 54.8 32 54.8C28.2 54.8 24.4 51.4 21.2 43.8L16.6 29.5Z" fill="url(#qvF)" fill-opacity="0.94"/>
-              <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="url(#qvS)" stroke="#B45309" stroke-opacity="0.45" stroke-width="1.15" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <div class="qv-hd-t">
-            <div class="qv-trow">
-              <h2>Vera</h2>
-              <span class="qv-live-pill">Live</span>
+      <div class="qv-top">
+        <div class="qv-hd">
+          <div class="qv-hd-l">
+            <span class="qv-vav" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="qvL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="50%" stop-color="#0284C7"/><stop offset="100%" stop-color="#3730A3"/></linearGradient>
+                  <linearGradient id="qvR" x1="56" y1="10" x2="26" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="48%" stop-color="#0369A1"/><stop offset="100%" stop-color="#4338CA"/></linearGradient>
+                  <linearGradient id="qvF" x1="16" y1="30" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0EA5E9"/><stop offset="52%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient>
+                  <linearGradient id="qvS" x1="20" y1="13" x2="44" y2="39" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#D97706"/><stop offset="42%" stop-color="#F59E0B"/><stop offset="78%" stop-color="#FDE047"/><stop offset="100%" stop-color="#FEF08A"/></linearGradient>
+                </defs>
+                <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="url(#qvL)"/>
+                <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.2 44.6L55 12.5Z" fill="url(#qvR)"/>
+                <path d="M16.6 29.5C20.8 34.4 25.4 38.6 28.4 44.2C30.4 48 33.4 48.2 36.4 44.8C40.1 40.6 44.2 35.8 48.4 29.5L42.8 43.8C39.6 51.4 35.8 54.8 32 54.8C28.2 54.8 24.4 51.4 21.2 43.8L16.6 29.5Z" fill="url(#qvF)" fill-opacity="0.94"/>
+                <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="url(#qvS)" stroke="#B45309" stroke-opacity="0.45" stroke-width="1.15" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="qv-hd-t">
+              <div class="qv-trow">
+                <h2>Vera</h2>
+                <span class="qv-live-pill">Live</span>
+              </div>
+              <span class="qv-sub">Zenvarex Command AI</span>
             </div>
-            <span class="qv-sub">Zenvarex Command AI</span>
+          </div>
+          <div class="qv-hd-r">
+            <button type="button" id="qv-pin" class="qv-pinbtn is-pinned" aria-pressed="true" title="Pinned open — stays visible when switching apps or dragging files. Click to auto-hide on focus loss.">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
+              <span id="qv-pin-lbl">Pinned</span>
+            </button>
+            <button type="button" id="qv-close" class="qv-xbtn" title="Dismiss Quick Vera (Esc)" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
           </div>
         </div>
-        <div class="qv-hd-r">
-          <span id="qv-prof" class="qv-prof-badge">Primary (Admin)</span>
-          <button type="button" id="qv-pin" class="qv-pinbtn is-pinned" aria-pressed="true" title="Pinned open — stays visible when switching apps or dragging files. Click to auto-hide on focus loss.">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
-            <span id="qv-pin-lbl">Pinned</span>
-          </button>
-          <button type="button" id="qv-close" class="qv-xbtn" title="Dismiss Quick Vera (Esc)" aria-label="Close">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
-        </div>
-      </div>
 
-      <div class="qv-prompt-bar">
-        <div class="qv-in-wrap">
-          <input type="text" id="qv-in" class="qv-in" placeholder="Ask Vera anything, type /module to jump, or drop a file..." autocomplete="off" />
-          <button type="button" id="qv-send" class="qv-send" title="Run in Vera Command AI (Enter)" aria-label="Send">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-          </button>
+        <div class="qv-prompt-bar">
+          <div class="qv-in-wrap">
+            <span class="qv-in-ico" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </span>
+            <input type="text" id="qv-in" class="qv-in" placeholder="Ask Vera anything, type /module to jump, or drop a file..." autocomplete="off" />
+            <button type="button" id="qv-send" class="qv-send" title="Run in Vera Command AI (Enter)" aria-label="Send">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div id="qv-queues" class="qv-queues"></div>
+        <div id="qv-queues" class="qv-queues"></div>
+      </div>
 
       <div class="qv-body">
         <div id="qv-drop-box" class="qv-ctx-box is-warn">
@@ -585,18 +688,22 @@
           <div id="qv-clip-acts" class="qv-ctx-acts"></div>
         </div>
 
-        <div class="qv-sec-t" id="qv-sec-t">Quick Vera Actions &amp; Modules</div>
-        <div id="qv-list" class="qv-list"></div>
+        <div class="qv-sec-t is-hidden" id="qv-sec-t"></div>
+        <div id="qv-list" class="qv-list" role="listbox" aria-label="Quick Vera actions and modules"></div>
       </div>
 
       <div class="qv-foot">
         <div class="qv-hints">
           <span><kbd>Enter</kbd> Run</span>
-          <span><kbd>Shift+Enter</kbd> Split View</span>
+          <span><kbd>Shift+Enter</kbd> Split</span>
           <span><kbd>↑↓</kbd> Select</span>
           <span><kbd>Esc</kbd> Close</span>
         </div>
-        <span>Drop receipt or CSV anytime</span>
+        <div class="qv-foot-r">
+          <span id="qv-prof" class="qv-foot-prof">Primary (Admin)</span>
+          <span class="qv-foot-sep" aria-hidden="true">·</span>
+          <span>Drop receipt or CSV</span>
+        </div>
       </div>
     </div>
   </div>
@@ -605,6 +712,9 @@
     (function () {
       const api = window.ONE_ZENVAREX_QUICK_VERA;
       if (!api) return;
+
+      const isMac = api.platform === "darwin";
+      const kMod = isMac ? "⌘" : "Ctrl+";
 
       const card = document.getElementById("qv-card");
       const inp = document.getElementById("qv-in");
@@ -628,23 +738,39 @@
       const listEl = document.getElementById("qv-list");
       const profEl = document.getElementById("qv-prof");
 
+      const ICONS = {
+        vera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3z"></path></svg>',
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>',
+        registrations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>',
+        chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+        "master-schedule": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+        attendance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M9 14l2 2 4-4"></path></svg>',
+        materials: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>',
+        analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>',
+        coaching: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M6 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path></svg>',
+        exams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>',
+        certificates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"></path></svg>',
+        courses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>',
+        automations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>'
+      };
+
       const BASE_ITEMS = [
-        { type: "vera", title: "60-Second Executive Briefing", sub: "Summarize pending proofs, unread chats, and next 48h cohort readiness", tag: "Vera AI", prompt: "Give me a concise 60-second executive operational briefing: pending registrations & proofs, unread learner chats, facilitator schedule conflicts, and cohorts missing Zoom or materials.", kw: "brief morning summary status pulse" },
-        { type: "vera", title: "Audit Pending Payment Proofs", sub: "Review risk flags and stage safe approval actions", tag: "Vera AI", prompt: "Audit our pending payment proof queue — highlight safe approvals vs. high-risk or missing receipts and stage next steps.", kw: "proof receipt payment audit gcash maya" },
-        { type: "vera", title: "Triage Unread Learner Live Chats", sub: "Summarize active learner threads and draft concise replies", tag: "Vera AI", prompt: "Summarize all unread learner live chats and draft concise replies for my approval.", kw: "chat messages reply support inbox" },
-        { type: "vera", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", tag: "Vera AI", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
-        { type: "route", routeKey: "home", title: "/home — Action Inbox", sub: "Return to unified executive dashboard", tag: "Module", kw: "home inbox dashboard" },
-        { type: "route", routeKey: "registrations", title: "/registrations — Registrations & Proofs", sub: "Approve enrollments and verify receipts", tag: "Module", kw: "registrations proofs payments pending" },
-        { type: "route", routeKey: "chat", title: "/chat — Learner Live Chat", sub: "Open real-time learner support & calls", tag: "Module", kw: "chat support messages" },
-        { type: "route", routeKey: "master-schedule", title: "/schedule — Master Schedule Radar", sub: "7-day concurrent facilitator timetable", tag: "Module", kw: "schedule radar facilitator timetable" },
-        { type: "route", routeKey: "attendance", title: "/attendance — Attendance & Classes", sub: "Live sessions, attendance & Zoom links", tag: "Module", kw: "attendance classes sessions" },
-        { type: "route", routeKey: "materials", title: "/materials — Training Materials", sub: "Manage handouts, decks & downloads", tag: "Module", kw: "materials handouts slides files" },
-        { type: "route", routeKey: "analytics", title: "/analytics — Core Analytics", sub: "Revenue, cohorts & enrollment trends", tag: "Module", kw: "analytics revenue stats" },
-        { type: "route", routeKey: "coaching", title: "/coaching — 1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", tag: "Module", kw: "coaching 1on1 mentor" },
-        { type: "route", routeKey: "exams", title: "/exams — Assessments & Capstones", sub: "Grade exams and capstone submissions", tag: "Module", kw: "exams capstones assessments" },
-        { type: "route", routeKey: "certificates", title: "/certificates — Certificates & Badges", sub: "Issue and send digital credentials", tag: "Module", kw: "certificates badges verify" },
-        { type: "route", routeKey: "courses", title: "/courses — Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", tag: "Module", kw: "courses batches belts" },
-        { type: "route", routeKey: "automations", title: "/automations — Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", tag: "Module", kw: "automations cron reminders" }
+        { type: "vera", ico: "vera", title: "60-Second Executive Briefing", sub: "Summarize pending proofs, unread chats, and next 48h cohort readiness", prompt: "Give me a concise 60-second executive operational briefing: pending registrations & proofs, unread learner chats, facilitator schedule conflicts, and cohorts missing Zoom or materials.", kw: "brief morning summary status pulse" },
+        { type: "vera", ico: "vera", title: "Audit Pending Payment Proofs", sub: "Review risk flags and stage safe approval actions", prompt: "Audit our pending payment proof queue — highlight safe approvals vs. high-risk or missing receipts and stage next steps.", kw: "proof receipt payment audit gcash maya" },
+        { type: "vera", ico: "vera", title: "Triage Unread Learner Live Chats", sub: "Summarize active learner threads and draft concise replies", prompt: "Summarize all unread learner live chats and draft concise replies for my approval.", kw: "chat messages reply support inbox" },
+        { type: "vera", ico: "vera", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
+        { type: "route", ico: "home", routeKey: "home", title: "/home — Action Inbox", sub: "Return to unified executive dashboard", kbd: kMod + "1", kw: "home inbox dashboard" },
+        { type: "route", ico: "registrations", routeKey: "registrations", title: "/registrations — Registrations & Proofs", sub: "Approve enrollments and verify receipts", kbd: kMod + "2", kw: "registrations proofs payments pending" },
+        { type: "route", ico: "chat", routeKey: "chat", title: "/chat — Learner Live Chat", sub: "Open real-time learner support & calls", kbd: kMod + "6", kw: "chat support messages" },
+        { type: "route", ico: "master-schedule", routeKey: "master-schedule", title: "/schedule — Master Schedule Radar", sub: "7-day concurrent facilitator timetable", kbd: kMod + "Shift+M", kw: "schedule radar facilitator timetable" },
+        { type: "route", ico: "attendance", routeKey: "attendance", title: "/attendance — Attendance & Classes", sub: "Live sessions, attendance & Zoom links", kbd: kMod + "3", kw: "attendance classes sessions" },
+        { type: "route", ico: "materials", routeKey: "materials", title: "/materials — Training Materials", sub: "Manage handouts, decks & downloads", kbd: kMod + "4", kw: "materials handouts slides files" },
+        { type: "route", ico: "analytics", routeKey: "analytics", title: "/analytics — Core Analytics", sub: "Revenue, cohorts & enrollment trends", kbd: kMod + "Shift+A", kw: "analytics revenue stats" },
+        { type: "route", ico: "coaching", routeKey: "coaching", title: "/coaching — 1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", kbd: kMod + "7", kw: "coaching 1on1 mentor" },
+        { type: "route", ico: "exams", routeKey: "exams", title: "/exams — Assessments & Capstones", sub: "Grade exams and capstone submissions", kbd: kMod + "5", kw: "exams capstones assessments" },
+        { type: "route", ico: "certificates", routeKey: "certificates", title: "/certificates — Certificates & Badges", sub: "Issue and send digital credentials", kbd: kMod + "8", kw: "certificates badges verify" },
+        { type: "route", ico: "courses", routeKey: "courses", title: "/courses — Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", kbd: kMod + "9", kw: "courses batches belts" },
+        { type: "route", ico: "automations", routeKey: "automations", title: "/automations — Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", kbd: "", kw: "automations cron reminders" }
       ];
 
       let filteredItems = BASE_ITEMS.slice(0, 6);
@@ -694,12 +820,22 @@
         boxEl.classList.add("is-show");
       }
 
+      function appendGroupLabel(text) {
+        const lbl = document.createElement("div");
+        lbl.className = "qv-grp-lbl";
+        lbl.textContent = text;
+        listEl.appendChild(lbl);
+      }
+
       function renderList() {
         const q = (inp.value || "").trim().toLowerCase();
+        let groupedDefault = false;
         if (!q) {
-          secTitle.textContent = "Quick Vera Actions & Modules";
+          groupedDefault = true;
+          secTitle.classList.add("is-hidden");
           filteredItems = BASE_ITEMS.slice(0, 6);
         } else {
+          secTitle.classList.remove("is-hidden");
           const clean = q.startsWith("/") ? q.slice(1) : q;
           const matches = BASE_ITEMS.filter((it) => {
             return it.title.toLowerCase().includes(clean) || it.sub.toLowerCase().includes(clean) || (it.kw && it.kw.includes(clean));
@@ -710,16 +846,30 @@
           } else {
             secTitle.textContent = matches.length ? "Ask Vera or Jump to Module" : "Ask Vera Command AI";
             filteredItems = [
-              { type: "vera", title: 'Ask Vera: "' + inp.value.trim() + '"', sub: "Open Vera Command AI in One Zenvarex and run this prompt immediately", tag: "Enter ↵", prompt: inp.value.trim() }
+              { type: "vera", ico: "vera", title: 'Ask Vera: "' + inp.value.trim() + '"', sub: "Open Vera Command AI in One Zenvarex and run this prompt immediately", kbd: "", prompt: inp.value.trim() }
             ].concat(matches.slice(0, 5));
           }
         }
         if (selIdx >= filteredItems.length) selIdx = 0;
         listEl.innerHTML = "";
+        let lastGrp = "";
         filteredItems.forEach((it, idx) => {
+          if (groupedDefault) {
+            const grp = it.type === "route" ? "Modules" : "Vera Actions";
+            if (grp !== lastGrp) {
+              appendGroupLabel(grp);
+              lastGrp = grp;
+            }
+          }
           const btn = document.createElement("button");
           btn.type = "button";
+          btn.setAttribute("role", "option");
           btn.className = "qv-item" + (idx === selIdx ? " is-sel" : "");
+
+          const ico = document.createElement("span");
+          ico.className = "qv-ico";
+          ico.setAttribute("aria-hidden", "true");
+          ico.innerHTML = ICONS[it.ico] || ICONS.vera;
 
           const l = document.createElement("div");
           l.className = "qv-item-l";
@@ -730,12 +880,23 @@
           l.appendChild(st);
           l.appendChild(sp);
 
-          const tg = document.createElement("span");
-          tg.className = "qv-tag";
-          tg.textContent = it.tag;
+          const r = document.createElement("span");
+          r.className = "qv-row-r";
+          if (it.kbd) {
+            const kb = document.createElement("kbd");
+            kb.className = "qv-row-kbd";
+            kb.textContent = it.kbd;
+            r.appendChild(kb);
+          }
+          const ret = document.createElement("span");
+          ret.className = "qv-row-ret";
+          ret.setAttribute("aria-hidden", "true");
+          ret.textContent = "↵";
+          r.appendChild(ret);
 
+          btn.appendChild(ico);
           btn.appendChild(l);
-          btn.appendChild(tg);
+          btn.appendChild(r);
           btn.addEventListener("mousemove", (ev) => {
             if (ev.clientX === lastMouseX && ev.clientY === lastMouseY) return;
             lastMouseX = ev.clientX;

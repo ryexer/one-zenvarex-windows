@@ -27,6 +27,7 @@ const curPath = (window.location && window.location.pathname) ? String(window.lo
 
 if (window.location && window.location.protocol === "file:" && curPath.endsWith("/quick-vera.html")) {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_QUICK_VERA", {
+    platform: process.platform,
     ready: () => ipcRenderer.send("zx-qv-ready"),
     close: () => ipcRenderer.send("zx-qv-close"),
     togglePin: () => ipcRenderer.send("zx-qv-toggle-pin"),

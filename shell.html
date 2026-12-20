@@ -1261,7 +1261,22 @@
       flex-shrink: 0;
     }
     .zxd-nav-btn.is-split .zxd-split-tag { display: inline-flex; }
-    body.is-collapsed .zxd-split-tag { display: none; }
+    body.is-collapsed .zxd-nav-btn.is-split .zxd-split-tag { display: none; }
+    body.is-collapsed .zxd-nav-btn.is-split {
+      background: rgba(6, 188, 211, 0.12);
+      border-color: rgba(6, 188, 211, 0.28);
+    }
+    body.is-collapsed .zxd-nav-btn.is-split svg { stroke: #67e8f9; }
+    body.is-collapsed .zxd-nav-btn.is-split::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 4px 0 0 4px;
+      background: var(--zx-cyan);
+    }
 
     /* Topbar active state for Split View button */
     .zxd-tbtn { position: relative; }
@@ -1284,12 +1299,12 @@
       color: #67e8f9;
     }
 
-    /* In-Window Split View Divider (12px hit target with seamless header cap, track & grip pill) */
+    /* In-Window Split View Divider (12px full-height uniform gutter, continuous track & grip pill) */
     .zxd-split-divider {
       display: none;
       position: fixed;
       width: 12px;
-      background: linear-gradient(to bottom, #0d1f2d 0px, #0d1f2d 33px, rgba(6, 188, 211, 0.26) 33px, rgba(6, 188, 211, 0.26) 34px, #eaf1f5 34px);
+      background: #eaf1f5;
       z-index: 27;
       pointer-events: auto;
       cursor: col-resize;
@@ -1297,12 +1312,12 @@
       outline: none;
     }
     html[data-zx-theme="dark"] .zxd-split-divider {
-      background: linear-gradient(to bottom, #0d1f2d 0px, #0d1f2d 33px, rgba(6, 188, 211, 0.26) 33px, rgba(6, 188, 211, 0.26) 34px, #0a1720 34px);
+      background: #0a1720;
     }
     .zxd-split-divider::after {
       content: "";
       position: absolute;
-      top: 34px;
+      top: 0;
       bottom: 0;
       left: 50%;
       width: 1px;
@@ -1537,6 +1552,7 @@
       z-index: 24;
       padding: 0 10px;
       background: linear-gradient(90deg, #0d1f2d 0%, #112840 100%);
+      border-left: 1px solid rgba(6, 188, 211, 0.22);
       border-bottom: 1px solid rgba(6, 188, 211, 0.26);
       align-items: center;
       justify-content: space-between;
@@ -1997,7 +2013,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.6</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.7</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2642,7 +2658,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.6 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.7 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3479,7 +3495,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.6");
+          const verStr = "v" + (st.version || "3.1.7");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
