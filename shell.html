@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>One Zenvarex</title>
+  <script>(function(){try{var q=new URLSearchParams(location.search);if(q.get("theme")==="dark")document.documentElement.setAttribute("data-zx-theme","dark");}catch(_){}})();</script>
   <style>
     :root {
       --zx-topbar-h: 44px;
@@ -515,20 +516,32 @@
     }
     .zxd-mode-pill.is-wp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 
-    /* Branded Shimmer Loading Canvas (shown ONLY while an uncached tab initializes cleanly before first paint) */
-    .zxd-canvas {
+    /* Calm Zen UI Pane-Exact Loading Canvas (matches 1600px module grid & Split View bounds 1:1) */
+    .zxd-canvas,
+    .zxd-split-canvas {
       position: fixed;
       top: var(--zx-topbar-h);
       left: var(--zx-side-w);
       right: 0;
       bottom: 0;
-      padding: 18px 22px;
+      padding: 18px 18px 24px 18px;
       background: var(--zx-canvas);
       overflow: hidden;
       z-index: 5;
+      box-sizing: border-box;
     }
+    .zxd-split-canvas {
+      display: none;
+      right: auto;
+      bottom: auto;
+    }
+    body.is-split-visible .zxd-split-canvas { display: block; }
+    body.is-settings-open .zxd-split-canvas,
+    body.is-shortcuts-open .zxd-split-canvas,
+    body.is-tour-open .zxd-split-canvas { display: none; }
     .zxd-skel-inner {
-      max-width: 1400px;
+      width: 100%;
+      max-width: min(1600px, 100%);
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -538,42 +551,89 @@
       border-radius: 14px;
       background: linear-gradient(90deg, var(--zx-skel-a) 25%, var(--zx-skel-b) 50%, var(--zx-skel-a) 75%);
       background-size: 200% 100%;
-      animation: zxdShimmer 1.3s ease-in-out infinite;
+      animation: zxdShimmer 1.35s ease-in-out infinite;
     }
     @keyframes zxdShimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
     .zxd-skel-hdr {
+      position: relative;
+      overflow: hidden;
       height: 76px;
-      background: linear-gradient(135deg, #0c1b24 0%, #15316b 55%, #20419a 100%);
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      box-shadow: 0 4px 16px rgba(12, 27, 36, 0.045);
       display: flex;
       align-items: center;
-      padding: 0 22px;
+      padding: 0 20px;
       gap: 12px;
-      color: #ffffff;
+      color: #0c1b24;
+      animation: none;
+    }
+    .zxd-skel-hdr::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #15bdd3 0%, #20419a 100%);
+    }
+    html[data-zx-theme="dark"] .zxd-skel-hdr {
+      background: #122330;
+      border-color: #243c4f;
+      color: #f1f5f9;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     }
     .zxd-skel-spin {
-      width: 20px;
-      height: 20px;
-      border: 2.5px solid rgba(255, 255, 255, 0.22);
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(15, 23, 42, 0.12);
       border-top-color: #06bcd3;
       border-radius: 50%;
+      flex-shrink: 0;
       animation: zxdSpin .75s linear infinite;
     }
-    .zxd-skel-hdr strong { font-size: 16px; font-weight: 800; }
-    .zxd-skel-hdr span { font-size: 12px; color: #a5f3fc; margin-left: auto; font-weight: 600; }
+    html[data-zx-theme="dark"] .zxd-skel-spin {
+      border-color: rgba(148, 163, 184, 0.22);
+      border-top-color: #67e8f9;
+    }
+    .zxd-skel-hdr strong {
+      font-size: 15.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .zxd-skel-hdr span {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-left: auto;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-zx-theme="dark"] .zxd-skel-hdr span { color: #94a3b8; }
+    .zxd-canvas.is-narrow .zxd-skel-hdr span,
+    .zxd-split-canvas.is-narrow .zxd-skel-hdr span { display: none; }
     .zxd-skel-kpis {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
+    .zxd-canvas.is-narrow .zxd-skel-kpis,
+    .zxd-split-canvas.is-narrow .zxd-skel-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .zxd-skel-kpi {
-      height: 98px;
-      border-top: 4px solid #cbd5e1;
+      height: 92px;
+      border: 1px solid #e2e8f0;
       background-color: var(--zx-skel-card);
     }
-    .zxd-skel-bar { height: 48px; }
+    html[data-zx-theme="dark"] .zxd-skel-kpi { border-color: #203647; }
+    .zxd-skel-bar { height: 46px; }
     .zxd-skel-table { height: 340px; }
 
     /* Collapsed Icon-Only Sidebar (64px) */
@@ -1937,7 +1997,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.4</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.5</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2582,7 +2642,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.4 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.5 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2638,8 +2698,8 @@
     </div>
   </div>
 
-  <!-- Branded Shimmer Loading Canvas (shown ONLY while a tab prepares cleanly before revealing) -->
-  <main class="zxd-canvas" aria-hidden="true">
+  <!-- Calm Zen UI Pane-Exact Loading Canvas (Left / Full Pane) -->
+  <main id="zxd-canvas" class="zxd-canvas" aria-hidden="true">
     <div class="zxd-skel-inner">
       <div class="zxd-skel zxd-skel-hdr">
         <div class="zxd-skel-spin"></div>
@@ -2647,15 +2707,30 @@
         <span>Syncing live from zenvarex.com</span>
       </div>
       <div class="zxd-skel-kpis">
-        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#20419a;"></div>
-        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#06bcd3;"></div>
-        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#059669;"></div>
-        <div class="zxd-skel zxd-skel-kpi" style="border-top-color:#f59e0b;"></div>
+        <div class="zxd-skel zxd-skel-kpi"></div>
+        <div class="zxd-skel zxd-skel-kpi"></div>
+        <div class="zxd-skel zxd-skel-kpi"></div>
+        <div class="zxd-skel zxd-skel-kpi"></div>
       </div>
       <div class="zxd-skel zxd-skel-bar"></div>
       <div class="zxd-skel zxd-skel-table"></div>
     </div>
   </main>
+  <!-- Calm Zen UI Pane-Exact Loading Canvas (Right Split View Pane) -->
+  <div id="zxd-split-canvas" class="zxd-split-canvas" aria-hidden="true">
+    <div class="zxd-skel-inner">
+      <div class="zxd-skel zxd-skel-hdr">
+        <div class="zxd-skel-spin"></div>
+        <strong id="zxd-split-skel-title">Loading Split View...</strong>
+      </div>
+      <div class="zxd-skel-kpis">
+        <div class="zxd-skel zxd-skel-kpi"></div>
+        <div class="zxd-skel zxd-skel-kpi"></div>
+      </div>
+      <div class="zxd-skel zxd-skel-bar"></div>
+      <div class="zxd-skel zxd-skel-table"></div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -2740,7 +2815,10 @@
       const setClearCache = document.getElementById("set-clear-cache");
       const modePill = document.getElementById("zxd-mode-pill");
       const crumbEl = document.getElementById("zxd-crumb");
+      const mainCanvasEl = document.getElementById("zxd-canvas");
+      const splitCanvasEl = document.getElementById("zxd-split-canvas");
       const skelTitle = document.getElementById("zxd-skel-title");
+      const splitSkelTitle = document.getElementById("zxd-split-skel-title");
       const progEl = document.getElementById("zxd-progress");
       const dlPill = document.getElementById("zxd-dl-pill");
       const dlName = document.getElementById("zxd-dl-name");
@@ -3235,6 +3313,37 @@
           splitSel.classList.toggle("is-open", splitMenuIsOpen);
           splitSel.setAttribute("aria-expanded", splitMenuIsOpen ? "true" : "false");
         }
+        if (mainCanvasEl) {
+          const lr = sp.leftRect;
+          if (lr && lr.width > 0 && lr.height > 0) {
+            mainCanvasEl.style.left = lr.x + "px";
+            mainCanvasEl.style.top = lr.y + "px";
+            mainCanvasEl.style.width = lr.width + "px";
+            mainCanvasEl.style.height = lr.height + "px";
+            mainCanvasEl.style.right = "auto";
+            mainCanvasEl.style.bottom = "auto";
+            mainCanvasEl.classList.toggle("is-narrow", lr.width < 760);
+          } else {
+            mainCanvasEl.style.left = "";
+            mainCanvasEl.style.top = "";
+            mainCanvasEl.style.width = "";
+            mainCanvasEl.style.height = "";
+            mainCanvasEl.style.right = "";
+            mainCanvasEl.style.bottom = "";
+            mainCanvasEl.classList.remove("is-narrow");
+          }
+        }
+        if (splitCanvasEl) {
+          const rr = sp.rightRect;
+          if (sp.visible && rr && rr.width > 0 && rr.height > 0) {
+            splitCanvasEl.style.left = rr.x + "px";
+            splitCanvasEl.style.top = rr.y + "px";
+            splitCanvasEl.style.width = rr.width + "px";
+            splitCanvasEl.style.height = rr.height + "px";
+            splitCanvasEl.classList.toggle("is-narrow", rr.width < 760);
+            if (splitSkelTitle && sp.title) splitSkelTitle.textContent = "Loading " + sp.title + "...";
+          }
+        }
         if (sp.visible && splitBar && splitDivider) {
           splitDivider.style.left = sp.dividerX + "px";
           splitDivider.style.top = sp.headerTop + "px";
@@ -3370,7 +3479,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.4");
+          const verStr = "v" + (st.version || "3.1.5");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;

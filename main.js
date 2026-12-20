@@ -733,6 +733,7 @@ function pushShellState() {
     split: (() => {
       const rect = getContentRect();
       const layout = computeSplitLayout(rect);
+      const splitEntry = (layout.active && splitTab) ? tabPool.get(splitTab) : null;
       return {
         open: !!(splitTab && splitTab !== activeTab),
         visible: !!layout.active,
@@ -746,6 +747,10 @@ function pushShellState() {
         headerLeft: layout.headerLeft,
         headerWidth: layout.headerWidth,
         height: layout.height,
+        leftRect: layout.leftRect,
+        rightRect: layout.rightRect,
+        leftLoading: entry ? (!entry.ready || !!entry.loading) : true,
+        rightLoading: splitEntry ? (!splitEntry.ready || !!splitEntry.loading) : !!(layout.active && splitTab),
         contentLeft: rect.x,
         contentTop: rect.y,
         contentWidth: rect.width,
@@ -759,7 +764,12 @@ function pushShellState() {
     warmTabs,
     badges: liveBadges,
     title,
-    isLoading: entry ? (!entry.ready || !!entry.loading) : true,
+    isLoading: (() => {
+      const leftBusy = entry ? (!entry.ready || !!entry.loading) : true;
+      const se = (splitTab && splitTab !== activeTab) ? tabPool.get(splitTab) : null;
+      const rightBusy = se ? (!se.ready || !!se.loading) : false;
+      return leftBusy || rightBusy;
+    })(),
     canGoBack: canWcGoBack(wc),
     canGoForward: canWcGoForward(wc)
   });
@@ -1405,7 +1415,9 @@ function handleSplitAction(payload) {
     if (splitTab && tabPool.has(splitTab)) {
       const se = tabPool.get(splitTab);
       if (se && se.view && !se.view.webContents.isDestroyed()) {
-        armRevealGuard(splitTab);
+        se.loading = true;
+        if (!se.hasLoadedOnce) armRevealGuard(splitTab);
+        else pushShellState();
         se.view.webContents.reload();
         sendHudToast(`Reloading ${ROUTE_TITLES[splitTab] || splitTab}...`);
       }
@@ -3366,7 +3378,12 @@ function armRevealGuard(tabKey) {
 function reloadActiveTab(hard) {
   const entry = getActiveEntry();
   if (!entry || entry.view.webContents.isDestroyed()) return;
-  armRevealGuard(activeTab);
+  entry.loading = true;
+  if (hard || !entry.hasLoadedOnce) {
+    armRevealGuard(activeTab);
+  } else {
+    pushShellState();
+  }
   if (hard) entry.view.webContents.reloadIgnoringCache();
   else entry.view.webContents.reload();
 }
@@ -3495,15 +3512,17 @@ function createTabView(tabKey, overrideUrl) {
 
   wc.on("did-start-loading", () => {
     entry.loading = true;
-    if (activeTab === tabKey) pushShellState();
+    if (activeTab === tabKey || splitTab === tabKey) pushShellState();
   });
 
   wc.on("did-start-navigation", (_ev, url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) {
       entry.veraOpen = false;
-      if (appState.cleanAppMode && isZenvarexAdminUrl(url)) {
+      entry.loading = true;
+      // Cold first-load: hold behind calm pane-exact skeleton until styled paint; warm tab: keep page visible with top progress bar
+      if (!entry.hasLoadedOnce && appState.cleanAppMode && isZenvarexAdminUrl(url)) {
         armRevealGuard(tabKey);
-      } else if (activeTab === tabKey) {
+      } else if (activeTab === tabKey || splitTab === tabKey) {
         pushShellState();
       }
     }
@@ -3515,9 +3534,17 @@ function createTabView(tabKey, overrideUrl) {
     entry.themeHideCssKey = null;
     entry.themeHideUrl = "";
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
-    // Plugin already injects Zero-Flash Clean Desktop CSS in <head>; sync Electron CSS concurrently without blocking reveal
-    syncDesktopCssForEntry(entry, true).catch(() => {});
-    revealTabIfActive(tabKey);
+    syncDesktopCssForEntry(entry, true)
+      .catch(() => {})
+      .finally(() => {
+        if (!entry.ready) {
+          // Wait briefly for did-finish-load stylesheets to settle, with fast 450ms ceiling so cold loads feel snappy and unstyled flashes never occur
+          if (entry.revealTimer) clearTimeout(entry.revealTimer);
+          entry.revealTimer = setTimeout(() => {
+            if (!entry.ready) revealTabIfActive(tabKey);
+          }, 450);
+        }
+      });
   });
 
   wc.on("did-finish-load", async () => {
@@ -3538,7 +3565,7 @@ function createTabView(tabKey, overrideUrl) {
     }
     await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
-    else if (activeTab === tabKey) pushShellState();
+    else if (activeTab === tabKey || splitTab === tabKey) pushShellState();
     if (activeTab === tabKey || splitTab === tabKey) {
       setTimeout(() => refreshTabThumb(tabKey), 350);
     }
@@ -3611,7 +3638,7 @@ function createTabView(tabKey, overrideUrl) {
           width: 540,
           height: 720,
           parent: mainWindow || undefined,
-          backgroundColor: "#0c1b24",
+          backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
           icon: iconPath,
           autoHideMenuBar: true,
           webPreferences: {
@@ -3652,7 +3679,7 @@ function createTabView(tabKey, overrideUrl) {
           title: popTitle,
           width: 1140,
           height: 820,
-          backgroundColor: "#0c1b24",
+          backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
           icon: iconPath,
           autoHideMenuBar: true,
           webPreferences: {
@@ -4315,7 +4342,7 @@ function createWindow(startHidden) {
     setTimeout(() => handleDeepLink(deferredUrl), 450);
   }
   pendingDeepLinkUrl = "";
-  mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
+  mainWindow.loadFile(path.join(__dirname, "shell.html"), { query: { theme: appState.theme === "dark" ? "dark" : "light" } }).then(() => {
     updateAllViewBounds();
     pushShellState();
   });
