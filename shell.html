@@ -478,6 +478,8 @@
     body.is-collapsed .zxd-kbd,
     body.is-collapsed .zxd-warm-dot,
     body.is-collapsed .zxd-mode-pill { display: none; }
+    #btn-collapse svg { transition: transform 0.16s ease; }
+    body.is-collapsed #btn-collapse svg { transform: rotate(180deg); }
     body.is-collapsed .zxd-nav-btn { justify-content: center; padding: 0; }
     body.is-collapsed .zxd-badge.is-show {
       position: absolute;
@@ -503,7 +505,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v1.9.2</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v1.9.4</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -855,8 +857,29 @@
       });
 
       document.querySelectorAll("[data-route]").forEach((btn) => {
+        const routeKey = btn.getAttribute("data-route");
+        let hoverTimer = null;
+        const triggerWarm = () => {
+          if (!routeKey || routeKey === "verify") return;
+          if (btn.classList.contains("is-active") || btn.classList.contains("is-warm")) return;
+          if (typeof api.warmRoute === "function") api.warmRoute(routeKey);
+        };
+        btn.addEventListener("mouseenter", () => {
+          if (hoverTimer) clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(triggerWarm, 220);
+        });
+        btn.addEventListener("mouseleave", () => {
+          if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+        });
+        btn.addEventListener("mousedown", (ev) => {
+          if (ev && ev.button === 0) {
+            if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+            triggerWarm();
+          }
+        });
         btn.addEventListener("click", () => {
-          api.navigate(btn.getAttribute("data-route"));
+          if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+          api.navigate(routeKey);
         });
       });
 
@@ -885,6 +908,7 @@
       api.onStateUpdate((st) => {
         if (!st) return;
         document.body.classList.toggle("is-collapsed", !!st.sidebarCollapsed);
+        btnCollapse.title = st.sidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar (Ctrl+B)";
         document.body.classList.toggle("is-fullscreen", !!st.isFullscreen);
         if (st.theme === "dark" || st.theme === "light") {
           document.documentElement.setAttribute("data-zx-theme", st.theme);

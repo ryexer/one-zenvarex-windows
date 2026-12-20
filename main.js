@@ -8,9 +8,11 @@ const {
   Tray,
   Notification,
   nativeImage,
+  nativeTheme,
   shell,
   ipcMain,
-  session
+  session,
+  net
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -39,7 +41,7 @@ const ROUTES = {
   newsletter: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-newsletter",
   "master-schedule": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators&tab=schedule",
   facilitators: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators",
-  "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vera-studio",
+  "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-chat&zx_tab=ai_kb",
   automations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-automations",
   "theme-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-theme-studio",
   backup: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-backup",
@@ -210,6 +212,10 @@ let isQuitting = false;
 let activeTab = "home";
 let baseUserAgent = "";
 let pollTimer = null;
+let lastPollAt = 0;
+let hasAuthenticatedSession = false;
+let hasPrewarmedCore = false;
+let prewarmTimers = [];
 let lastNotifId = 0;
 
 // Lazy LRU-capped tab pool (max MAX_WARM_TABS views kept warm in RAM)
@@ -343,6 +349,9 @@ function detectRouteKey(urlString) {
     if (page === "zenvarex-facilitators" && u.searchParams.get("tab") === "schedule") {
       return "master-schedule";
     }
+    if (page === "zenvarex-chat" && (u.searchParams.get("zx_tab") === "ai_kb" || u.searchParams.get("zx_ai_sub"))) {
+      return "vera-studio";
+    }
     if (Object.prototype.hasOwnProperty.call(PAGE_TO_ROUTE, page)) {
       return PAGE_TO_ROUTE[page];
     }
@@ -358,6 +367,9 @@ function hasExtraQueryParams(urlString, targetKey) {
     const keys = Array.from(u.searchParams.keys()).filter((k) => k !== "zx_from" && k !== "zx_ret");
     if (targetKey === "master-schedule") {
       return keys.some((k) => k !== "page" && k !== "tab");
+    }
+    if (targetKey === "vera-studio") {
+      return keys.some((k) => k !== "page" && k !== "zx_tab") || !!(u.hash && u.hash.length > 1);
     }
     if (targetKey === "app") {
       return keys.some((k) => k !== "zx_cm_app") || (u.hash && u.hash !== "#home");
@@ -427,24 +439,31 @@ function pushShellState() {
     badges: liveBadges,
     title,
     isLoading: entry ? (!entry.ready || !!entry.loading) : true,
-    canGoBack: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack()) : false,
-    canGoForward: wc ? (wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward()) : false
+    canGoBack: canWcGoBack(wc),
+    canGoForward: canWcGoForward(wc)
   });
 }
 
-async function syncDesktopCssForEntry(entry) {
+async function syncDesktopCssForEntry(entry, force) {
   if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
   const wc = entry.view.webContents;
   const curUrl = wc.getURL() || "";
+  const shouldInject = !!(appState.cleanAppMode && isZenvarexAdminUrl(curUrl));
+
+  if (!force && shouldInject && entry.cssKey && entry.cssInjectedUrl === curUrl) {
+    return;
+  }
 
   if (entry.cssKey) {
     try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
     entry.cssKey = null;
+    entry.cssInjectedUrl = "";
   }
 
-  if (appState.cleanAppMode && isZenvarexAdminUrl(curUrl)) {
+  if (shouldInject) {
     try {
       entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" });
+      entry.cssInjectedUrl = curUrl;
     } catch (_) {}
   }
 }
@@ -484,6 +503,64 @@ function getUniqueDownloadPath(dir, filename) {
     n++;
   }
   return candidate;
+}
+
+function canWcGoBack(wc) {
+  if (!wc || wc.isDestroyed()) return false;
+  return wc.navigationHistory ? wc.navigationHistory.canGoBack() : wc.canGoBack();
+}
+
+function canWcGoForward(wc) {
+  if (!wc || wc.isDestroyed()) return false;
+  return wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward();
+}
+
+function wcGoBack(wc) {
+  if (!canWcGoBack(wc)) return;
+  if (wc.navigationHistory) wc.navigationHistory.goBack();
+  else wc.goBack();
+}
+
+function wcGoForward(wc) {
+  if (!canWcGoForward(wc)) return;
+  if (wc.navigationHistory) wc.navigationHistory.goForward();
+  else wc.goForward();
+}
+
+function resolveThemeFromMode(mode) {
+  const m = String(mode || "").toLowerCase();
+  if (m === "dark") return "dark";
+  if (m === "system") return nativeTheme.shouldUseDarkColors ? "dark" : "light";
+  return "light";
+}
+
+function applyShellTheme(next) {
+  const resolved = next === "dark" ? "dark" : "light";
+  if (appState.theme === resolved) return;
+  appState.theme = resolved;
+  const bg = resolved === "dark" ? "#0c1b24" : "#f4f7fa";
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try { mainWindow.setBackgroundColor(bg); } catch (_) {}
+  }
+  for (const entry of tabPool.values()) {
+    if (entry && entry.view) {
+      try { entry.view.setBackgroundColor(bg); } catch (_) {}
+    }
+  }
+  pushShellState();
+  saveAppState();
+}
+
+async function syncThemeFromCookies() {
+  try {
+    const list = await session.defaultSession.cookies.get({
+      url: `https://${PRIMARY_HOST}`,
+      name: "zx_theme_mode"
+    });
+    if (list && list.length > 0 && list[0].value) {
+      applyShellTheme(resolveThemeFromMode(list[0].value));
+    }
+  } catch (_) {}
 }
 
 function applyGlobalZoom(nextFactor) {
@@ -607,14 +684,14 @@ function attachShortcuts(wc) {
 
     const e = getActiveEntry();
     const activeWc = e && !e.view.webContents.isDestroyed() ? e.view.webContents : null;
-    if (alt && key === "arrowleft" && activeWc && activeWc.canGoBack()) {
+    if (alt && key === "arrowleft" && canWcGoBack(activeWc)) {
       event.preventDefault();
-      activeWc.goBack();
+      wcGoBack(activeWc);
       return;
     }
-    if (alt && key === "arrowright" && activeWc && activeWc.canGoForward()) {
+    if (alt && key === "arrowright" && canWcGoForward(activeWc)) {
       event.preventDefault();
-      activeWc.goForward();
+      wcGoForward(activeWc);
     }
   });
 }
@@ -677,7 +754,9 @@ function createTabView(tabKey, overrideUrl) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      spellcheck: true
+      spellcheck: true,
+      backgroundThrottling: true,
+      v8CacheOptions: "bypassHeatCheck"
     }
   });
 
@@ -693,6 +772,7 @@ function createTabView(tabKey, overrideUrl) {
     hasLoadedOnce: false,
     loading: true,
     cssKey: null,
+    cssInjectedUrl: "",
     lastUrl: targetUrl,
     lastUsed: Date.now(),
     revealTimer: null
@@ -742,8 +822,9 @@ function createTabView(tabKey, overrideUrl) {
 
   wc.on("dom-ready", async () => {
     entry.cssKey = null;
+    entry.cssInjectedUrl = "";
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
-    await syncDesktopCssForEntry(entry);
+    await syncDesktopCssForEntry(entry, true);
     revealTabIfActive(tabKey);
   });
 
@@ -751,7 +832,11 @@ function createTabView(tabKey, overrideUrl) {
     entry.loading = false;
     const loadedUrl = wc.getURL() || "";
     if (loadedUrl.startsWith("http")) entry.hasLoadedOnce = true;
-    await syncDesktopCssForEntry(entry);
+    if (isZenvarexAdminUrl(loadedUrl) || (isPrimarySiteUrl(loadedUrl) && loadedUrl.includes("zx_cm_app=1"))) {
+      hasAuthenticatedSession = true;
+      scheduleCorePrewarm();
+    }
+    await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
   });
@@ -829,7 +914,10 @@ function createTabView(tabKey, overrideUrl) {
         url.includes("zx_cm_exam") ||
         url.includes("zx_cm_coach") ||
         url.includes("zx_cm_attend") ||
-        url.includes("zx_proof="))
+        url.includes("zx_pay_proof=") ||
+        url.includes("zx_proof=") ||
+        url.includes("zx_cm_sponsor=") ||
+        url.includes("zx_enroll="))
     ) {
       let popTitle = "One Zenvarex — Preview";
       if (url.includes("zx_cm_hub")) popTitle = "One Zenvarex — Cohort Resource Hub";
@@ -837,6 +925,9 @@ function createTabView(tabKey, overrideUrl) {
       else if (url.includes("zx_cm_exam")) popTitle = "One Zenvarex — Assessment Portal";
       else if (url.includes("zx_cm_coach")) popTitle = "One Zenvarex — Coaching Booking Portal";
       else if (url.includes("zx_cm_attend")) popTitle = "One Zenvarex — Session Attendance Check-In";
+      else if (url.includes("zx_pay_proof=") || url.includes("zx_proof=")) popTitle = "One Zenvarex — Payment Proof Portal";
+      else if (url.includes("zx_cm_sponsor=")) popTitle = "One Zenvarex — Corporate Sponsor Portal";
+      else if (url.includes("zx_enroll=")) popTitle = "One Zenvarex — Direct Enrollment Checkout";
       else if (url.includes("zx_cert_print") || url.includes("zx_print_cert")) popTitle = "One Zenvarex — Certificate Preview";
       return {
         action: "allow",
@@ -873,6 +964,35 @@ function createTabView(tabKey, overrideUrl) {
 
   wc.loadURL(targetUrl).catch(() => {});
   return entry;
+}
+
+function clearPrewarmTimers() {
+  while (prewarmTimers.length > 0) {
+    clearTimeout(prewarmTimers.pop());
+  }
+}
+
+function warmTabInBackground(tabKey) {
+  if (!hasAuthenticatedSession) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!tabKey || !ROUTES[tabKey] || tabKey === "verify" || tabKey === activeTab) return;
+  if (tabPool.has(tabKey)) return;
+  if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+  createTabView(tabKey);
+}
+
+function scheduleCorePrewarm() {
+  if (hasPrewarmedCore) return;
+  hasPrewarmedCore = true;
+  const targets = ["registrations", "attendance"];
+  targets.forEach((key, idx) => {
+    const t = setTimeout(() => {
+      if (tabPool.size < MAX_WARM_TABS) {
+        warmTabInBackground(key);
+      }
+    }, 2400 + idx * 2800);
+    prewarmTimers.push(t);
+  });
 }
 
 function switchToTab(tabKey, overrideUrl) {
@@ -922,6 +1042,17 @@ function showAndFocusMain() {
 function configureDefaultSession() {
   const ses = session.defaultSession;
 
+  // Live Dark/Light/System theme sync between LMS pages and Electron shell (zero white flash on tab switch)
+  syncThemeFromCookies();
+  ses.cookies.on("changed", (_event, cookie, _cause, removed) => {
+    if (cookie && cookie.name === "zx_theme_mode" && !removed && cookie.value) {
+      applyShellTheme(resolveThemeFromMode(cookie.value));
+    }
+  });
+  nativeTheme.on("updated", () => {
+    syncThemeFromCookies();
+  });
+
   // Strip custom OneZenvarexWindows UA token only on Google OAuth endpoints
   ses.webRequest.onBeforeSendHeaders(
     { urls: ["https://accounts.google.com/*"] },
@@ -966,6 +1097,12 @@ function configureDefaultSession() {
 // Authenticated Background Poller for Live Sidebar Badges & Native Windows Toast Alerts
 async function pollLmsNotifications() {
   try {
+    if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const hidden = !mainWindow.isVisible() || mainWindow.isMinimized();
+      if (hidden && appState.desktopNotifications === false) return;
+    }
+    lastPollAt = Date.now();
     const ses = session.defaultSession;
     const pollUrl = `https://${PRIMARY_HOST}/?zx_cm_notif_poll=1&since_id=${lastNotifId}`;
     const res = await ses.fetch(pollUrl, {
@@ -979,13 +1116,16 @@ async function pollLmsNotifications() {
     if (!json || !json.ok || !json.data) return;
 
     const d = json.data;
-    const regPending = Number(d.pending_count || 0) + Number(d.proofs_pending || 0);
+    const regPending = Math.max(Number(d.pending_count || 0), Number(d.proofs_pending || 0));
+    const chatUnread = Number(d.chat_unread || 0);
+    const examsPend = Number(d.projects_pending || 0);
+    const coachPend = Number(d.coaching_pending || 0);
     liveBadges = {
-      home: Number(d.action_total || 0),
+      home: Math.max(Number(d.action_total || 0), regPending + chatUnread + examsPend + coachPend),
       registrations: regPending,
-      chat: Number(d.chat_unread || 0),
-      exams: Number(d.projects_pending || 0),
-      coaching: Number(d.coaching_pending || 0)
+      chat: chatUnread,
+      exams: examsPend,
+      coaching: coachPend
     };
     pushShellState();
 
@@ -1128,7 +1268,18 @@ function createWindow() {
   mainWindow.on("resize", updateAllViewBounds);
   mainWindow.on("maximize", refreshBounds);
   mainWindow.on("unmaximize", refreshBounds);
-  mainWindow.on("restore", refreshBounds);
+  const refreshOnReturn = () => {
+    refreshBounds();
+    if (hasAuthenticatedSession && Date.now() - lastPollAt > 25000) {
+      pollLmsNotifications();
+    }
+  };
+  mainWindow.on("restore", refreshOnReturn);
+  mainWindow.on("focus", () => {
+    if (hasAuthenticatedSession && Date.now() - lastPollAt > 25000) {
+      pollLmsNotifications();
+    }
+  });
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
 
@@ -1141,6 +1292,7 @@ function createWindow() {
   });
 
   mainWindow.on("closed", () => {
+    clearPrewarmTimers();
     tabPool.clear();
     mainWindow = null;
   });
@@ -1153,8 +1305,10 @@ function createWindow() {
     }
   });
 
+  // Start initial active tab in parallel with shell.html for faster cold paint
+  createTabView(activeTab);
   mainWindow.loadFile(path.join(__dirname, "shell.html")).then(() => {
-    createTabView(activeTab);
+    updateAllViewBounds();
     pushShellState();
   });
 }
@@ -1170,14 +1324,18 @@ if (!gotLock) {
       app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
     configureDefaultSession();
+    try {
+      session.defaultSession.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
+    } catch (_) {}
     createTray();
     createWindow();
-    setTimeout(pollLmsNotifications, 9000);
+    setTimeout(pollLmsNotifications, 5000);
     restartNotificationPoller();
   });
 
   app.on("before-quit", () => {
     isQuitting = true;
+    clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
   });
 
@@ -1199,6 +1357,7 @@ ipcMain.on("zx-shell-ready", () => {
 });
 
 ipcMain.on("zx-open-route", (_ev, key) => handleRouteKey(key));
+ipcMain.on("zx-warm-route", (_ev, key) => warmTabInBackground(key));
 
 ipcMain.on("zx-nav-action", (_ev, act) => {
   if (act === "fullscreen") {
@@ -1208,8 +1367,8 @@ ipcMain.on("zx-nav-action", (_ev, act) => {
   const entry = getActiveEntry();
   if (!entry || entry.view.webContents.isDestroyed()) return;
   const wc = entry.view.webContents;
-  if (act === "back" && wc.canGoBack()) wc.goBack();
-  else if (act === "forward" && wc.canGoForward()) wc.goForward();
+  if (act === "back" && canWcGoBack(wc)) wcGoBack(wc);
+  else if (act === "forward" && canWcGoForward(wc)) wcGoForward(wc);
   else if (act === "reload") reloadActiveTab(false);
   else if (act === "hard-reload") reloadActiveTab(true);
   else if (act === "print") wc.print({ printBackground: true });
@@ -1238,7 +1397,7 @@ ipcMain.on("zx-toggle-wp-chrome", async () => {
   for (const [k, entry] of tabPool.entries()) {
     if (!entry || entry.view.webContents.isDestroyed()) continue;
     entry.view.webContents.setUserAgent(ua);
-    await syncDesktopCssForEntry(entry);
+    await syncDesktopCssForEntry(entry, true);
     if (k === activeTab && isZenvarexAdminUrl(entry.view.webContents.getURL() || "")) {
       entry.view.webContents.reload();
     }
@@ -1248,17 +1407,7 @@ ipcMain.on("zx-toggle-wp-chrome", async () => {
 });
 
 ipcMain.on("zx-theme-sync", (_ev, theme) => {
-  const next = theme === "dark" ? "dark" : "light";
-  if (appState.theme === next) return;
-  appState.theme = next;
-  const bg = next === "dark" ? "#0c1b24" : "#eef3f8";
-  for (const entry of tabPool.values()) {
-    if (entry && entry.view) {
-      try { entry.view.setBackgroundColor(bg); } catch (_) {}
-    }
-  }
-  pushShellState();
-  saveAppState();
+  applyShellTheme(resolveThemeFromMode(theme));
 });
 
 ipcMain.on("zx-retry-online", () => {

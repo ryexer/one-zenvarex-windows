@@ -6,6 +6,7 @@ if (window.location && window.location.protocol === "file:") {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_DESKTOP", {
     platform: process.platform,
     navigate: (routeKey) => ipcRenderer.send("zx-open-route", routeKey),
+    warmRoute: (routeKey) => ipcRenderer.send("zx-warm-route", routeKey),
     goBack: () => ipcRenderer.send("zx-nav-action", "back"),
     goForward: () => ipcRenderer.send("zx-nav-action", "forward"),
     reload: (hard) => ipcRenderer.send("zx-nav-action", hard ? "hard-reload" : "reload"),

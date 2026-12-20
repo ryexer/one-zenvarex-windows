@@ -1,8 +1,20 @@
-# One Zenvarex — Windows Executive Desktop App (v1.9.2)
+# One Zenvarex — Windows Executive Desktop App (v1.9.4)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v1.9.2
+## What's New in v1.9.4 (Phase 1 Speed Pack)
+- **Parallel Cold Launch + TLS Preconnect:** Opens 4 preconnected TLS sockets to `zenvarex.com` at app boot and loads the initial **Home** view in parallel with `shell.html` instead of waiting sequentially.
+- **Idle Core Tab Pre-Warming + Hover/Mousedown Intent Preload:** Quietly pre-warms **Registrations** (`+2.4s`) and **Attendance** (`+5.2s`) after authenticated boot, and begins loading any sidebar module on 220ms hover or `mousedown` for near-instant tab switching.
+- **Single-Pass CSS Injection & V8 Bytecode Caching:** Eliminated duplicate `insertCSS` recalculations on `did-finish-load`, enabled `v8CacheOptions: "bypassHeatCheck"` for faster repeat JS parsing, and enabled `backgroundThrottling: true` on hidden warm tabs.
+- **Smart Offline/Focus-Aware Badge Polling:** Skips wasted polls while offline or hidden with desktop notifications off, and immediately refreshes live badges when the window regains focus.
+
+## Previous Highlights (v1.9.3)
+- **Fixed AI Knowledge (`vera-studio`) Tab Hijacking:** Pointed `ROUTES["vera-studio"]` directly to `page=zenvarex-chat&zx_tab=ai_kb` and mapped `zx_tab=ai_kb` / `zx_ai_sub` to `"vera-studio"` in `detectRouteKey()` so opening AI Knowledge never hijacks your active Live Chat tab.
+- **Automatic Dark / Light / System Theme Sync (Zero White Flash):** Listens to `zx_theme_mode` cookie updates and Windows `nativeTheme` changes so switching themes inside any LMS page immediately syncs the desktop shell, loading skeleton, and every warm tab background (`#0c1b24` dark / `#f4f7fa` light).
+- **Fixed Payment Proof, Sponsor & Direct Enroll Preview Popups:** Added `zx_pay_proof=`, `zx_cm_sponsor=`, and `zx_enroll=` preview window handling with branded titles.
+- **Accurate Live Badges & Sidebar Collapse Polish:** Eliminated Registrations badge double-counting when a pending signup also has an uploaded proof, aligned Home's badge total, standardized Electron 33 `navigationHistory` calls, and rotated the sidebar collapse chevron cleanly when minimized.
+
+## Previous Highlights (v1.9.2)
 - **Unified 1600px Hybrid Capped Viewport Across All 22 Modules (Fixes Home vs. Other Pages Size Mismatch):** Mapped `one-zenvarex-lms` (plus legacy `zenvarex-course-manager`) directly in `ROUTES.home` and `PAGE_TO_ROUTE`, aligned `CLEAN_DESKTOP_CSS` to fluid `100%` up to `max-width: min(1600px, 100%)` centered inside symmetric `18px` gutters with `{ cssOrigin: "author" }`, and synced light canvas background (`#f4f7fa`) so Home, Registrations, Analytics, and every other module match pixel-for-pixel with zero redirect hop.
 - **Global Cross-Tab Zoom Persistence:** `Ctrl+=`, `Ctrl+-`, and `Ctrl+0` now apply uniformly across all warm tabs and persist across restarts so no individual tab drifts in scale.
 
@@ -17,4 +29,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-1.9.2.exe` and `One-Zenvarex-Portable-1.9.2.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-1.9.4.exe` and `One-Zenvarex-Portable-1.9.4.exe` directly to **Releases → Latest**.
