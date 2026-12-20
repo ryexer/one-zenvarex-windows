@@ -766,6 +766,7 @@
 
       dropClear.addEventListener("click", () => {
         dropBox.classList.remove("is-show");
+        if (typeof api.clearFiles === "function") api.clearFiles();
       });
 
       let dragDepth = 0;

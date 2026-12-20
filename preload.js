@@ -34,6 +34,7 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
       const meta = extractFileMeta(files);
       if (meta.length) ipcRenderer.send("zx-triage-files", meta);
     },
+    clearFiles: () => ipcRenderer.send("zx-qv-clear-files"),
     onInit: (cb) => {
       ipcRenderer.removeAllListeners("zx-qv-init");
       ipcRenderer.on("zx-qv-init", (_ev, data) => cb(data));

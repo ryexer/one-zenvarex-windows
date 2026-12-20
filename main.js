@@ -1732,6 +1732,7 @@ function handleDeepLink(rawUrl) {
   if (parsed.action === "settings") {
     shortcutsOpen = false;
     settingsOpen = true;
+    collectDiagnostics();
     updateAllViewBounds();
     pushShellState();
     return true;
@@ -2875,10 +2876,15 @@ function createTabView(tabKey, overrideUrl) {
     entry.lastUrl = url;
   });
 
-  wc.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
+  wc.on("did-fail-load", (_event, errorCode, _desc, validatedUrl, isMainFrame) => {
     if (isMainFrame && errorCode !== -3 && !wc.isDestroyed()) {
       entry.loading = false;
-      if (!entry.hasLoadedOnce) {
+      const isOfflineErr = [-7, -21, -100, -101, -102, -105, -106, -109, -118, -137].includes(errorCode)
+        || (net && typeof net.isOnline === "function" && !net.isOnline());
+      if (validatedUrl && validatedUrl.startsWith("http")) {
+        entry.lastUrl = validatedUrl;
+      }
+      if ((!entry.hasLoadedOnce || isOfflineErr) && !(validatedUrl && validatedUrl.startsWith("file://"))) {
         wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
       }
       revealTabIfActive(tabKey);
@@ -3089,13 +3095,13 @@ function configureSession(ses) {
     }
   });
 
-  // Strip custom OneZenvarexWindows UA token only on Google OAuth endpoints
+  // Strip custom OneZenvarexDesktop & OneZenvarexWindows UA tokens on Google OAuth endpoints
   ses.webRequest.onBeforeSendHeaders(
     { urls: ["https://accounts.google.com/*"] },
     (details, callback) => {
       if (details.requestHeaders && details.requestHeaders["User-Agent"]) {
         details.requestHeaders["User-Agent"] = String(details.requestHeaders["User-Agent"])
-          .replace(/\s*OneZenvarexWindows\/[^\s]+/g, "")
+          .replace(/\s*OneZenvarex(?:Desktop|Windows)\/[^\s]+/g, "")
           .trim();
       }
       callback({ requestHeaders: details.requestHeaders });
@@ -3355,7 +3361,7 @@ function createTray() {
         checked: !!appState.minimizeToTray,
         click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); pushShellState(); }
       },
-      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); settingsOpen = true; updateAllViewBounds(); pushShellState(); } },
+      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
       { label: "Check for Updates", click: () => { showAndFocusMain(); checkForUpdatesNow(true); } },
       { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreen(); } },
       { type: "separator" },
@@ -3739,10 +3745,18 @@ ipcMain.on("zx-vera-state", (ev, isOpen) => {
 
 ipcMain.on("zx-retry-online", (ev) => {
   if (!isTrustedShellEvent(ev, true)) return;
-  const entry = getActiveEntry();
+  let targetKey = activeTab;
+  let entry = getActiveEntry();
+  for (const [k, e] of tabPool.entries()) {
+    if (e && e.view && !e.view.webContents.isDestroyed() && e.view.webContents === ev.sender) {
+      targetKey = k;
+      entry = e;
+      break;
+    }
+  }
   if (!entry || entry.view.webContents.isDestroyed()) return;
-  const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[activeTab] || ROUTES.home);
-  armRevealGuard(activeTab);
+  const target = (entry.lastUrl && entry.lastUrl.startsWith("http")) ? entry.lastUrl : (ROUTES[targetKey] || ROUTES.home);
+  armRevealGuard(targetKey);
   entry.view.webContents.loadURL(target).catch(() => {});
 });
 
@@ -3888,6 +3902,7 @@ ipcMain.on("zx-install-update", (ev) => {
   if (updateState.status === "downloading") {
     settingsOpen = true;
     shortcutsOpen = false;
+    collectDiagnostics();
     updateAllViewBounds();
     pushShellState();
     return;
@@ -3951,6 +3966,11 @@ ipcMain.on("zx-qv-close", (ev) => {
 ipcMain.on("zx-qv-run", (ev, payload) => {
   if (!isTrustedQuickVeraEvent(ev)) return;
   executeQuickVeraAction(payload);
+});
+
+ipcMain.on("zx-qv-clear-files", (ev) => {
+  if (!isTrustedQuickVeraEvent(ev)) return;
+  stagedFileTriage = null;
 });
 
 ipcMain.on("zx-triage-files", (ev, files) => {
