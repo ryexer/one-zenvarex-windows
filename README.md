@@ -1,8 +1,12 @@
-# One Zenvarex — Windows Executive Desktop App (v3.0.0)
+# One Zenvarex — Windows Executive Desktop App (v3.0.1)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v3.0.0 — Cross-Platform Windows & macOS (Signing-Ready)
+## What's New in v3.0.1 (Hotfix)
+- **Fixed Startup `SyntaxError` in `main.js` (Line 869):** Escaped the newline literal in `exportSupportLog()` (`JSON.stringify(report, null, 2) + "\n"`) so the main process boots cleanly on Windows and macOS.
+- **CI Syntax Pre-Flight Gate (`.github/workflows/build-windows.yml`):** Added mandatory `node --check main.js` and `node --check preload.js` checks before packaging on both Windows and macOS runners.
+
+## Previous Highlights (v3.0.0 — Cross-Platform Windows & macOS) — Cross-Platform Windows & macOS (Signing-Ready)
 - **Free Cross-Platform GitHub Actions Pipeline (`.github/workflows/build-windows.yml`):** Builds **Windows (`x64` Setup + Portable `.exe`)** and **macOS (`arm64` Apple Silicon + `x64` Intel `.dmg` & `.zip`)** in parallel on GitHub's free public runners (`windows-latest` + `macos-latest`), then publishes all binaries and update manifests atomically to GitHub Releases while keeping Actions storage at `0 MB`.
 - **Zero-Cost Unsigned Today · Auto-Signing & Notarization Ready:** Runs completely free (`$0`) out of the box. Whenever you add optional GitHub Repository Secrets later (`WIN_CSC_LINK` + `WIN_CSC_KEY_PASSWORD` for Windows, or `MAC_CSC_LINK` + `MAC_CSC_KEY_PASSWORD` + `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD` + `APPLE_TEAM_ID` for macOS), the exact same workflow automatically signs and notarizes your releases using the bundled `entitlements.mac.plist`.
 - **Native macOS Desktop Polish (`main.js`, `shell.html`, `icon.png`):**
@@ -98,4 +102,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.0.exe` and `One-Zenvarex-Portable-3.0.0.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.1.exe` and `One-Zenvarex-Portable-3.0.1.exe` directly to **Releases → Latest**.

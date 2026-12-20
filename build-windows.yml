@@ -106,6 +106,10 @@ jobs:
           $pkg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $pkgPath -Encoding utf8NoBOM
 
           Push-Location $stage
+          node --check main.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check preload.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm install --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npx electron-builder --win --x64 --publish never
@@ -252,6 +256,8 @@ jobs:
           ' "${STAGE}/package.json" "$HAS_MAC_SIGN" "$HAS_NOTARIZE"
 
           pushd "$STAGE" >/dev/null
+          node --check main.js
+          node --check preload.js
           npm install --no-audit --no-fund
           npx electron-builder --mac --arm64 --x64 --publish never
           popd >/dev/null

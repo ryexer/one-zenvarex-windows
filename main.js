@@ -866,8 +866,7 @@ function exportSupportLog() {
         error: updateState.error || ""
       }
     };
-    fs.writeFileSync(savePath, JSON.stringify(report, null, 2) + "
-", "utf8");
+    fs.writeFileSync(savePath, JSON.stringify(report, null, 2) + "\n", "utf8");
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("zx-download-done", {
         filename: path.basename(savePath),
