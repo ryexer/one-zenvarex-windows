@@ -296,6 +296,8 @@ let pendingOpenVeraTab = "";
 let pendingVeraPrompt = "";
 let stagedFileTriage = null;
 let quickVeraShownAt = 0;
+let qvInitSeq = 0;
+let safeStorageAvailableFlag = false;
 const allowedTriagePaths = new Set();
 let offlineSnapshotMeta = { available: false, encrypted: false, savedAt: "" };
 let cacheClearedAt = 0;
@@ -348,6 +350,7 @@ let appState = {
   autoCheckUpdates: true,
   globalShortcutEnabled: true,
   quickVeraHotkeyEnabled: true,
+  quickVeraPinned: true,
   offlineSnapshotEnabled: true,
   primaryTimezone: "Asia/Manila",
   worldClockZones: DEFAULT_WORLD_CLOCK_ZONES.slice(),
@@ -385,6 +388,7 @@ function loadAppState() {
       if (typeof parsed.autoCheckUpdates === "boolean") appState.autoCheckUpdates = parsed.autoCheckUpdates;
       if (typeof parsed.globalShortcutEnabled === "boolean") appState.globalShortcutEnabled = parsed.globalShortcutEnabled;
       if (typeof parsed.quickVeraHotkeyEnabled === "boolean") appState.quickVeraHotkeyEnabled = parsed.quickVeraHotkeyEnabled;
+      if (typeof parsed.quickVeraPinned === "boolean") appState.quickVeraPinned = parsed.quickVeraPinned;
       if (typeof parsed.offlineSnapshotEnabled === "boolean") appState.offlineSnapshotEnabled = parsed.offlineSnapshotEnabled;
       if (typeof parsed.primaryTimezone === "string" && (parsed.primaryTimezone === "auto" || ALLOWED_WORLD_CLOCK_ZONES.has(parsed.primaryTimezone))) appState.primaryTimezone = parsed.primaryTimezone;
       if (Array.isArray(parsed.worldClockZones)) {
@@ -430,6 +434,7 @@ function saveAppState(sync) {
       idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
       idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
       quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
+      quickVeraPinned: appState.quickVeraPinned !== false,
       offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
       updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       theme: appState.theme === "dark" ? "dark" : "light",
@@ -673,8 +678,9 @@ function pushShellState() {
       idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
       idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
       quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
+      quickVeraPinned: appState.quickVeraPinned !== false,
       offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
-      safeStorageAvailable: isSafeStorageReady(),
+      safeStorageAvailable: safeStorageAvailableFlag,
       offlineSnapshotMeta,
       updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       protocolRegistered: !!protocolRegistered,
@@ -1340,7 +1346,7 @@ function switchProfile(profileId) {
   activeTab = appState.startupRoute === "app" ? "app" : "home";
   createTabView(activeTab);
   if (typeof trayRebuildFn === "function") trayRebuildFn();
-  readOfflineSnapshot(profileId);
+  readOfflineSnapshotAsync(profileId).then(() => pushShellState()).catch(() => {});
   collectDiagnostics();
   saveAppState();
   pushShellState();
@@ -1594,27 +1600,56 @@ function getOfflineSnapshotPath(profileId) {
   return path.join(app.getPath("userData"), `offline-snapshot-${safeId || "primary"}.bin`);
 }
 
-function isSafeStorageReady() {
+function copyTextToClipboard(text) {
   try {
-    return !!(safeStorage && typeof safeStorage.isEncryptionAvailable === "function" && safeStorage.isEncryptionAvailable());
-  } catch (_) {
-    return false;
-  }
+    const res = clipboard.writeText(String(text || ""));
+    if (res && typeof res.catch === "function") res.catch(() => {});
+  } catch (_) {}
 }
 
-function readOfflineSnapshot(profileId) {
+async function isSafeStorageReadyAsync() {
+  try {
+    if (!safeStorage) {
+      safeStorageAvailableFlag = false;
+      return false;
+    }
+    if (typeof safeStorage.isAsyncEncryptionAvailable === "function") {
+      const ok = !!(await safeStorage.isAsyncEncryptionAvailable());
+      safeStorageAvailableFlag = ok;
+      return ok;
+    }
+    if (typeof safeStorage.isEncryptionAvailable === "function") {
+      const ok = !!safeStorage.isEncryptionAvailable();
+      safeStorageAvailableFlag = ok;
+      return ok;
+    }
+  } catch (_) {}
+  safeStorageAvailableFlag = false;
+  return false;
+}
+
+async function readOfflineSnapshotAsync(profileId) {
   const filePath = getOfflineSnapshotPath(profileId);
+  const encReady = await isSafeStorageReadyAsync();
   if (!fs.existsSync(filePath)) {
-    offlineSnapshotMeta = { available: false, encrypted: isSafeStorageReady(), savedAt: "" };
+    offlineSnapshotMeta = { available: false, encrypted: encReady, savedAt: "" };
     return null;
   }
   try {
-    const rawBuf = fs.readFileSync(filePath);
+    const rawBuf = await fs.promises.readFile(filePath);
     let jsonStr = "";
     let wasEncrypted = false;
     if (rawBuf.length > 4 && rawBuf.subarray(0, 4).toString("ascii") === "ZXE1") {
-      if (!isSafeStorageReady()) return null;
-      jsonStr = safeStorage.decryptString(rawBuf.subarray(4));
+      if (!encReady) return null;
+      const cipherBuf = rawBuf.subarray(4);
+      if (typeof safeStorage.decryptStringAsync === "function") {
+        const decRes = await safeStorage.decryptStringAsync(cipherBuf);
+        jsonStr = (decRes && typeof decRes === "object" && typeof decRes.result === "string")
+          ? decRes.result
+          : String(decRes || "");
+      } else {
+        jsonStr = safeStorage.decryptString(cipherBuf);
+      }
       wasEncrypted = true;
     } else {
       jsonStr = rawBuf.toString("utf8");
@@ -1628,10 +1663,10 @@ function readOfflineSnapshot(profileId) {
   return null;
 }
 
-function mergeAndSaveOfflineSnapshot(patch) {
+async function mergeAndSaveOfflineSnapshot(patch) {
   if (appState.offlineSnapshotEnabled === false || !patch || typeof patch !== "object") return;
   try {
-    const existing = readOfflineSnapshot() || {};
+    const existing = (await readOfflineSnapshotAsync()) || {};
     const merged = Object.assign({}, existing, patch, {
       savedAt: new Date().toISOString(),
       profileId: getActiveProfileConfig().id,
@@ -1639,13 +1674,16 @@ function mergeAndSaveOfflineSnapshot(patch) {
     });
     const serialized = JSON.stringify(merged);
     const filePath = getOfflineSnapshotPath();
-    if (isSafeStorageReady()) {
-      const enc = safeStorage.encryptString(serialized);
+    const encReady = await isSafeStorageReadyAsync();
+    if (encReady) {
+      const enc = typeof safeStorage.encryptStringAsync === "function"
+        ? await safeStorage.encryptStringAsync(serialized)
+        : safeStorage.encryptString(serialized);
       const out = Buffer.concat([Buffer.from("ZXE1", "ascii"), enc]);
-      fs.promises.writeFile(filePath, out).catch(() => {});
+      await fs.promises.writeFile(filePath, out);
       offlineSnapshotMeta = { available: true, encrypted: true, savedAt: merged.savedAt };
     } else {
-      fs.promises.writeFile(filePath, serialized, "utf8").catch(() => {});
+      await fs.promises.writeFile(filePath, serialized, "utf8");
       offlineSnapshotMeta = { available: true, encrypted: false, savedAt: merged.savedAt };
     }
   } catch (_) {}
@@ -1656,15 +1694,18 @@ function clearOfflineSnapshot() {
     const filePath = getOfflineSnapshotPath();
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   } catch (_) {}
-  offlineSnapshotMeta = { available: false, encrypted: isSafeStorageReady(), savedAt: "" };
+  offlineSnapshotMeta = { available: false, encrypted: safeStorageAvailableFlag, savedAt: "" };
   pushShellState();
   sendHudToast("Encrypted offline snapshot cleared");
 }
 
-function analyzeClipboardForTriage() {
+async function analyzeClipboardForTriage() {
   try {
-    const raw = String(clipboard.readText() || "").replace(/\r?\n+/g, " ").trim();
+    const clipVal = await Promise.resolve(clipboard.readText());
+    if (typeof clipVal !== "string") return null;
+    const raw = clipVal.replace(/\r?\n+/g, " ").trim();
     if (!raw || raw.length < 3 || raw.length > 180) return null;
+    if (/^\[object\s+[A-Za-z]+\]$/.test(raw)) return null;
 
     const refMatch = raw.match(/\b((?:ZX|ZEN|REG|INV|ORD|REF)[-_][A-Z0-9-]{3,28})\b/i);
     if (refMatch) {
@@ -1768,22 +1809,26 @@ function positionQuickVeraWindow(win) {
     const cursor = screen.getCursorScreenPoint();
     const disp = screen.getDisplayNearestPoint(cursor) || screen.getPrimaryDisplay();
     const wa = disp.workArea;
-    const w = 640;
-    const h = 476;
+    const w = Math.min(640, Math.max(480, wa.width - 40));
+    const h = Math.min(528, Math.max(420, wa.height - 80));
     const x = Math.round(wa.x + (wa.width - w) / 2);
-    const y = Math.round(wa.y + Math.min(130, Math.max(48, wa.height * 0.14)));
+    const y = Math.round(wa.y + Math.min(110, Math.max(36, wa.height * 0.12)));
     win.setBounds({ x, y, width: w, height: h });
   } catch (_) {}
 }
 
-function sendQuickVeraInit(resetInput) {
+async function sendQuickVeraInit(resetInput) {
   if (!quickVeraWindow || quickVeraWindow.isDestroyed()) return;
+  const seq = ++qvInitSeq;
+  const clipTriage = await analyzeClipboardForTriage();
+  if (seq !== qvInitSeq || !quickVeraWindow || quickVeraWindow.isDestroyed()) return;
   try {
     quickVeraWindow.webContents.send("zx-qv-init", {
       theme: appState.theme === "light" ? "light" : "dark",
       profileLabel: getActiveProfileConfig().label,
+      pinned: appState.quickVeraPinned !== false,
       badges: liveBadges,
-      clipboardTriage: analyzeClipboardForTriage(),
+      clipboardTriage: clipTriage,
       fileTriage: stagedFileTriage,
       resetInput: !!resetInput
     });
@@ -1798,7 +1843,7 @@ function createQuickVeraWindow() {
   quickVeraWindow = new BrowserWindow({
     title: "Quick Vera",
     width: 640,
-    height: 476,
+    height: 528,
     frame: false,
     transparent: true,
     resizable: false,
@@ -1816,9 +1861,22 @@ function createQuickVeraWindow() {
     }
   });
   quickVeraWindow.setAlwaysOnTop(true, "floating");
+  // Stay open while pinned (default) so Quick-Vera never auto-exits when dragging files or referencing other apps
   quickVeraWindow.on("blur", () => {
-    if (Date.now() - quickVeraShownAt < 260) return;
+    if (appState.quickVeraPinned !== false) return;
+    if (Date.now() - quickVeraShownAt < 450) return;
     if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
+      quickVeraWindow.hide();
+    }
+  });
+  quickVeraWindow.on("focus", () => {
+    if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
+      sendQuickVeraInit(false);
+    }
+  });
+  quickVeraWindow.on("close", (ev) => {
+    if (!isQuitting && quickVeraWindow && !quickVeraWindow.isDestroyed()) {
+      ev.preventDefault();
       quickVeraWindow.hide();
     }
   });
@@ -1840,7 +1898,14 @@ function toggleQuickVeraWindow(forceShow, newFileTriage) {
     return;
   }
   if (!forceShow && win.isVisible()) {
-    win.hide();
+    if (win.isFocused()) {
+      win.hide();
+    } else {
+      quickVeraShownAt = Date.now();
+      sendQuickVeraInit(false);
+      win.show();
+      win.focus();
+    }
     return;
   }
   positionQuickVeraWindow(win);
@@ -2706,7 +2771,7 @@ function showSidebarContextMenu(routeKey) {
   if (isVerify) {
     items.push(
       { label: "Open /verify/ Portal in Browser", click: () => shell.openExternal(url) },
-      { label: "Copy Portal Link", click: () => { clipboard.writeText(url); sendHudToast("Copied /verify/ link"); } }
+      { label: "Copy Portal Link", click: () => { copyTextToClipboard(url); sendHudToast("Copied /verify/ link"); } }
     );
   } else {
     items.push({ label: `Open ${label}`, click: () => handleRouteKey(routeKey) });
@@ -2728,8 +2793,8 @@ function showSidebarContextMenu(routeKey) {
       { label: "Open in Split View (Ctrl+\\)", click: () => handleSplitAction({ action: "open", routeKey }) },
       { label: "Pop Out in New Window", click: () => popOutRouteWindow(routeKey) },
       { label: "Open in Default Browser", click: () => shell.openExternal(url) },
-      { label: "Copy Module Link", click: () => { clipboard.writeText(url); sendHudToast(`Copied ${label} link`); } },
-      { label: "Copy App Deep Link (onezenvarex://)", click: () => { clipboard.writeText(`${DEEP_LINK_PROTOCOL}://${routeKey}`); sendHudToast(`Copied onezenvarex://${routeKey}`); } }
+      { label: "Copy Module Link", click: () => { copyTextToClipboard(url); sendHudToast(`Copied ${label} link`); } },
+      { label: "Copy App Deep Link (onezenvarex://)", click: () => { copyTextToClipboard(`${DEEP_LINK_PROTOCOL}://${routeKey}`); sendHudToast(`Copied onezenvarex://${routeKey}`); } }
     );
   }
   Menu.buildFromTemplate(items).popup({ window: mainWindow });
@@ -3490,7 +3555,7 @@ function configureSession(ses) {
   // Grant mic/camera/notifications/clipboard strictly to zenvarex.com (Vera Voice & WebRTC Live Calls)
   ses.setPermissionRequestHandler((webContents, permission, callback) => {
     const url = webContents ? webContents.getURL() : "";
-    const allowed = ["notifications", "media", "microphone", "camera", "clipboard-read", "clipboard-sanitized-write"];
+    const allowed = ["notifications", "media", "microphone", "camera", "display-capture", "clipboard-read", "clipboard-sanitized-write"];
     if (allowed.includes(permission) && isPrimarySiteUrl(url)) {
       return callback(true);
     }
@@ -3999,7 +4064,7 @@ if (!gotLock) {
       app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
     loadAppState();
-    readOfflineSnapshot();
+    readOfflineSnapshotAsync().then(() => pushShellState()).catch(() => {});
     const activeSes = getActiveSession();
     configureSession(activeSes);
     try {
@@ -4394,6 +4459,14 @@ ipcMain.on("zx-qv-close", (ev) => {
   if (quickVeraWindow && !quickVeraWindow.isDestroyed()) quickVeraWindow.hide();
 });
 
+ipcMain.on("zx-qv-toggle-pin", (ev) => {
+  if (!isTrustedQuickVeraEvent(ev)) return;
+  appState.quickVeraPinned = (appState.quickVeraPinned === false);
+  saveAppState();
+  pushShellState();
+  sendQuickVeraInit(false);
+});
+
 ipcMain.on("zx-qv-run", (ev, payload) => {
   if (!isTrustedQuickVeraEvent(ev)) return;
   executeQuickVeraAction(payload);
@@ -4412,16 +4485,18 @@ ipcMain.on("zx-triage-files", (ev, files) => {
   }
 });
 
-ipcMain.on("zx-request-offline-snapshot", (ev) => {
+ipcMain.on("zx-request-offline-snapshot", async (ev) => {
   if (!isTrustedShellEvent(ev, true)) return;
-  const snap = readOfflineSnapshot();
+  const snap = await readOfflineSnapshotAsync();
   try {
-    ev.sender.send("zx-offline-snapshot", {
-      theme: appState.theme === "dark" ? "dark" : "light",
-      profileLabel: getActiveProfileConfig().label,
-      encrypted: !!offlineSnapshotMeta.encrypted,
-      snapshot: snap
-    });
+    if (!ev.sender.isDestroyed()) {
+      ev.sender.send("zx-offline-snapshot", {
+        theme: appState.theme === "dark" ? "dark" : "light",
+        profileLabel: getActiveProfileConfig().label,
+        encrypted: !!offlineSnapshotMeta.encrypted,
+        snapshot: snap
+      });
+    }
   } catch (_) {}
 });
 

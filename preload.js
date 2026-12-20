@@ -29,6 +29,7 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_QUICK_VERA", {
     ready: () => ipcRenderer.send("zx-qv-ready"),
     close: () => ipcRenderer.send("zx-qv-close"),
+    togglePin: () => ipcRenderer.send("zx-qv-toggle-pin"),
     runAction: (payload) => ipcRenderer.send("zx-qv-run", payload || {}),
     triageFiles: (files) => {
       const meta = extractFileMeta(files);

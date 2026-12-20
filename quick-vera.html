@@ -204,6 +204,32 @@
       background: var(--qv-soft-bg);
       color: var(--qv-soft-txt);
     }
+    .qv-pinbtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--qv-bdr);
+      background: var(--qv-sub);
+      color: var(--qv-mut);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+    .qv-pinbtn:hover {
+      border-color: var(--qv-accent);
+      color: var(--qv-soft-txt);
+    }
+    .qv-pinbtn.is-pinned {
+      background: var(--qv-soft-bg);
+      border-color: var(--qv-soft-bdr);
+      color: var(--qv-soft-txt);
+    }
 
     /* Unified Prompt Composer Row (mirrors Vera Command Pill Input) */
     .qv-prompt-bar {
@@ -519,6 +545,10 @@
         </div>
         <div class="qv-hd-r">
           <span id="qv-prof" class="qv-prof-badge">Primary (Admin)</span>
+          <button type="button" id="qv-pin" class="qv-pinbtn is-pinned" aria-pressed="true" title="Pinned open — stays visible when switching apps or dragging files. Click to auto-hide on focus loss.">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
+            <span id="qv-pin-lbl">Pinned</span>
+          </button>
           <button type="button" id="qv-close" class="qv-xbtn" title="Dismiss Quick Vera (Esc)" aria-label="Close">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
@@ -549,6 +579,7 @@
         <div id="qv-clip-box" class="qv-ctx-box">
           <div class="qv-ctx-head">
             <span id="qv-clip-lbl" class="qv-ctx-lbl">Clipboard Smart Triage</span>
+            <button type="button" id="qv-clip-clear" class="qv-chip" style="height:22px;padding:0 7px;font-size:10.5px;">Dismiss</button>
           </div>
           <div id="qv-clip-val" class="qv-ctx-val"></div>
           <div id="qv-clip-acts" class="qv-ctx-acts"></div>
@@ -578,7 +609,11 @@
       const card = document.getElementById("qv-card");
       const inp = document.getElementById("qv-in");
       const sendBtn = document.getElementById("qv-send");
+      const pinBtn = document.getElementById("qv-pin");
+      const pinLbl = document.getElementById("qv-pin-lbl");
       const closeBtn = document.getElementById("qv-close");
+      const clipClear = document.getElementById("qv-clip-clear");
+      let dismissedClipVal = "";
       const queuesEl = document.getElementById("qv-queues");
       const dropBox = document.getElementById("qv-drop-box");
       const dropLbl = document.getElementById("qv-drop-lbl");
@@ -762,12 +797,19 @@
         else runSelected(selIdx, false);
       });
 
+      if (pinBtn) pinBtn.addEventListener("click", () => { if (typeof api.togglePin === "function") api.togglePin(); });
       if (closeBtn) closeBtn.addEventListener("click", () => api.close());
 
       dropClear.addEventListener("click", () => {
         dropBox.classList.remove("is-show");
         if (typeof api.clearFiles === "function") api.clearFiles();
       });
+      if (clipClear) {
+        clipClear.addEventListener("click", () => {
+          dismissedClipVal = clipVal ? (clipVal.textContent || "") : "";
+          clipBox.classList.remove("is-show");
+        });
+      }
 
       let dragDepth = 0;
       document.addEventListener("dragenter", (ev) => {
@@ -797,15 +839,29 @@
         if (!data) return;
         document.documentElement.setAttribute("data-zx-theme", data.theme === "dark" ? "dark" : "light");
         if (profEl && data.profileLabel) profEl.textContent = data.profileLabel;
+        if (pinBtn) {
+          const isPinned = data.pinned !== false;
+          pinBtn.classList.toggle("is-pinned", isPinned);
+          pinBtn.setAttribute("aria-pressed", isPinned ? "true" : "false");
+          pinBtn.title = isPinned
+            ? "Pinned open — stays visible when switching apps or dragging files. Click to auto-hide on focus loss."
+            : "Auto-hide on focus loss — click to pin Quick Vera open.";
+          if (pinLbl) pinLbl.textContent = isPinned ? "Pinned" : "Auto-hide";
+        }
         renderQueues(data.badges);
         renderContextBox(dropBox, dropLbl, dropVal, dropActs, data.fileTriage);
-        renderContextBox(clipBox, clipLbl, clipVal, clipActs, data.clipboardTriage);
+        const clipCtx = (data.clipboardTriage && data.clipboardTriage.title && data.clipboardTriage.title !== dismissedClipVal)
+          ? data.clipboardTriage
+          : null;
+        renderContextBox(clipBox, clipLbl, clipVal, clipActs, clipCtx);
         if (data.resetInput) {
           inp.value = "";
           selIdx = 0;
+          renderList();
+          setTimeout(() => { inp.focus(); inp.select(); }, 20);
+        } else {
+          renderList();
         }
-        renderList();
-        setTimeout(() => { inp.focus(); inp.select(); }, 20);
       });
 
       renderList();
