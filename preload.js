@@ -23,9 +23,9 @@ function extractFileMeta(fileList) {
   return out;
 }
 
-const curHref = (window.location && window.location.href) ? String(window.location.href).toLowerCase() : "";
+const curPath = (window.location && window.location.pathname) ? String(window.location.pathname).toLowerCase() : "";
 
-if (window.location && window.location.protocol === "file:" && curHref.endsWith("/quick-vera.html")) {
+if (window.location && window.location.protocol === "file:" && curPath.endsWith("/quick-vera.html")) {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_QUICK_VERA", {
     ready: () => ipcRenderer.send("zx-qv-ready"),
     close: () => ipcRenderer.send("zx-qv-close"),
@@ -41,7 +41,7 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
       ipcRenderer.on("zx-qv-init", (_ev, data) => cb(data));
     }
   });
-} else if (window.location && window.location.protocol === "file:" && curHref.endsWith("/split-menu.html")) {
+} else if (window.location && window.location.protocol === "file:" && curPath.endsWith("/split-menu.html")) {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_SPLIT_MENU", {
     ready: () => ipcRenderer.send("zx-split-menu-ready"),
     select: (routeKey) => ipcRenderer.send("zx-split-menu-select", routeKey),

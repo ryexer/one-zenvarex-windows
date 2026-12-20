@@ -2419,16 +2419,27 @@ function registerProtocolClient() {
 }
 
 // Strict IPC senderFrame verification (blocks untrusted frames or external web pages from invoking privileged IPC)
+function getTrustedLocalFilePathname(frameUrl) {
+  try {
+    if (!frameUrl || typeof frameUrl !== "string") return "";
+    const parsed = new URL(frameUrl);
+    if (parsed.protocol !== "file:") return "";
+    return String(parsed.pathname || "").toLowerCase();
+  } catch (_) {
+    return "";
+  }
+}
+
 function isTrustedShellEvent(ev, allowOfflinePage) {
   try {
     if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
     const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
-    if (!frameUrl.startsWith("file://")) return false;
-    const lower = frameUrl.toLowerCase();
+    const pathname = getTrustedLocalFilePathname(frameUrl);
+    if (!pathname) return false;
     if (mainWindow && !mainWindow.isDestroyed() && ev.sender === mainWindow.webContents) {
-      return lower.endsWith("/shell.html");
+      return pathname.endsWith("/shell.html");
     }
-    if (allowOfflinePage && lower.endsWith("/offline.html")) {
+    if (allowOfflinePage && pathname.endsWith("/offline.html")) {
       for (const entry of tabPool.values()) {
         if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
           return true;
@@ -2446,7 +2457,8 @@ function isTrustedQuickVeraEvent(ev) {
     if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
     if (!quickVeraWindow || quickVeraWindow.isDestroyed() || ev.sender !== quickVeraWindow.webContents) return false;
     const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
-    return frameUrl.startsWith("file://") && frameUrl.toLowerCase().endsWith("/quick-vera.html");
+    const pathname = getTrustedLocalFilePathname(frameUrl);
+    return !!pathname && pathname.endsWith("/quick-vera.html");
   } catch (_) {
     return false;
   }
@@ -2457,7 +2469,8 @@ function isTrustedSplitMenuEvent(ev) {
     if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
     if (!splitMenuView || !splitMenuView.webContents || splitMenuView.webContents.isDestroyed() || ev.sender !== splitMenuView.webContents) return false;
     const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
-    return frameUrl.startsWith("file://") && frameUrl.toLowerCase().endsWith("/split-menu.html");
+    const pathname = getTrustedLocalFilePathname(frameUrl);
+    return !!pathname && pathname.endsWith("/split-menu.html");
   } catch (_) {
     return false;
   }
