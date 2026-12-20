@@ -14,7 +14,8 @@ const {
   session,
   net,
   powerMonitor,
-  globalShortcut
+  globalShortcut,
+  clipboard
 } = require("electron");
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
@@ -38,6 +39,7 @@ const fs = require("fs");
 
 const PRIMARY_HOST = "zenvarex.com";
 const TOPBAR_HEIGHT = 44;
+const FIND_BAR_HEIGHT = 38;
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
 const MAX_WARM_TABS = 6;
@@ -214,7 +216,9 @@ const CLEAN_DESKTOP_CSS = `
   .zx-cm-header-actions a[href*="page=zenvarex-"],
   .zx-cm-header-actions a[href*="zx_cm_app=1"],
   .zx-cm-header-actions .zx-cm-hdr-nav-drop,
-  .zx-cm-header-actions .zx-cm-hdr-vera-btn {
+  .zx-cm-header-actions .zx-cm-hdr-vera-btn,
+  .zx-home-vchip.is-ask,
+  .zx-home-tz-time {
     display: none !important;
   }
   ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -230,6 +234,7 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 let activeTab = "home";
+let previousTab = "";
 let baseUserAgent = "";
 let pollTimer = null;
 let lastPollAt = 0;
@@ -242,6 +247,9 @@ let lastProofId = 0;
 let lastChatUnread = -1;
 const notifiedUpcomingKeys = new Set();
 let settingsOpen = false;
+let shortcutsOpen = false;
+let findBarOpen = false;
+let findQuery = "";
 let pendingOpenVeraTab = "";
 let cacheClearedAt = 0;
 let trayRebuildFn = null;
@@ -249,12 +257,15 @@ const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
 const launchedHiddenArg = process.argv.includes("--hidden");
 const RELEASES_PAGE_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest";
 const UPDATE_FEED_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest/download/";
+const RELEASES_API_URL = "https://api.github.com/repos/ryexer/one-zenvarex-windows/releases/latest";
 
 let updateState = {
   status: "idle", // idle | checking | available | downloading | downloaded | up-to-date | error | unsupported
   version: "",
   percent: 0,
   error: "",
+  note: "",
+  downloadUrl: "",
   portable: isPortableBuild
 };
 
@@ -441,19 +452,21 @@ function hasExtraQueryParams(urlString, targetKey) {
 }
 
 function getContentRect() {
+  const findH = findBarOpen ? FIND_BAR_HEIGHT : 0;
   if (!mainWindow || mainWindow.isDestroyed()) {
-    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT, width: 1000, height: 700 };
+    return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT + findH, width: 1000, height: 700 };
   }
   const [cw, ch] = mainWindow.getContentSize();
   if (mainWindow.isFullScreen()) {
-    return { x: 0, y: 0, width: Math.max(200, cw), height: Math.max(200, ch) };
+    return { x: 0, y: findH, width: Math.max(200, cw), height: Math.max(200, ch - findH) };
   }
   const sideW = appState.sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
+  const topY = TOPBAR_HEIGHT + findH;
   return {
     x: sideW,
-    y: TOPBAR_HEIGHT,
+    y: topY,
     width: Math.max(200, cw - sideW),
-    height: Math.max(200, ch - TOPBAR_HEIGHT)
+    height: Math.max(200, ch - topY)
   };
 }
 
@@ -463,7 +476,7 @@ function updateAllViewBounds() {
   for (const [key, entry] of tabPool.entries()) {
     if (!entry || !entry.view) continue;
     entry.view.setBounds(rect);
-    const shouldShow = (!settingsOpen && key === activeTab && entry.ready);
+    const shouldShow = (!settingsOpen && !shortcutsOpen && key === activeTab && entry.ready);
     entry.view.setVisible(shouldShow);
   }
 }
@@ -496,6 +509,8 @@ function pushShellState() {
     theme: appState.theme,
     zoomFactor: appState.zoomFactor || 1.0,
     settingsOpen: !!settingsOpen,
+    shortcutsOpen: !!shortcutsOpen,
+    findBarOpen: !!findBarOpen,
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
@@ -853,12 +868,25 @@ function setupPowerMonitor() {
   } catch (_) {}
 }
 
+function compareSemver(a, b) {
+  const pa = String(a || "0").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+  const pb = String(b || "0").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
 function formatUpdaterError(err) {
   const raw = err && err.message ? String(err.message) : "";
   if (/404|Cannot find channel|latest\.yml/i.test(raw)) {
-    const urlMatch = raw.match(/https?:\/\/[^\s"']+/i);
+    const urlMatch = raw.match(/https?:\/\/[^\s"'\\]+/i);
     const badUrl = urlMatch ? ` (${urlMatch[0]})` : "";
-    return `Update manifest returned 404${badUrl} — confirm the GitHub repo is Public and Latest release contains latest.yml.`;
+    return `Missing latest.yml in GitHub Release${badUrl}. Update .github/workflows/build-windows.yml and re-run build.`;
   }
   if (/ERR_INTERNET_DISCONNECTED|ENOTFOUND|ETIMEDOUT|ECONNRESET|network/i.test(raw)) {
     return "Network error reaching GitHub Releases. Check your connection and try again.";
@@ -866,12 +894,66 @@ function formatUpdaterError(err) {
   if (/ENOENT|app-update\.yml/i.test(raw)) {
     return "Updater manifest missing in this build. Install the latest Setup EXE from GitHub Releases.";
   }
-  return raw ? raw.replace(/\s+/g, " ").slice(0, 160) : "Update check failed.";
+  return raw ? raw.replace(/\\n/g, " ").replace(/\s+/g, " ").slice(0, 160) : "Update check failed.";
 }
 
 function setUpdateState(patch) {
   updateState = Object.assign({}, updateState, patch || {});
   pushShellState();
+}
+
+let fallbackCheckInFlight = false;
+
+async function checkGitHubReleaseFallback(origErr) {
+  if (fallbackCheckInFlight) return true;
+  fallbackCheckInFlight = true;
+  try {
+    const res = await session.defaultSession.fetch(RELEASES_API_URL, {
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": `OneZenvarexWindows/${app.getVersion()}`
+      }
+    });
+    if (!res || !res.ok) return false;
+    const rel = await res.json();
+    const assets = Array.isArray(rel && rel.assets) ? rel.assets : [];
+    const setupAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Setup-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
+    const portAsset = assets.find((a) => a && typeof a.name === "string" && /^One-Zenvarex-Portable-(\d+\.\d+\.\d+)\.exe$/i.test(a.name));
+    const chosen = (isPortableBuild ? (portAsset || setupAsset) : (setupAsset || portAsset)) || null;
+    const hasLatestYml = assets.some((a) => a && a.name === "latest.yml");
+
+    if (chosen) {
+      const m = chosen.name.match(/(\d+\.\d+\.\d+)/);
+      const remoteVer = m ? m[1] : "";
+      if (remoteVer && compareSemver(remoteVer, app.getVersion()) > 0) {
+        setUpdateState({
+          status: "available",
+          version: remoteVer,
+          percent: 0,
+          error: "",
+          note: hasLatestYml ? "" : "Direct installer ready (update GitHub workflow to enable silent auto-install)",
+          downloadUrl: chosen.browser_download_url || RELEASES_PAGE_URL
+        });
+        return true;
+      }
+      if (remoteVer) {
+        setUpdateState({
+          status: "up-to-date",
+          version: remoteVer,
+          percent: 0,
+          error: "",
+          note: hasLatestYml ? "" : "Up to date · Tip: update .github/workflows/build-windows.yml to publish latest.yml",
+          downloadUrl: ""
+        });
+        return true;
+      }
+    }
+    return false;
+  } catch (_) {
+    return false;
+  } finally {
+    fallbackCheckInFlight = false;
+  }
 }
 
 function setupAutoUpdater() {
@@ -893,14 +975,14 @@ function setupAutoUpdater() {
     updater.allowPrerelease = false;
 
     updater.on("checking-for-update", () => {
-      setUpdateState({ status: "checking", error: "", percent: 0 });
+      setUpdateState({ status: "checking", error: "", note: "", downloadUrl: "", percent: 0 });
     });
     updater.on("update-available", (info) => {
       const ver = (info && info.version) ? String(info.version) : "";
-      setUpdateState({ status: isPortableBuild ? "available" : "downloading", version: ver, percent: 0, error: "" });
+      setUpdateState({ status: isPortableBuild ? "available" : "downloading", version: ver, percent: 0, error: "", note: "", downloadUrl: "" });
     });
     updater.on("update-not-available", () => {
-      setUpdateState({ status: "up-to-date", error: "", percent: 0 });
+      setUpdateState({ status: "up-to-date", error: "", note: "", downloadUrl: "", percent: 0 });
     });
     updater.on("download-progress", (prog) => {
       const pct = prog && typeof prog.percent === "number" ? Math.round(prog.percent) : 0;
@@ -908,7 +990,7 @@ function setupAutoUpdater() {
     });
     updater.on("update-downloaded", (info) => {
       const ver = (info && info.version) ? String(info.version) : updateState.version;
-      setUpdateState({ status: "downloaded", version: ver, percent: 100, error: "" });
+      setUpdateState({ status: "downloaded", version: ver, percent: 100, error: "", note: "" });
       if (appState.desktopNotifications !== false && Notification.isSupported()) {
         const n = new Notification({
           title: `One Zenvarex v${ver || "Update"} Ready`,
@@ -922,8 +1004,13 @@ function setupAutoUpdater() {
         n.show();
       }
     });
-    updater.on("error", (err) => {
-      setUpdateState({ status: "error", error: formatUpdaterError(err) });
+    updater.on("error", async (err) => {
+      const raw = err && err.message ? String(err.message) : "";
+      if (/404|Cannot find channel|latest\.yml/i.test(raw)) {
+        const handled = await checkGitHubReleaseFallback(err);
+        if (handled) return;
+      }
+      setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "" });
     });
   } catch (_) {}
   return updater;
@@ -948,12 +1035,142 @@ function checkForUpdatesNow(manual) {
     return;
   }
   try {
-    updater.checkForUpdates().catch((err) => {
+    updater.checkForUpdates().catch(async (err) => {
+      const raw = err && err.message ? String(err.message) : "";
+      if (/404|Cannot find channel|latest\.yml/i.test(raw)) {
+        const handled = await checkGitHubReleaseFallback(err);
+        if (handled) return;
+      }
       if (manual) {
-        setUpdateState({ status: "error", error: formatUpdaterError(err) });
+        setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "" });
       }
     });
   } catch (_) {}
+}
+
+function sendHudToast(text, tone) {
+  if (!mainWindow || mainWindow.isDestroyed() || !text) return;
+  try {
+    mainWindow.webContents.send("zx-hud-toast", {
+      text: String(text),
+      tone: tone || "info"
+    });
+  } catch (_) {}
+}
+
+function openFindBar() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (settingsOpen || shortcutsOpen) {
+    settingsOpen = false;
+    shortcutsOpen = false;
+  }
+  findBarOpen = true;
+  updateAllViewBounds();
+  pushShellState();
+  mainWindow.webContents.focus();
+  mainWindow.webContents.send("zx-find-state", { open: true, focus: true, query: findQuery });
+}
+
+function closeFindBar(refocusActive) {
+  const entry = getActiveEntry();
+  if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
+    try { entry.view.webContents.stopFindInPage("clearSelection"); } catch (_) {}
+  }
+  const wasOpen = findBarOpen;
+  findBarOpen = false;
+  findQuery = "";
+  if (wasOpen) {
+    updateAllViewBounds();
+    pushShellState();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("zx-find-state", { open: false, activeMatch: 0, totalMatches: 0 });
+    }
+    if (refocusActive && entry && entry.view && !entry.view.webContents.isDestroyed()) {
+      try { entry.view.webContents.focus(); } catch (_) {}
+    }
+  }
+}
+
+function popOutRouteWindow(routeKey) {
+  const url = ROUTES[routeKey];
+  if (!url || routeKey === "verify") return;
+  const title = (ROUTE_TITLES[routeKey] || "One Zenvarex") + " — One Zenvarex";
+  const iconPath = path.join(__dirname, "icon.ico");
+  const pop = new BrowserWindow({
+    title,
+    width: 1280,
+    height: 820,
+    minWidth: 820,
+    minHeight: 560,
+    backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
+    icon: iconPath,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true
+    }
+  });
+  const wc = pop.webContents;
+  if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
+  wc.setUserAgent(getEffectiveUserAgent());
+  wc.on("dom-ready", () => {
+    try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
+    if (appState.cleanAppMode && isZenvarexAdminUrl(wc.getURL() || "")) {
+      wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" }).catch(() => {});
+    }
+  });
+  wc.setWindowOpenHandler(({ url: nextUrl }) => {
+    if (!nextUrl) return { action: "deny" };
+    if (isPrimarySiteUrl(nextUrl) || isAllowedAuthUrl(nextUrl)) {
+      wc.loadURL(nextUrl).catch(() => {});
+      return { action: "deny" };
+    }
+    shell.openExternal(nextUrl);
+    return { action: "deny" };
+  });
+  wc.loadURL(url).catch(() => {});
+  sendHudToast(`Popped out ${ROUTE_TITLES[routeKey] || routeKey}`);
+}
+
+function showSidebarContextMenu(routeKey) {
+  if (!mainWindow || mainWindow.isDestroyed() || !routeKey || !ROUTES[routeKey]) return;
+  const label = ROUTE_TITLES[routeKey] || routeKey;
+  const url = ROUTES[routeKey];
+  const isVerify = routeKey === "verify";
+  const entry = tabPool.get(routeKey);
+  const items = [];
+
+  if (isVerify) {
+    items.push(
+      { label: "Open /verify/ Portal in Browser", click: () => shell.openExternal(url) },
+      { label: "Copy Portal Link", click: () => { clipboard.writeText(url); sendHudToast("Copied /verify/ link"); } }
+    );
+  } else {
+    items.push({ label: `Open ${label}`, click: () => handleRouteKey(routeKey) });
+    if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
+      items.push({
+        label: "Reload Tab",
+        click: () => {
+          if (activeTab === routeKey) {
+            reloadActiveTab(false);
+          } else {
+            entry.view.webContents.reload();
+            sendHudToast(`Reloading ${label}...`);
+          }
+        }
+      });
+    }
+    items.push(
+      { type: "separator" },
+      { label: "Pop Out in New Window", click: () => popOutRouteWindow(routeKey) },
+      { label: "Open in Default Browser", click: () => shell.openExternal(url) },
+      { label: "Copy Module Link", click: () => { clipboard.writeText(url); sendHudToast(`Copied ${label} link`); } }
+    );
+  }
+  Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
 
 function applyGlobalZoom(nextFactor) {
@@ -964,12 +1181,15 @@ function applyGlobalZoom(nextFactor) {
       try { entry.view.webContents.setZoomFactor(clamped); } catch (_) {}
     }
   }
+  pushShellState();
+  sendHudToast(`Zoom ${Math.round(clamped * 100)}%`);
   saveAppState();
 }
 
 function openVeraInActiveTab() {
-  if (settingsOpen) {
+  if (settingsOpen || shortcutsOpen) {
     settingsOpen = false;
+    shortcutsOpen = false;
     updateAllViewBounds();
     pushShellState();
   }
@@ -1019,7 +1239,28 @@ function attachShortcuts(wc) {
       return;
     }
 
+    if (key === "f1") {
+      event.preventDefault();
+      settingsOpen = false;
+      shortcutsOpen = !shortcutsOpen;
+      updateAllViewBounds();
+      pushShellState();
+      return;
+    }
+
     if (key === "escape") {
+      if (findBarOpen) {
+        event.preventDefault();
+        closeFindBar(true);
+        return;
+      }
+      if (shortcutsOpen) {
+        event.preventDefault();
+        shortcutsOpen = false;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
       if (settingsOpen) {
         event.preventDefault();
         settingsOpen = false;
@@ -1086,8 +1327,21 @@ function attachShortcuts(wc) {
         applyGlobalZoom(1.0);
         return;
       }
+      if (key === "f") {
+        event.preventDefault();
+        openFindBar();
+        return;
+      }
+      if (key === "tab") {
+        if (previousTab && ROUTES[previousTab] && previousTab !== activeTab) {
+          event.preventDefault();
+          switchToTab(previousTab);
+          return;
+        }
+      }
       if (key === ",") {
         event.preventDefault();
+        shortcutsOpen = false;
         settingsOpen = !settingsOpen;
         updateAllViewBounds();
         pushShellState();
@@ -1101,6 +1355,14 @@ function attachShortcuts(wc) {
     }
 
     if (ctrl && shift && !alt) {
+      if (key === "?" || key === "/") {
+        event.preventDefault();
+        settingsOpen = false;
+        shortcutsOpen = !shortcutsOpen;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
       if (key === "r") {
         event.preventDefault();
         reloadActiveTab(true);
@@ -1254,6 +1516,16 @@ function createTabView(tabKey, overrideUrl) {
       { label: "Print / Save as PDF", click: () => wc.print({ printBackground: true }) }
     );
     Menu.buildFromTemplate(items).popup({ window: mainWindow });
+  });
+
+  wc.on("found-in-page", (_ev, result) => {
+    if (activeTab === tabKey && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("zx-find-state", {
+        open: findBarOpen,
+        activeMatch: result ? Number(result.activeMatchOrdinal || 0) : 0,
+        totalMatches: result ? Number(result.matches || 0) : 0
+      });
+    }
   });
 
   wc.on("did-start-loading", () => {
@@ -1447,7 +1719,12 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
+  if (tabKey !== activeTab) {
+    previousTab = activeTab;
+    if (findBarOpen) closeFindBar(false);
+  }
   settingsOpen = false;
+  shortcutsOpen = false;
   activeTab = tabKey;
 
   if (!tabPool.has(tabKey)) {
@@ -1998,8 +2275,44 @@ ipcMain.on("zx-show-file", (_ev, filePath) => {
 
 ipcMain.on("zx-toggle-settings", (_ev, forceOpen) => {
   settingsOpen = typeof forceOpen === "boolean" ? forceOpen : !settingsOpen;
+  if (settingsOpen) shortcutsOpen = false;
   updateAllViewBounds();
   pushShellState();
+});
+
+ipcMain.on("zx-toggle-shortcuts", (_ev, forceOpen) => {
+  shortcutsOpen = typeof forceOpen === "boolean" ? forceOpen : !shortcutsOpen;
+  if (shortcutsOpen) settingsOpen = false;
+  updateAllViewBounds();
+  pushShellState();
+});
+
+ipcMain.on("zx-sidebar-menu", (_ev, routeKey) => {
+  showSidebarContextMenu(routeKey);
+});
+
+ipcMain.on("zx-find-in-page", (_ev, payload) => {
+  const q = payload && typeof payload.query === "string" ? payload.query : "";
+  const forward = payload && payload.forward === false ? false : true;
+  const findNext = !!(payload && payload.findNext);
+  findQuery = q;
+  const entry = getActiveEntry();
+  if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
+  const wc = entry.view.webContents;
+  if (!q) {
+    try { wc.stopFindInPage("clearSelection"); } catch (_) {}
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("zx-find-state", { open: findBarOpen, activeMatch: 0, totalMatches: 0 });
+    }
+    return;
+  }
+  try {
+    wc.findInPage(q, { forward, findNext });
+  } catch (_) {}
+});
+
+ipcMain.on("zx-find-close", () => {
+  closeFindBar(true);
 });
 
 ipcMain.on("zx-update-settings", (_ev, patch) => {
@@ -2036,15 +2349,16 @@ ipcMain.on("zx-check-updates", () => {
 
 ipcMain.on("zx-install-update", () => {
   const updater = getAutoUpdater();
+  const targetUrl = updateState.downloadUrl || RELEASES_PAGE_URL;
   if (isPortableBuild || !updater || !app.isPackaged) {
-    shell.openExternal(RELEASES_PAGE_URL);
+    shell.openExternal(targetUrl);
     return;
   }
   if (updateState.status === "downloaded") {
     isQuitting = true;
     try { updater.quitAndInstall(false, true); } catch (_) {}
   } else {
-    shell.openExternal(RELEASES_PAGE_URL);
+    shell.openExternal(targetUrl);
   }
 });
 
@@ -2053,6 +2367,7 @@ ipcMain.on("zx-clear-cache", async () => {
     await session.defaultSession.clearCache();
     cacheClearedAt = Date.now();
     pushShellState();
+    sendHudToast("Cache cleared — reloading...");
     reloadActiveTab(true);
   } catch (_) {}
 });

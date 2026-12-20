@@ -1,8 +1,18 @@
-# One Zenvarex — Windows Executive Desktop App (v2.0.4)
+# One Zenvarex — Windows Executive Desktop App (v2.0.6)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v2.0.4 (Fast Cold-Start & Zero-Contention Boot)
+## What's New in v2.0.6
+- **Bulletproof Auto-Updater Fallback (Zero False 404s):** When `latest.yml` is missing from a GitHub Release, `main.js` automatically falls back to the public GitHub Releases API to detect the latest `One-Zenvarex-Setup-*.exe` version, compare semver accurately, and offer a direct **Download Update** button (while still using full silent auto-download + **Restart & Install** once `.github/workflows/build-windows.yml` publishes `latest.yml`).
+- **Fixed Settings Button Alignment (`shell.html`):** Standardized `.zxd-set-btn` with `display: inline-flex; align-items: center; justify-content: center; height: 30px; line-height: 1;` and aligned `.zxd-set-seg` (`gap: 6px; align-items: center`) so **Check for Updates**, **Open Releases / Download Update**, and **Clear Cache** sit on an exact horizontal baseline.
+- **Clean Error Diagnostics:** Fixed the 404 URL regex so escaped `\n\nPlease` text never leaks into the displayed URL.
+
+## Previous Highlights (v2.0.5) (Desktop Usability & Ergonomics Pack)
+- **De-Duplicated Desktop Chrome:** Hides the duplicate `Ask Vera Ctrl+K` chip and stale Home clock in Clean Desktop Mode, replaces noisy warm green dots with quiet hover tooltips, and displays Windows-native `Ctrl+` shortcut hints only on hover.
+- **Collapsible Sidebar Groups & Native Right-Click Menu:** Click **Growth & Insights**, **AI, Team & System**, or **Quick Views** headers to collapse/expand (saved automatically), and right-click any module to **Reload Tab**, **Pop Out in New Window** (for multi-monitor workflows), **Copy Link**, or **Open in Browser**.
+- **Power-User Comfort:** Added **`Ctrl+Tab`** instant previous-tab toggle, native **`Ctrl+F`** Find-in-Page bar with match counter (`Enter` / `Shift+Enter` / `Esc`), **`F1` / `Ctrl+?`** Keyboard Shortcuts Cheat Sheet (`?` button in topbar), quiet topbar HUD confirmation pills (`Zoom 110%`, `Cache cleared`, `Link copied`), and a live online/offline dot on the PHT clock.
+
+## Previous Highlights (v2.0.4) (Fast Cold-Start & Zero-Contention Boot)
 - **Lazy-Loaded Auto-Updater (`main.js`):** Removed top-level synchronous `require("electron-updater")` before `app.whenReady()` so dozens of updater modules are no longer parsed from `app.asar` during cold startup—loaded strictly on demand at `+20s` or when clicking **Check for Updates**.
 - **First-Paint-First Windows Boot Sequence:** Eliminated duplicate `loadAppState()` disk reads, moved `createWindow()` ahead of Tray creation, skipped redundant Windows Registry login-item writes on boot, deferred Tray / Jump List COM / global shortcut / `powerMonitor` setup (`+750ms`), and switched runtime `saveAppState()` writes to non-blocking async I/O.
 - **Instant `dom-ready` Reveal & Reduced Server Contention:** Reveals the active tab immediately on `dom-ready` (running Electron CSS sync concurrently alongside the server's zero-flash `<head>` CSS), tightened the skeleton fallback guard to `3s`, and staggered initial badge polling (`+8.5s`) and background pre-warming (`+6.5s`, Registrations only) so Home renders completely uncontested.
@@ -49,4 +59,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.4.exe` and `One-Zenvarex-Portable-2.0.4.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.6.exe` and `One-Zenvarex-Portable-2.0.6.exe` directly to **Releases → Latest**.

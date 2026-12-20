@@ -177,7 +177,31 @@
       border-radius: 50%;
       background: #34d399;
       box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
     }
+    .zxd-clock.is-offline {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+    .zxd-clock.is-offline .zxd-clock-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+    }
+    .zxd-hud-pill {
+      display: none;
+      align-items: center;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(6, 188, 211, 0.18);
+      border: 1px solid rgba(103, 232, 249, 0.38);
+      color: #cffafe;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .zxd-hud-pill.is-show { display: inline-flex; }
 
     /* Animated 2.5px Cyan Progress Bar */
     .zxd-progress {
@@ -280,6 +304,13 @@
     .zxd-nav-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
 
     .zxd-sec-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: transparent;
+      border: none;
+      font-family: inherit;
       font-size: 9.5px;
       font-weight: 800;
       letter-spacing: 0.09em;
@@ -288,7 +319,27 @@
       padding: 8px 9px 4px;
       white-space: nowrap;
       overflow: hidden;
+      text-align: left;
     }
+    .zxd-sec-label.is-collapsible {
+      cursor: pointer;
+      border-radius: 6px;
+      transition: color 0.14s ease, background-color 0.14s ease;
+    }
+    .zxd-sec-label.is-collapsible:hover {
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .zxd-sec-chev {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      flex-shrink: 0;
+      opacity: 0.7;
+      transition: transform 0.16s ease;
+    }
+    .zxd-sec-group.is-sec-collapsed .zxd-sec-chev { transform: rotate(-90deg); }
+    .zxd-sec-group.is-sec-collapsed .zxd-nav-group { display: none; }
     .zxd-sec-label:first-child { padding-top: 2px; }
     .zxd-nav-group { display: flex; flex-direction: column; gap: 2px; }
     .zxd-nav-btn {
@@ -357,25 +408,22 @@
     .zxd-badge.is-show { display: inline-flex; }
     .zxd-badge.is-amber { background: #f59e0b; color: #0c1b24; }
 
-    .zxd-warm-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: transparent;
-      flex-shrink: 0;
-      transition: background-color .2s ease;
-    }
-    .zxd-nav-btn.is-warm .zxd-warm-dot { background: rgba(52, 211, 153, 0.72); }
+    /* Suppress noisy warm dots in rail; warm status shown quietly in tooltip */
+    .zxd-warm-dot { display: none; }
     .zxd-kbd {
       font-size: 9.5px;
       font-weight: 700;
-      color: #64748b;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      padding: 1px 4px;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 1px 5px;
       border-radius: 4px;
       flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.14s ease;
     }
+    .zxd-nav-btn:hover .zxd-kbd,
+    .zxd-nav-btn:focus-visible .zxd-kbd { opacity: 1; }
     .zxd-nav-btn.is-active .zxd-kbd {
       color: #a5f3fc;
       border-color: rgba(103, 232, 249, 0.28);
@@ -682,21 +730,30 @@
     .zxd-sw input:checked + i::after { transform: translateX(16px); }
     .zxd-set-seg {
       display: inline-flex;
-      gap: 4px;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .zxd-set-btn {
-      height: 28px;
-      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0 11px;
       border-radius: 7px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #334155;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11.8px;
       font-weight: 700;
+      line-height: 1;
+      box-sizing: border-box;
+      vertical-align: middle;
       cursor: pointer;
       white-space: nowrap;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
     }
     .zxd-set-btn:hover { border-color: #06bcd3; color: #0369a1; }
     .zxd-set-btn.is-active, .zxd-set-btn.is-primary {
@@ -715,11 +772,109 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 14px;
       flex-wrap: wrap;
+    }
+    .zxd-set-upd-bar .zxd-set-row-l {
+      flex: 1 1 280px;
+    }
+    .zxd-set-upd-bar .zxd-set-status {
+      line-height: 1.4;
+      word-break: break-word;
     }
     .zxd-set-status { font-size: 11.8px; font-weight: 700; color: #0369a1; }
     html[data-zx-theme="dark"] .zxd-set-status { color: #67e8f9; }
+
+
+    /* Native In-App Find-in-Page Bar (38px, shifts WebContentsView down cleanly) */
+    .zxd-find-bar {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      height: 38px;
+      z-index: 28;
+      padding: 0 14px;
+      background: #0d1f2d;
+      border-bottom: 1px solid rgba(6, 188, 211, 0.28);
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    body.is-find-open .zxd-find-bar { display: flex; }
+    body.is-fullscreen .zxd-find-bar { top: 0; left: 0; }
+    .zxd-find-in {
+      width: 240px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(103, 232, 249, 0.34);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+    .zxd-find-in:focus { border-color: #67e8f9; background: rgba(255, 255, 255, 0.12); }
+    .zxd-find-count {
+      min-width: 44px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .zxd-find-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .zxd-find-btn:hover { border-color: #67e8f9; color: #67e8f9; background: rgba(6, 188, 211, 0.16); }
+
+    /* Keyboard Shortcuts Cheat Sheet Overlay (shares full-canvas layer pattern with Settings) */
+    .zxd-shortcuts-panel {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      bottom: 0;
+      z-index: 26;
+      background: var(--zx-canvas);
+      overflow-y: auto;
+      padding: 24px 28px 36px;
+    }
+    body.is-shortcuts-open .zxd-shortcuts-panel { display: block; }
+    body.is-shortcuts-open .zxd-canvas { display: none; }
+    .zxd-hk-kbd {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-zx-theme="dark"] .zxd-hk-kbd {
+      background: #162b3b;
+      border-color: #2b465c;
+      color: #67e8f9;
+    }
 
     /* Edge-to-Edge True Fullscreen (F11) */
     body.is-fullscreen .zxd-topbar,
@@ -735,7 +890,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.4</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.6</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -752,6 +907,8 @@
     </div>
 
     <div class="zxd-top-right zxd-no-drag">
+      <span id="zxd-hud-pill" class="zxd-hud-pill" role="status" aria-live="polite"></span>
+
       <button type="button" id="zxd-upd-pill" class="zxd-upd-pill" title="Install available One Zenvarex Desktop update"></button>
 
       <div id="zxd-dl-pill" class="zxd-dl-pill" role="status">
@@ -773,7 +930,7 @@
           <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="url(#zxdVS)"/>
         </svg>
         <span>Vera</span>
-        <kbd>^K</kbd>
+        <kbd>Ctrl+K</kbd>
       </button>
 
       <button type="button" id="btn-fs" class="zxd-tbtn" title="Toggle Fullscreen (F11 / Esc to exit)">
@@ -785,8 +942,11 @@
       <button type="button" id="btn-ext" class="zxd-tbtn" title="Open Current Page in Browser">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
       </button>
+      <button type="button" id="btn-shortcuts" class="zxd-tbtn" title="Keyboard Shortcuts (F1 / Ctrl+?)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </button>
 
-      <div class="zxd-clock" title="Philippine Standard Time (GMT+8)">
+      <div id="zxd-clock" class="zxd-clock" title="Philippine Standard Time (GMT+8) · Online">
         <span class="zxd-clock-dot"></span>
         <span id="zxd-pht-time">PHT</span>
       </div>
@@ -802,7 +962,7 @@
     <div class="zxd-filter-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <input type="text" id="zxd-filter" class="zxd-filter-in" placeholder="Jump to module..." autocomplete="off" />
-      <span class="zxd-filter-kbd">^/</span>
+      <span class="zxd-filter-kbd">Ctrl+/</span>
     </div>
 
     <div class="zxd-nav-scroll" id="zxd-nav-scroll">
@@ -815,7 +975,7 @@
             <span class="zxd-nav-txt">Home</span>
             <span class="zxd-badge" data-badge="home"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^1</span>
+            <span class="zxd-kbd">Ctrl+1</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="registrations" data-keywords="registrations proofs enrollments payments students" title="Registrations &amp; Proofs (Ctrl+2)">
@@ -823,21 +983,21 @@
             <span class="zxd-nav-txt">Registrations</span>
             <span class="zxd-badge is-amber" data-badge="registrations"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^2</span>
+            <span class="zxd-kbd">Ctrl+2</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="attendance" data-keywords="attendance schedules zoom sessions qr" title="Attendance &amp; Schedules (Ctrl+3)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
             <span class="zxd-nav-txt">Attendance</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^3</span>
+            <span class="zxd-kbd">Ctrl+3</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="materials" data-keywords="materials files slides handouts library" title="Training Materials (Ctrl+4)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             <span class="zxd-nav-txt">Materials</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^4</span>
+            <span class="zxd-kbd">Ctrl+4</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="exams" data-keywords="assessments exams capstones tier 2 projects quiz" title="Assessments &amp; Capstones (Ctrl+5)">
@@ -845,7 +1005,7 @@
             <span class="zxd-nav-txt">Assessments</span>
             <span class="zxd-badge is-amber" data-badge="exams"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^5</span>
+            <span class="zxd-kbd">Ctrl+5</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="chat" data-keywords="live chat inbox messages support learner" title="Learner Live Chat (Ctrl+6)">
@@ -853,7 +1013,7 @@
             <span class="zxd-nav-txt">Live Chat</span>
             <span class="zxd-badge" data-badge="chat"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^6</span>
+            <span class="zxd-kbd">Ctrl+6</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="coaching" data-keywords="coaching 1-on-1 booking calendar mentor" title="1-on-1 Coaching (Ctrl+7)">
@@ -861,21 +1021,21 @@
             <span class="zxd-nav-txt">Coaching</span>
             <span class="zxd-badge is-amber" data-badge="coaching"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^7</span>
+            <span class="zxd-kbd">Ctrl+7</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="certificates" data-keywords="certificates badges openbadges pdf credentials" title="Certificates &amp; Badges (Ctrl+8)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
             <span class="zxd-nav-txt">Certificates</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^8</span>
+            <span class="zxd-kbd">Ctrl+8</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="courses" data-keywords="courses belts batches rates settings" title="Courses &amp; Batches (Ctrl+9)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
             <span class="zxd-nav-txt">Courses</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">^9</span>
+            <span class="zxd-kbd">Ctrl+9</span>
           </button>
         </nav>
       </div>
@@ -883,7 +1043,7 @@
       <!-- Growth & Insights -->
       <div class="zxd-sec-group" data-sec="growth">
         <div class="zxd-divider"></div>
-        <div class="zxd-sec-label">Growth &amp; Insights</div>
+        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="growth" aria-expanded="true"><span>Growth &amp; Insights</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <nav class="zxd-nav-group">
           <button type="button" class="zxd-nav-btn" data-route="analytics" data-keywords="analytics revenue cashflow funnel metrics intelligence" title="Analytics &amp; Intelligence Hub (Ctrl+Shift+A)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
@@ -926,7 +1086,7 @@
       <!-- AI, Team & System -->
       <div class="zxd-sec-group" data-sec="system">
         <div class="zxd-divider"></div>
-        <div class="zxd-sec-label">AI, Team &amp; System</div>
+        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="system" aria-expanded="true"><span>AI, Team &amp; System</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <nav class="zxd-nav-group">
           <button type="button" class="zxd-nav-btn" data-route="master-schedule" data-keywords="master schedule radar swimlane substitute ics facilitator calendar" title="Facilitator Master Schedule &amp; Radar (Ctrl+Shift+M)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
@@ -975,7 +1135,7 @@
       <!-- Quick Views -->
       <div class="zxd-sec-group" data-sec="quick">
         <div class="zxd-divider"></div>
-        <div class="zxd-sec-label">Quick Views</div>
+        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="quick" aria-expanded="true"><span>Quick Views</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <nav class="zxd-nav-group">
           <button type="button" class="zxd-nav-btn" data-route="app" data-keywords="one zenvarex app card view mobile dock" title="One Zenvarex App (Card View)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
@@ -1000,7 +1160,7 @@
       <button type="button" id="btn-settings" class="zxd-nav-btn" title="Desktop Autonomy & Settings (Ctrl+,)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span class="zxd-nav-txt">Settings</span>
-        <span class="zxd-kbd">^,</span>
+        <span class="zxd-kbd">Ctrl+,</span>
       </button>
 
       <button type="button" id="btn-wp-chrome" class="zxd-nav-btn" title="Toggle Clean Desktop Mode vs Full WordPress Admin Bar">
@@ -1012,10 +1172,69 @@
       <button type="button" id="btn-collapse" class="zxd-nav-btn" title="Collapse / Expand Sidebar (Ctrl+B)">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
         <span class="zxd-nav-txt">Collapse</span>
-        <span class="zxd-kbd">^B</span>
+        <span class="zxd-kbd">Ctrl+B</span>
       </button>
     </div>
   </aside>
+
+  <!-- Native In-App Find-in-Page Bar (Ctrl+F) -->
+  <div id="zxd-find-bar" class="zxd-find-bar" role="search" aria-label="Find in current page">
+    <input type="text" id="zxd-find-in" class="zxd-find-in" placeholder="Find in page..." autocomplete="off" />
+    <span id="zxd-find-count" class="zxd-find-count"></span>
+    <button type="button" id="zxd-find-prev" class="zxd-find-btn" title="Previous match (Shift+Enter)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+    <button type="button" id="zxd-find-next" class="zxd-find-btn" title="Next match (Enter)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <button type="button" id="zxd-find-close" class="zxd-find-btn" title="Close Find (Esc)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+
+  <!-- Keyboard Shortcuts Cheat Sheet Overlay (F1 / Ctrl+?) -->
+  <section id="zxd-shortcuts-panel" class="zxd-shortcuts-panel" aria-label="Keyboard Shortcuts">
+    <div class="zxd-set-wrap">
+      <div class="zxd-set-hdr">
+        <div>
+          <h2>Keyboard Shortcuts &amp; Desktop Tips</h2>
+          <p>Quick reference for navigating modules, multitasking windows, Vera Command, and search.</p>
+        </div>
+        <button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button>
+      </div>
+
+      <div class="zxd-set-grid">
+        <div class="zxd-set-card">
+          <h3 class="zxd-set-card-t">Navigation &amp; Tabs</h3>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Core Modules (Home → Courses)</strong><span>Jump directly to any Core Operations tab</span></div><span class="zxd-hk-kbd">Ctrl+1 – 9</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Switch to Previous Tab</strong><span>Flip back and forth between last two modules</span></div><span class="zxd-hk-kbd">Ctrl+Tab</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Filter Sidebar Modules</strong><span>Type to jump across all 22 modules</span></div><span class="zxd-hk-kbd">Ctrl+/</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Master Schedule / Analytics</strong><span>Direct jump to Radar or Core Analytics</span></div><span class="zxd-hk-kbd">Ctrl+Shift+M / A</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Back / Forward in Tab</strong><span>Navigate history inside active module</span></div><span class="zxd-hk-kbd">Alt+← / →</span></div>
+        </div>
+
+        <div class="zxd-set-card">
+          <h3 class="zxd-set-card-t">Vera AI, Search &amp; Display</h3>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Open Vera Command AI</strong><span>Available from any module or titlebar</span></div><span class="zxd-hk-kbd">Ctrl+K</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Find in Current Page</strong><span>Search rosters, tables, or logs inside active tab</span></div><span class="zxd-hk-kbd">Ctrl+F</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global Quick-Summon</strong><span>Focus or hide One Zenvarex from any Windows app</span></div><span class="zxd-hk-kbd">Ctrl+Shift+Space</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Zoom In / Out / Reset</strong><span>Synced across all tabs &amp; saved on restart</span></div><span class="zxd-hk-kbd">Ctrl + / - / 0</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Sidebar / Fullscreen / Settings</strong><span>Collapse rail, edge-to-edge mode, or settings</span></div><span class="zxd-hk-kbd">Ctrl+B · F11 · Ctrl+,</span></div>
+        </div>
+
+        <div class="zxd-set-card is-full">
+          <h3 class="zxd-set-card-t">Multi-Monitor &amp; Power Tips</h3>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Right-Click Any Sidebar Module</strong>
+              <span>Reload a tab in the background, copy its direct link, open in your browser, or <b>Pop Out in New Window</b> to dock Live Chat or Master Schedule on a second monitor.</span>
+            </div>
+            <span class="zxd-hk-kbd">Right-Click</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Autonomous Desktop Settings Overlay -->
   <section id="zxd-settings-panel" class="zxd-settings-panel" aria-label="Desktop Autonomy & Settings">
@@ -1112,7 +1331,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v2.0.0 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v2.0.6 · Ready</span>
             </div>
             <div class="zxd-set-seg">
               <button type="button" class="zxd-set-btn is-primary" id="set-check-upd">Check for Updates</button>
@@ -1184,11 +1403,44 @@
       const dlPill = document.getElementById("zxd-dl-pill");
       const dlName = document.getElementById("zxd-dl-name");
       const dlOpen = document.getElementById("zxd-dl-open");
+      const hudPill = document.getElementById("zxd-hud-pill");
+      const btnShortcuts = document.getElementById("btn-shortcuts");
+      const btnShortcutsClose = document.getElementById("btn-shortcuts-close");
+      const findIn = document.getElementById("zxd-find-in");
+      const findCount = document.getElementById("zxd-find-count");
+      const findPrev = document.getElementById("zxd-find-prev");
+      const findNext = document.getElementById("zxd-find-next");
+      const findClose = document.getElementById("zxd-find-close");
+      const clockWrap = document.getElementById("zxd-clock");
       const clockEl = document.getElementById("zxd-pht-time");
       const filterIn = document.getElementById("zxd-filter");
 
       let lastDlPath = "";
       let dlTimer = null;
+      let hudTimer = null;
+
+      function showHud(text) {
+        if (!hudPill || !text) return;
+        hudPill.textContent = text;
+        hudPill.classList.add("is-show");
+        if (hudTimer) clearTimeout(hudTimer);
+        hudTimer = setTimeout(() => hudPill.classList.remove("is-show"), 1900);
+      }
+
+      function syncOnlineBadge() {
+        const online = navigator.onLine !== false;
+        if (clockWrap) {
+          clockWrap.classList.toggle("is-offline", !online);
+          clockWrap.title = online
+            ? "Philippine Standard Time (GMT+8) · Connected"
+            : "Offline — waiting for internet connection";
+        }
+        if (!online) {
+          clockEl.textContent = "Offline";
+        } else {
+          updatePhtClock();
+        }
+      }
 
       function updatePhtClock() {
         try {
@@ -1203,12 +1455,44 @@
           clockEl.textContent = "PHT";
         }
       }
-      updatePhtClock();
-      setInterval(updatePhtClock, 15000);
+      syncOnlineBadge();
+      window.addEventListener("online", syncOnlineBadge);
+      window.addEventListener("offline", syncOnlineBadge);
+      setInterval(() => { if (navigator.onLine !== false) updatePhtClock(); }, 15000);
 
       // Instant Sidebar Quick-Filter (filters all 22 modules without overlaying WebContentsView)
+      const SEC_STORAGE_KEY = "zxd_collapsed_secs_v1";
+      let collapsedSecs = {};
+      try {
+        const rawSec = localStorage.getItem(SEC_STORAGE_KEY);
+        if (rawSec) collapsedSecs = JSON.parse(rawSec) || {};
+      } catch (_) {}
+
+      function applyCollapsedSections(ignoreCollapsed) {
+        document.querySelectorAll(".zxd-sec-group[data-sec]").forEach((sec) => {
+          const k = sec.getAttribute("data-sec");
+          const tog = sec.querySelector("[data-sec-toggle]");
+          if (!tog) return;
+          const isColl = !ignoreCollapsed && !!collapsedSecs[k];
+          sec.classList.toggle("is-sec-collapsed", isColl);
+          tog.setAttribute("aria-expanded", isColl ? "false" : "true");
+        });
+      }
+      applyCollapsedSections(false);
+
+      document.querySelectorAll("[data-sec-toggle]").forEach((tog) => {
+        tog.addEventListener("click", () => {
+          const k = tog.getAttribute("data-sec-toggle");
+          if (!k) return;
+          collapsedSecs[k] = !collapsedSecs[k];
+          try { localStorage.setItem(SEC_STORAGE_KEY, JSON.stringify(collapsedSecs)); } catch (_) {}
+          applyCollapsedSections(false);
+        });
+      });
+
       function applySidebarFilter() {
         const q = (filterIn.value || "").trim().toLowerCase();
+        applyCollapsedSections(!!q);
         document.querySelectorAll(".zxd-sec-group").forEach((sec) => {
           let visibleCount = 0;
           sec.querySelectorAll("[data-route]").forEach((btn) => {
@@ -1264,6 +1548,10 @@
           if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
           api.navigate(routeKey);
         });
+        btn.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          if (typeof api.openSidebarMenu === "function") api.openSidebarMenu(routeKey);
+        });
       });
 
       btnBack.addEventListener("click", () => api.goBack());
@@ -1275,6 +1563,25 @@
       btnExt.addEventListener("click", () => api.openExternalCurrent());
       btnSettings.addEventListener("click", () => api.toggleSettings());
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
+      if (btnShortcuts) btnShortcuts.addEventListener("click", () => api.toggleShortcuts());
+      if (btnShortcutsClose) btnShortcutsClose.addEventListener("click", () => api.toggleShortcuts(false));
+      if (findIn) {
+        findIn.addEventListener("input", () => {
+          api.findInPage({ query: findIn.value, forward: true, findNext: false });
+        });
+        findIn.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape") {
+            ev.preventDefault();
+            api.closeFind();
+          } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            api.findInPage({ query: findIn.value, forward: !ev.shiftKey, findNext: true });
+          }
+        });
+      }
+      if (findPrev) findPrev.addEventListener("click", () => api.findInPage({ query: findIn.value, forward: false, findNext: true }));
+      if (findNext) findNext.addEventListener("click", () => api.findInPage({ query: findIn.value, forward: true, findNext: true }));
+      if (findClose) findClose.addEventListener("click", () => api.closeFind());
       updPill.addEventListener("click", () => api.installUpdate());
       setLaunchLogin.addEventListener("change", () => api.updateSettings({ launchAtLogin: !!setLaunchLogin.checked }));
       setStartHidden.addEventListener("change", () => api.updateSettings({ startMinimizedToTray: !!setStartHidden.checked }));
@@ -1317,7 +1624,10 @@
         btnCollapse.title = st.sidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar (Ctrl+B)";
         document.body.classList.toggle("is-fullscreen", !!st.isFullscreen);
         document.body.classList.toggle("is-settings-open", !!st.settingsOpen);
+        document.body.classList.toggle("is-shortcuts-open", !!st.shortcutsOpen);
+        document.body.classList.toggle("is-find-open", !!st.findBarOpen);
         btnSettings.classList.toggle("is-active", !!st.settingsOpen);
+        if (btnShortcuts) btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen);
 
         if (st.settings) {
           setLaunchLogin.checked = !!st.settings.launchAtLogin;
@@ -1355,7 +1665,7 @@
             showInstall = true;
             setInstallUpd.textContent = "Restart & Install";
           } else if (u.status === "available") {
-            msg = "Update v" + (u.version || "") + " available on GitHub Releases";
+            msg = "Update v" + (u.version || "") + " available" + (u.note ? " — " + u.note : " on GitHub Releases");
             showPill = true;
             pillReady = true;
             pillTxt = "Get v" + (u.version || "Update");
@@ -1366,7 +1676,7 @@
             showInstall = true;
             setInstallUpd.textContent = "Open Releases";
           } else if (u.status === "up-to-date") {
-            msg = verStr + " · Latest version installed";
+            msg = verStr + " · " + (u.note || "Latest version installed");
           }
           setUpdStatus.textContent = msg;
           setInstallUpd.style.display = showInstall ? "inline-flex" : "none";
@@ -1393,8 +1703,20 @@
         const warmList = Array.isArray(st.warmTabs) ? st.warmTabs : [];
         document.querySelectorAll("[data-route]").forEach((btn) => {
           const r = btn.getAttribute("data-route");
-          btn.classList.toggle("is-active", r === st.activeRoute);
-          btn.classList.toggle("is-warm", warmList.indexOf(r) !== -1);
+          const isAct = (r === st.activeRoute);
+          const isWarm = warmList.indexOf(r) !== -1;
+          btn.classList.toggle("is-active", isAct);
+          btn.classList.toggle("is-warm", isWarm);
+          if (!btn.dataset.baseTitle) btn.dataset.baseTitle = btn.title || "";
+          btn.title = isWarm && !isAct ? (btn.dataset.baseTitle + " · Loaded in memory") : btn.dataset.baseTitle;
+          if (isAct) {
+            const sec = btn.closest(".zxd-sec-group[data-sec]");
+            if (sec && sec.classList.contains("is-sec-collapsed")) {
+              const sk = sec.getAttribute("data-sec");
+              collapsedSecs[sk] = false;
+              applyCollapsedSections(false);
+            }
+          }
         });
 
         const badges = st.badges || {};
@@ -1414,6 +1736,30 @@
         if (dlTimer) clearTimeout(dlTimer);
         dlTimer = setTimeout(() => dlPill.classList.remove("is-show"), 9000);
       });
+
+      if (typeof api.onFindState === "function") {
+        api.onFindState((fs) => {
+          if (!fs) return;
+          document.body.classList.toggle("is-find-open", !!fs.open);
+          if (fs.open && fs.focus && findIn) {
+            if (typeof fs.query === "string" && fs.query && !findIn.value) findIn.value = fs.query;
+            setTimeout(() => { findIn.focus(); findIn.select(); }, 20);
+          }
+          if (findCount) {
+            if (!findIn || !findIn.value) {
+              findCount.textContent = "";
+            } else if (typeof fs.totalMatches === "number") {
+              findCount.textContent = fs.totalMatches > 0 ? (fs.activeMatch + " / " + fs.totalMatches) : "0 / 0";
+            }
+          }
+        });
+      }
+
+      if (typeof api.onHudToast === "function") {
+        api.onHudToast((msg) => {
+          if (msg && msg.text) showHud(msg.text);
+        });
+      }
 
       api.requestInitState();
     })();

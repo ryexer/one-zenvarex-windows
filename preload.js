@@ -20,6 +20,10 @@ if (window.location && window.location.protocol === "file:") {
     retryOnline: () => ipcRenderer.send("zx-retry-online"),
     showDownloadedFile: (filePath) => ipcRenderer.send("zx-show-file", filePath),
     toggleSettings: (forceOpen) => ipcRenderer.send("zx-toggle-settings", typeof forceOpen === "boolean" ? forceOpen : null),
+    toggleShortcuts: (forceOpen) => ipcRenderer.send("zx-toggle-shortcuts", typeof forceOpen === "boolean" ? forceOpen : null),
+    openSidebarMenu: (routeKey) => ipcRenderer.send("zx-sidebar-menu", routeKey),
+    findInPage: (payload) => ipcRenderer.send("zx-find-in-page", payload || {}),
+    closeFind: () => ipcRenderer.send("zx-find-close"),
     updateSettings: (patch) => ipcRenderer.send("zx-update-settings", patch || {}),
     checkForUpdates: () => ipcRenderer.send("zx-check-updates"),
     installUpdate: () => ipcRenderer.send("zx-install-update"),
@@ -36,6 +40,14 @@ if (window.location && window.location.protocol === "file:") {
     onFocusFilter: (cb) => {
       ipcRenderer.removeAllListeners("zx-focus-filter");
       ipcRenderer.on("zx-focus-filter", () => cb());
+    },
+    onFindState: (cb) => {
+      ipcRenderer.removeAllListeners("zx-find-state");
+      ipcRenderer.on("zx-find-state", (_ev, data) => cb(data));
+    },
+    onHudToast: (cb) => {
+      ipcRenderer.removeAllListeners("zx-hud-toast");
+      ipcRenderer.on("zx-hud-toast", (_ev, data) => cb(data));
     }
   });
 } else {
