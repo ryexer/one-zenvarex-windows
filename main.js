@@ -36,6 +36,7 @@ function getAutoUpdater() {
 }
 const path = require("path");
 const fs = require("fs");
+const { spawn } = require("child_process");
 
 const PRIMARY_HOST = "zenvarex.com";
 const TOPBAR_HEIGHT = 44;
@@ -263,11 +264,16 @@ let updateState = {
   status: "idle", // idle | checking | available | downloading | downloaded | up-to-date | error | unsupported
   version: "",
   percent: 0,
+  transferred: 0,
+  total: 0,
+  bytesPerSecond: 0,
   error: "",
   note: "",
   downloadUrl: "",
+  localInstallerPath: "",
   portable: isPortableBuild
 };
+let silentInstallLaunched = false;
 
 // Lazy LRU-capped tab pool (max MAX_WARM_TABS views kept warm in RAM)
 const tabPool = new Map();
@@ -904,6 +910,181 @@ function setUpdateState(patch) {
 }
 
 let fallbackCheckInFlight = false;
+let fallbackDownloadInFlight = false;
+let lastProgressPushAt = 0;
+
+function setUpdateTaskbarProgress(fraction) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    if (typeof fraction === "number" && isFinite(fraction) && fraction >= 0) {
+      mainWindow.setProgressBar(Math.max(0.02, Math.min(1, fraction)));
+    } else {
+      mainWindow.setProgressBar(-1);
+    }
+  } catch (_) {}
+}
+
+function notifyUpdateReady(ver) {
+  if (appState.desktopNotifications !== false && Notification.isSupported()) {
+    const n = new Notification({
+      title: `One Zenvarex v${ver || "Update"} Ready to Patch`,
+      body: "Click to silently install the update and relaunch One Zenvarex.",
+      icon: path.join(__dirname, "icon.ico")
+    });
+    n.on("click", () => performSilentInstallNow(true));
+    n.show();
+  }
+}
+
+function performSilentInstallNow(relaunchAfter) {
+  if (silentInstallLaunched) return;
+  setUpdateTaskbarProgress(-1);
+
+  if (updateState.localInstallerPath && fs.existsSync(updateState.localInstallerPath)) {
+    silentInstallLaunched = true;
+    isQuitting = true;
+    const args = relaunchAfter !== false ? ["/S", "--force-run"] : ["/S"];
+    try {
+      const child = spawn(updateState.localInstallerPath, args, {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
+      child.unref();
+    } catch (_) {
+      silentInstallLaunched = false;
+      shell.openExternal(updateState.downloadUrl || RELEASES_PAGE_URL);
+      return;
+    }
+    if (relaunchAfter !== false) {
+      app.quit();
+    }
+    return;
+  }
+
+  const updater = getAutoUpdater();
+  if (!isPortableBuild && updater && app.isPackaged && updateState.status === "downloaded") {
+    silentInstallLaunched = true;
+    isQuitting = true;
+    try {
+      // isSilent=true (/S zero-wizard silent patch), isForceRunAfter=true (auto-relaunch when finished)
+      updater.quitAndInstall(true, relaunchAfter !== false);
+    } catch (_) {
+      silentInstallLaunched = false;
+      shell.openExternal(updateState.downloadUrl || RELEASES_PAGE_URL);
+    }
+    return;
+  }
+
+  shell.openExternal(updateState.downloadUrl || RELEASES_PAGE_URL);
+}
+
+async function downloadFallbackInstallerInApp(downloadUrl, remoteVer) {
+  if (fallbackDownloadInFlight || !downloadUrl || isPortableBuild) return;
+  fallbackDownloadInFlight = true;
+  const safeVer = String(remoteVer || "latest").replace(/[^0-9A-Za-z._-]/g, "");
+  const destPath = path.join(app.getPath("temp"), `One-Zenvarex-Setup-${safeVer}.exe`);
+  let outStream = null;
+  try {
+    setUpdateState({
+      status: "downloading",
+      version: remoteVer || "",
+      percent: 0,
+      transferred: 0,
+      total: 0,
+      bytesPerSecond: 0,
+      error: "",
+      note: "Downloading installer inside One Zenvarex...",
+      downloadUrl,
+      localInstallerPath: ""
+    });
+    setUpdateTaskbarProgress(0.02);
+
+    const res = await session.defaultSession.fetch(downloadUrl, {
+      headers: { "User-Agent": `OneZenvarexWindows/${app.getVersion()}` }
+    });
+    if (!res || !res.ok || !res.body) {
+      throw new Error(`HTTP ${res ? res.status : "ERR"} downloading installer`);
+    }
+
+    const total = Number(res.headers.get("content-length") || 0);
+    const reader = res.body.getReader();
+    outStream = fs.createWriteStream(destPath);
+    let transferred = 0;
+    const startedAt = Date.now();
+    lastProgressPushAt = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.byteLength) {
+        transferred += value.byteLength;
+        outStream.write(Buffer.from(value));
+        const now = Date.now();
+        if (now - lastProgressPushAt >= 150) {
+          lastProgressPushAt = now;
+          const elapsedSec = Math.max(0.2, (now - startedAt) / 1000);
+          const bps = Math.round(transferred / elapsedSec);
+          const pct = total > 0 ? Math.min(99, Math.round((transferred / total) * 100)) : 0;
+          setUpdateTaskbarProgress(total > 0 ? transferred / total : 0.25);
+          setUpdateState({
+            status: "downloading",
+            version: remoteVer || "",
+            percent: pct,
+            transferred,
+            total,
+            bytesPerSecond: bps,
+            error: "",
+            note: "Downloading inside One Zenvarex..."
+          });
+        }
+      }
+    }
+
+    await new Promise((resolve, reject) => {
+      outStream.on("finish", resolve);
+      outStream.on("error", reject);
+      outStream.end();
+    });
+    outStream = null;
+
+    setUpdateTaskbarProgress(-1);
+    setUpdateState({
+      status: "downloaded",
+      version: remoteVer || "",
+      percent: 100,
+      transferred: total || transferred,
+      total: total || transferred,
+      bytesPerSecond: 0,
+      error: "",
+      note: "Ready to silently patch on restart — or will auto-install next time you quit.",
+      downloadUrl,
+      localInstallerPath: destPath
+    });
+    sendHudToast(`Update v${remoteVer || ""} ready — click Install & Restart`);
+    notifyUpdateReady(remoteVer);
+  } catch (err) {
+    if (outStream) {
+      try { outStream.destroy(); } catch (_) {}
+    }
+    try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (_) {}
+    setUpdateTaskbarProgress(-1);
+    setUpdateState({
+      status: "available",
+      version: remoteVer || "",
+      percent: 0,
+      transferred: 0,
+      total: 0,
+      bytesPerSecond: 0,
+      error: "",
+      note: "In-app download interrupted — click Download Update to retry.",
+      downloadUrl,
+      localInstallerPath: ""
+    });
+  } finally {
+    fallbackDownloadInFlight = false;
+  }
+}
 
 async function checkGitHubReleaseFallback(origErr) {
   if (fallbackCheckInFlight) return true;
@@ -926,25 +1107,39 @@ async function checkGitHubReleaseFallback(origErr) {
     if (chosen) {
       const m = chosen.name.match(/(\d+\.\d+\.\d+)/);
       const remoteVer = m ? m[1] : "";
+      const dlUrl = chosen.browser_download_url || RELEASES_PAGE_URL;
       if (remoteVer && compareSemver(remoteVer, app.getVersion()) > 0) {
-        setUpdateState({
-          status: "available",
-          version: remoteVer,
-          percent: 0,
-          error: "",
-          note: hasLatestYml ? "" : "Direct installer ready (update GitHub workflow to enable silent auto-install)",
-          downloadUrl: chosen.browser_download_url || RELEASES_PAGE_URL
-        });
+        if (!isPortableBuild && setupAsset && setupAsset.browser_download_url) {
+          downloadFallbackInstallerInApp(setupAsset.browser_download_url, remoteVer);
+        } else {
+          setUpdateState({
+            status: "available",
+            version: remoteVer,
+            percent: 0,
+            transferred: 0,
+            total: 0,
+            bytesPerSecond: 0,
+            error: "",
+            note: "Portable build ready on GitHub Releases.",
+            downloadUrl: dlUrl,
+            localInstallerPath: ""
+          });
+        }
         return true;
       }
       if (remoteVer) {
+        setUpdateTaskbarProgress(-1);
         setUpdateState({
           status: "up-to-date",
           version: remoteVer,
           percent: 0,
+          transferred: 0,
+          total: 0,
+          bytesPerSecond: 0,
           error: "",
-          note: hasLatestYml ? "" : "Up to date · Tip: update .github/workflows/build-windows.yml to publish latest.yml",
-          downloadUrl: ""
+          note: hasLatestYml ? "" : "Latest version installed",
+          downloadUrl: "",
+          localInstallerPath: ""
         });
         return true;
       }
@@ -976,34 +1171,57 @@ function setupAutoUpdater() {
     updater.allowPrerelease = false;
 
     updater.on("checking-for-update", () => {
-      setUpdateState({ status: "checking", error: "", note: "", downloadUrl: "", percent: 0 });
+      setUpdateState({ status: "checking", error: "", note: "", downloadUrl: "", localInstallerPath: "", percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
     });
     updater.on("update-available", (info) => {
       const ver = (info && info.version) ? String(info.version) : "";
-      setUpdateState({ status: isPortableBuild ? "available" : "downloading", version: ver, percent: 0, error: "", note: "", downloadUrl: "" });
+      if (!isPortableBuild) setUpdateTaskbarProgress(0.02);
+      setUpdateState({
+        status: isPortableBuild ? "available" : "downloading",
+        version: ver,
+        percent: 0,
+        transferred: 0,
+        total: 0,
+        bytesPerSecond: 0,
+        error: "",
+        note: isPortableBuild ? "Portable update available on GitHub Releases." : "Downloading update in background...",
+        downloadUrl: "",
+        localInstallerPath: ""
+      });
     });
     updater.on("update-not-available", () => {
-      setUpdateState({ status: "up-to-date", error: "", note: "", downloadUrl: "", percent: 0 });
+      setUpdateTaskbarProgress(-1);
+      setUpdateState({ status: "up-to-date", error: "", note: "", downloadUrl: "", localInstallerPath: "", percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
     });
     updater.on("download-progress", (prog) => {
-      const pct = prog && typeof prog.percent === "number" ? Math.round(prog.percent) : 0;
-      setUpdateState({ status: "downloading", percent: Math.max(0, Math.min(100, pct)) });
+      const now = Date.now();
+      const pct = prog && typeof prog.percent === "number" ? Math.max(0, Math.min(100, Math.round(prog.percent))) : 0;
+      if (now - lastProgressPushAt < 140 && pct === updateState.percent && pct < 100) return;
+      lastProgressPushAt = now;
+      setUpdateTaskbarProgress(pct / 100);
+      setUpdateState({
+        status: "downloading",
+        percent: pct,
+        transferred: Number(prog && prog.transferred || 0),
+        total: Number(prog && prog.total || 0),
+        bytesPerSecond: Number(prog && prog.bytesPerSecond || 0),
+        note: "Downloading inside One Zenvarex..."
+      });
     });
     updater.on("update-downloaded", (info) => {
       const ver = (info && info.version) ? String(info.version) : updateState.version;
-      setUpdateState({ status: "downloaded", version: ver, percent: 100, error: "", note: "" });
-      if (appState.desktopNotifications !== false && Notification.isSupported()) {
-        const n = new Notification({
-          title: `One Zenvarex v${ver || "Update"} Ready`,
-          body: "Click to restart and install the latest autonomous desktop update.",
-          icon: path.join(__dirname, "icon.ico")
-        });
-        n.on("click", () => {
-          isQuitting = true;
-          try { updater.quitAndInstall(false, true); } catch (_) {}
-        });
-        n.show();
-      }
+      setUpdateTaskbarProgress(-1);
+      setUpdateState({
+        status: "downloaded",
+        version: ver,
+        percent: 100,
+        transferred: updateState.total || updateState.transferred,
+        bytesPerSecond: 0,
+        error: "",
+        note: "Verified & staged — click Install & Restart to patch silently, or close app to apply later."
+      });
+      sendHudToast(`Update v${ver || ""} ready — click Install & Restart`);
+      notifyUpdateReady(ver);
     });
     updater.on("error", async (err) => {
       const raw = err && err.message ? String(err.message) : "";
@@ -1011,13 +1229,23 @@ function setupAutoUpdater() {
         const handled = await checkGitHubReleaseFallback(err);
         if (handled) return;
       }
-      setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "" });
+      setUpdateTaskbarProgress(-1);
+      setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "", localInstallerPath: "", percent: 0, bytesPerSecond: 0 });
     });
   } catch (_) {}
   return updater;
 }
 
 function checkForUpdatesNow(manual) {
+  if (updateState.status === "downloading" || fallbackDownloadInFlight) {
+    if (manual) sendHudToast(`Downloading v${updateState.version || "update"} (${updateState.percent || 0}%)...`);
+    return;
+  }
+  if (updateState.status === "downloaded") {
+    if (manual) sendHudToast(`v${updateState.version || "Update"} is ready — click Install & Restart`);
+    pushShellState();
+    return;
+  }
   if (!app.isPackaged) {
     if (manual) {
       setUpdateState({ status: "error", error: "Auto-updater runs only in installed Windows builds." });
@@ -1043,7 +1271,8 @@ function checkForUpdatesNow(manual) {
         if (handled) return;
       }
       if (manual) {
-        setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "" });
+        setUpdateTaskbarProgress(-1);
+        setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "", localInstallerPath: "" });
       }
     });
   } catch (_) {}
@@ -2221,6 +2450,9 @@ if (!gotLock) {
     clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
     if (updateTimer) clearInterval(updateTimer);
+    if (!silentInstallLaunched && updateState.localInstallerPath && fs.existsSync(updateState.localInstallerPath)) {
+      performSilentInstallNow(false);
+    }
   });
 
   app.on("window-all-closed", () => {
@@ -2399,18 +2631,22 @@ ipcMain.on("zx-check-updates", () => {
 });
 
 ipcMain.on("zx-install-update", () => {
-  const updater = getAutoUpdater();
-  const targetUrl = updateState.downloadUrl || RELEASES_PAGE_URL;
-  if (isPortableBuild || !updater || !app.isPackaged) {
-    shell.openExternal(targetUrl);
+  if (updateState.status === "downloading") {
+    settingsOpen = true;
+    shortcutsOpen = false;
+    updateAllViewBounds();
+    pushShellState();
     return;
   }
   if (updateState.status === "downloaded") {
-    isQuitting = true;
-    try { updater.quitAndInstall(false, true); } catch (_) {}
-  } else {
-    shell.openExternal(targetUrl);
+    performSilentInstallNow(true);
+    return;
   }
+  if (updateState.status === "available" && !isPortableBuild && updateState.downloadUrl && updateState.downloadUrl.endsWith(".exe")) {
+    downloadFallbackInstallerInApp(updateState.downloadUrl, updateState.version);
+    return;
+  }
+  shell.openExternal(updateState.downloadUrl || RELEASES_PAGE_URL);
 });
 
 ipcMain.on("zx-clear-cache", async () => {

@@ -821,6 +821,68 @@
       line-height: 1.4;
       word-break: break-word;
     }
+    .zxd-set-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+      pointer-events: none;
+    }
+    .zxd-set-btn.is-ready {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #047857;
+    }
+    .zxd-set-btn.is-ready:hover {
+      background: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+    }
+    html[data-zx-theme="dark"] .zxd-set-btn.is-ready {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+    html[data-zx-theme="dark"] .zxd-set-btn.is-ready:hover {
+      background: rgba(16, 185, 129, 0.34);
+      border-color: #6ee7b7;
+      color: #ecfdf5;
+    }
+    .zxd-upd-prog-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .zxd-upd-prog-wrap.is-show { display: flex; }
+    .zxd-upd-prog-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    html[data-zx-theme="dark"] .zxd-upd-prog-track { background: #1e3547; }
+    .zxd-upd-prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06bcd3 0%, #0ea5e9 100%);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .zxd-upd-prog-wrap.is-ready .zxd-upd-prog-fill {
+      background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+    }
+    .zxd-upd-prog-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    html[data-zx-theme="dark"] .zxd-upd-prog-meta { color: #94a3b8; }
     .zxd-set-status { font-size: 11.8px; font-weight: 700; color: #0369a1; }
     html[data-zx-theme="dark"] .zxd-set-status { color: #67e8f9; }
 
@@ -929,7 +991,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.7</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.8</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1364,18 +1426,25 @@
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
               <strong>Automatic Background Updates</strong>
-              <span>Check GitHub Releases every 4 hours &amp; download silently</span>
+              <span>Check GitHub Releases every 4 hours, download in-app &amp; patch silently on restart</span>
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-auto-upd" /><i></i></label>
           </div>
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v2.0.7 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v2.0.8 · Ready</span>
+              <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
+                <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
+                <div class="zxd-upd-prog-meta">
+                  <span id="set-upd-prog-bytes">Preparing download...</span>
+                  <span id="set-upd-prog-pct">0%</span>
+                </div>
+              </div>
             </div>
             <div class="zxd-set-seg">
               <button type="button" class="zxd-set-btn is-primary" id="set-check-upd">Check for Updates</button>
-              <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;">Restart &amp; Install</button>
+              <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;">Install &amp; Restart</button>
               <button type="button" class="zxd-set-btn" id="set-clear-cache" title="Clears cached CSS/JS while keeping you signed in">Clear Cache</button>
             </div>
           </div>
@@ -1434,6 +1503,10 @@
       const setZoomReset = document.getElementById("set-zoom-reset");
       const setZoomIn = document.getElementById("set-zoom-in");
       const setUpdStatus = document.getElementById("set-upd-status");
+      const setUpdProgWrap = document.getElementById("set-upd-prog-wrap");
+      const setUpdProgFill = document.getElementById("set-upd-prog-fill");
+      const setUpdProgBytes = document.getElementById("set-upd-prog-bytes");
+      const setUpdProgPct = document.getElementById("set-upd-prog-pct");
       const setCheckUpd = document.getElementById("set-check-upd");
       const setInstallUpd = document.getElementById("set-install-upd");
       const setClearCache = document.getElementById("set-clear-cache");
@@ -1693,30 +1766,56 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "2.0.0");
-          let msg = verStr + " · Up to date";
+          const verStr = "v" + (st.version || "2.0.8");
+          const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
+          let msg = verStr + " · Ready";
           let showPill = false;
           let pillTxt = "";
+          let pillTitle = "Install available One Zenvarex Desktop update";
           let pillReady = false;
           let showInstall = false;
+          let installReadyStyle = false;
+          let showProg = false;
+          let progPct = 0;
+          let progBytesTxt = "";
+          let checkDisabled = false;
+
           if (u.status === "checking") {
             msg = verStr + " · Checking GitHub Releases...";
+            checkDisabled = true;
           } else if (u.status === "downloading") {
-            msg = verStr + " · Downloading v" + (u.version || "") + " (" + (u.percent || 0) + "%)...";
+            progPct = Math.max(0, Math.min(100, Number(u.percent || 0)));
+            msg = "Downloading v" + (u.version || "update") + " inside One Zenvarex — keep working while it stages...";
             showPill = true;
-            pillTxt = "Updating " + (u.percent || 0) + "%";
+            pillTxt = "Updating " + progPct + "%";
+            pillTitle = "View in-app update download progress";
+            showProg = true;
+            checkDisabled = true;
+            if (u.total > 0) {
+              progBytesTxt = fmtMb(u.transferred) + " / " + fmtMb(u.total) + (u.bytesPerSecond > 0 ? (" · " + fmtMb(u.bytesPerSecond) + "/s") : "");
+            } else if (u.transferred > 0) {
+              progBytesTxt = fmtMb(u.transferred) + " downloaded" + (u.bytesPerSecond > 0 ? (" · " + fmtMb(u.bytesPerSecond) + "/s") : "");
+            } else {
+              progBytesTxt = "Connecting to GitHub Releases...";
+            }
           } else if (u.status === "downloaded") {
-            msg = "Update v" + (u.version || "") + " downloaded — ready to install";
+            progPct = 100;
+            msg = "Update v" + (u.version || "") + " ready — click Install & Restart to patch silently (or close app to apply later)";
             showPill = true;
             pillReady = true;
-            pillTxt = "Restart for v" + (u.version || "Update");
+            pillTxt = "Install & Restart · v" + (u.version || "Update");
+            pillTitle = "Silently install v" + (u.version || "Update") + " and relaunch One Zenvarex";
             showInstall = true;
-            setInstallUpd.textContent = "Restart & Install";
+            installReadyStyle = true;
+            setInstallUpd.textContent = "Install & Restart";
+            showProg = true;
+            progBytesTxt = (u.total > 0 ? (fmtMb(u.total) + " verified · ") : "") + "Staged for silent patch";
           } else if (u.status === "available") {
             msg = "Update v" + (u.version || "") + " available" + (u.note ? " — " + u.note : " on GitHub Releases");
             showPill = true;
             pillReady = true;
             pillTxt = "Get v" + (u.version || "Update");
+            pillTitle = "Download v" + (u.version || "Update");
             showInstall = true;
             setInstallUpd.textContent = "Download Update";
           } else if (u.status === "error") {
@@ -1726,10 +1825,26 @@
           } else if (u.status === "up-to-date") {
             msg = verStr + " · " + (u.note || "Latest version installed");
           }
+
           setUpdStatus.textContent = msg;
+          setCheckUpd.disabled = checkDisabled;
+          setCheckUpd.textContent = u.status === "checking" ? "Checking..." : (u.status === "downloading" ? "Downloading..." : "Check for Updates");
           setInstallUpd.style.display = showInstall ? "inline-flex" : "none";
+          setInstallUpd.classList.toggle("is-ready", installReadyStyle);
+          setInstallUpd.classList.toggle("is-primary", !installReadyStyle);
+
+          if (setUpdProgWrap && setUpdProgFill && setUpdProgBytes && setUpdProgPct) {
+            setUpdProgWrap.classList.toggle("is-show", showProg);
+            setUpdProgWrap.classList.toggle("is-ready", pillReady && u.status === "downloaded");
+            setUpdProgWrap.setAttribute("aria-hidden", showProg ? "false" : "true");
+            setUpdProgFill.style.width = progPct + "%";
+            setUpdProgBytes.textContent = progBytesTxt;
+            setUpdProgPct.textContent = progPct + "%";
+          }
+
           updPill.classList.toggle("is-show", showPill);
           updPill.classList.toggle("is-ready", pillReady);
+          updPill.title = pillTitle;
           if (pillTxt) updPill.textContent = pillTxt;
         }
         if (st.theme === "dark" || st.theme === "light") {

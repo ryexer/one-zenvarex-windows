@@ -1,8 +1,13 @@
-# One Zenvarex — Windows Executive Desktop App (v2.0.7)
+# One Zenvarex — Windows Executive Desktop App (v2.0.8)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v2.0.7
+## What's New in v2.0.8 (Silent In-App Auto-Patching & Live Progress Bar)
+- **Zero-Wizard Silent Patching (`quitAndInstall(true, true)`):** Clicking **Install & Restart** now quits the app briefly, runs the NSIS patcher silently (`/S`) with zero setup dialogs, and automatically relaunches One Zenvarex on the updated version. Leaving the app running stages the patch to apply silently the next time you quit.
+- **Live In-App Download Progress Bar + Windows Taskbar Progress:** Displays a real-time progress bar with MB transferred and download speed (`MB/s`) inside **Settings (`Ctrl+,`)**, a live `Updating X%` → **`Install & Restart · vX.Y.Z`** pill in the titlebar, and synchronized Windows 11 taskbar icon progress.
+- **In-App Fallback Streaming:** Even if `latest.yml` is unavailable on a release, One Zenvarex streams the installer directly inside the app with the same live progress bar and silent `/S --force-run` patcher instead of opening an external browser.
+
+## Previous Highlights (v2.0.7)
 - **30px Circular Zenvarex Logo & Clickable Home Brand Pill (`shell.html`):** Enlarged the top-left Zenvarex logo from `24px` square to a crisp **`30px × 30px` circular badge** with a subtle cyan hairline ring and turned the **One Zenvarex** brand pill into a 1-click **Home — Action Inbox** button.
 - **Click-to-Open & Click-to-Close Vera Toggle (`main.js`, `preload.js`, `shell.html`):** Clicking **`[V] Vera Ctrl+K`** (or pressing `Ctrl+K` from the shell) now toggles the Vera Command AI drawer both open and closed across WP Admin (`#zx-vcmd-ov`) and One Zenvarex Card App (`#zxm-ops-copilot-sheet`), backed by a live `MutationObserver` that illuminates `#btn-vera` (`is-open`, `aria-pressed="true"`) whenever Vera is open on the active tab.
 
@@ -63,4 +68,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.7.exe` and `One-Zenvarex-Portable-2.0.7.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.8.exe` and `One-Zenvarex-Portable-2.0.8.exe` directly to **Releases → Latest**.
