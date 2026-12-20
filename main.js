@@ -38,8 +38,20 @@ function getAutoUpdater() {
 }
 const path = require("path");
 const fs = require("fs");
-const os = require("os");
-const { spawn } = require("child_process");
+let _osMod = null;
+let _spawnFn = null;
+function getOsRelease() {
+  if (!_osMod) {
+    try { _osMod = require("os"); } catch (_) { _osMod = {}; }
+  }
+  return typeof _osMod.release === "function" ? _osMod.release() : "";
+}
+function getSpawn() {
+  if (!_spawnFn) {
+    _spawnFn = require("child_process").spawn;
+  }
+  return _spawnFn;
+}
 
 const PRIMARY_HOST = "zenvarex.com";
 const TOPBAR_HEIGHT = 44;
@@ -240,6 +252,7 @@ const CLEAN_DESKTOP_CSS = `
   .zx-cm-header-actions .zx-cm-hdr-nav-drop,
   .zx-cm-header-actions .zx-cm-hdr-vera-btn,
   .zx-cm-header-actions .zx-cm-hdr-theme-btn,
+  .zx-cm-hdr-theme-btn,
   #zx-cm-hdr-theme-btn,
   .zx-home-vchip.is-ask,
   .zx-home-tz-time {
@@ -427,7 +440,9 @@ function loadAppState() {
   } catch (_) {}
 }
 
-function saveAppState(sync) {
+let saveStateTimer = null;
+
+function flushAppStateToDisk(sync) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
     const isMaximized = mainWindow.isMaximized();
@@ -470,6 +485,22 @@ function saveAppState(sync) {
       fs.promises.writeFile(target, data, "utf8").catch(() => {});
     }
   } catch (_) {}
+}
+
+function saveAppState(sync) {
+  if (sync) {
+    if (saveStateTimer) {
+      clearTimeout(saveStateTimer);
+      saveStateTimer = null;
+    }
+    flushAppStateToDisk(true);
+    return;
+  }
+  if (saveStateTimer) clearTimeout(saveStateTimer);
+  saveStateTimer = setTimeout(() => {
+    saveStateTimer = null;
+    flushAppStateToDisk(false);
+  }, 240);
 }
 
 function getPlatformIconPath() {
@@ -670,7 +701,19 @@ function getActiveEntry() {
   return tabPool.get(activeTab) || null;
 }
 
+let shellStateQueued = false;
+let lastPushedShellJson = "";
+
 function pushShellState() {
+  if (!mainWindow || mainWindow.isDestroyed() || shellStateQueued) return;
+  shellStateQueued = true;
+  queueMicrotask(() => {
+    shellStateQueued = false;
+    flushShellStateNow();
+  });
+}
+
+function flushShellStateNow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const entry = getActiveEntry();
   const wc = entry && entry.view && !entry.view.webContents.isDestroyed() ? entry.view.webContents : null;
@@ -686,7 +729,7 @@ function pushShellState() {
     if (e && e.ready) warmTabs.push(k);
   }
 
-  mainWindow.webContents.send("zx-shell-state", {
+  const payload = {
     version: app.getVersion(),
     sidebarCollapsed: !!appState.sidebarCollapsed,
     cleanAppMode: !!appState.cleanAppMode,
@@ -772,7 +815,13 @@ function pushShellState() {
     })(),
     canGoBack: canWcGoBack(wc),
     canGoForward: canWcGoForward(wc)
-  });
+  };
+  let serialized = "";
+  try { serialized = JSON.stringify(payload); } catch (_) {}
+  if (!serialized || serialized !== lastPushedShellJson) {
+    if (serialized) lastPushedShellJson = serialized;
+    mainWindow.webContents.send("zx-shell-state", payload);
+  }
   if (splitMenuOpen) {
     pushSplitMenuState(false);
   }
@@ -785,38 +834,67 @@ async function syncDesktopCssForEntry(entry, force) {
   const isAdmin = isZenvarexAdminUrl(curUrl);
   const shouldInject = !!(appState.cleanAppMode && isAdmin);
 
-  // Always hide redundant in-module Light/Dark buttons inside Desktop (titlebar owns theme toggle)
-  if (isAdmin && (force || !entry.themeHideCssKey || entry.themeHideUrl !== curUrl)) {
-    if (entry.themeHideCssKey) {
+  // Skip redundant concurrent/duplicate syncs for the exact same URL + mode
+  if (!force && entry.cssInFlightUrl === curUrl && entry.cssInFlightClean === shouldInject) {
+    return;
+  }
+  if (
+    !force &&
+    ((shouldInject && entry.cssKey && entry.cssInjectedUrl === curUrl) ||
+      (!shouldInject && !entry.cssKey && (!isAdmin || (entry.themeHideCssKey && entry.themeHideUrl === curUrl))))
+  ) {
+    return;
+  }
+
+  entry.cssInFlightUrl = curUrl;
+  entry.cssInFlightClean = shouldInject;
+  try {
+    if (shouldInject) {
+      // CLEAN_DESKTOP_CSS already hides in-module theme buttons; remove standalone rule if switching from WP Full mode
+      if (entry.themeHideCssKey) {
+        try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
+        entry.themeHideCssKey = null;
+        entry.themeHideUrl = "";
+      }
+      if (force || !entry.cssKey || entry.cssInjectedUrl !== curUrl) {
+        if (entry.cssKey) {
+          try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
+          entry.cssKey = null;
+          entry.cssInjectedUrl = "";
+        }
+        try {
+          entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" });
+          entry.cssInjectedUrl = curUrl;
+        } catch (_) {}
+      }
+      return;
+    }
+
+    // WP Full mode or non-admin URL: remove clean desktop CSS if present
+    if (entry.cssKey) {
+      try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
+      entry.cssKey = null;
+      entry.cssInjectedUrl = "";
+    }
+    if (isAdmin && (force || !entry.themeHideCssKey || entry.themeHideUrl !== curUrl)) {
+      if (entry.themeHideCssKey) {
+        try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
+        entry.themeHideCssKey = null;
+        entry.themeHideUrl = "";
+      }
+      try {
+        entry.themeHideCssKey = await wc.insertCSS(ELECTRON_HIDE_THEME_BTN_CSS, { cssOrigin: "author" });
+        entry.themeHideUrl = curUrl;
+      } catch (_) {}
+    } else if (!isAdmin && entry.themeHideCssKey) {
       try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
       entry.themeHideCssKey = null;
       entry.themeHideUrl = "";
     }
-    try {
-      entry.themeHideCssKey = await wc.insertCSS(ELECTRON_HIDE_THEME_BTN_CSS, { cssOrigin: "author" });
-      entry.themeHideUrl = curUrl;
-    } catch (_) {}
-  } else if (!isAdmin && entry.themeHideCssKey) {
-    try { await wc.removeInsertedCSS(entry.themeHideCssKey); } catch (_) {}
-    entry.themeHideCssKey = null;
-    entry.themeHideUrl = "";
-  }
-
-  if (!force && shouldInject && entry.cssKey && entry.cssInjectedUrl === curUrl) {
-    return;
-  }
-
-  if (entry.cssKey) {
-    try { await wc.removeInsertedCSS(entry.cssKey); } catch (_) {}
-    entry.cssKey = null;
-    entry.cssInjectedUrl = "";
-  }
-
-  if (shouldInject) {
-    try {
-      entry.cssKey = await wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" });
-      entry.cssInjectedUrl = curUrl;
-    } catch (_) {}
+  } finally {
+    if (entry.cssInFlightUrl === curUrl && entry.cssInFlightClean === shouldInject) {
+      entry.cssInFlightUrl = "";
+    }
   }
 }
 
@@ -863,6 +941,21 @@ function trimIdleTabs(forceAllInactive) {
       destroyTabEntry(key, entry);
       trimmed++;
     }
+  }
+  // Reclaim hidden Split View helper WebContentsViews after 10 minutes of non-use
+  const helperIdleMs = 10 * 60 * 1000;
+  if (splitTipView && !splitTipHovered && (forceAllInactive || (now - splitTipLastUsed >= helperIdleMs))) {
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(splitTipView); } catch (_) {}
+    try { splitTipView.webContents.close(); } catch (_) {}
+    splitTipView = null;
+    splitTipReady = false;
+  }
+  if (splitMenuView && !splitMenuOpen && (forceAllInactive || (now - splitMenuLastUsed >= helperIdleMs))) {
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(splitMenuView); } catch (_) {}
+    try { splitMenuView.webContents.close(); } catch (_) {}
+    splitMenuView = null;
+    splitMenuReady = false;
+    splitMenuAnchor = null;
   }
   if (trimmed > 0) {
     hibernatedCount += trimmed;
@@ -923,7 +1016,7 @@ function collectDiagnostics() {
     splitRoute: splitTab || "",
     updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
     osPlatform: process.platform,
-    osRelease: typeof os.release === "function" ? os.release() : ""
+    osRelease: getOsRelease()
   };
   return diagnosticsSnapshot;
 }
@@ -1082,11 +1175,13 @@ function endSplitDrag(notifyShell) {
   }
 }
 
-function refreshTabThumb(tabKey) {
+function refreshTabThumb(tabKey, minAgeMs) {
   if (!tabKey || !tabPool.has(tabKey) || splitDragActive) return;
   const entry = tabPool.get(tabKey);
   if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return;
   if (entry.thumbBusy) return;
+  const cooldown = typeof minAgeMs === "number" ? minAgeMs : 60000;
+  if (entry.cachedThumb && Date.now() - Number(entry.thumbAt || 0) < cooldown) return;
   entry.thumbBusy = true;
   capturePaneThumb(tabKey)
     .then((img) => {
@@ -1148,6 +1243,7 @@ let splitTipView = null;
 let splitTipReady = false;
 let splitTipHovered = false;
 let splitTipHideTimer = null;
+let splitTipLastUsed = 0;
 
 const SPLIT_TIP_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><style>
   *{box-sizing:border-box;}
@@ -1169,7 +1265,7 @@ function hideSplitTip() {
 function ensureSplitTipView() {
   if (splitTipView || !mainWindow || mainWindow.isDestroyed()) return splitTipView;
   splitTipView = new WebContentsView({
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, v8CacheOptions: "bypassHeatCheck" }
   });
   splitTipView.setBackgroundColor("#00000000");
   splitTipView.setVisible(false);
@@ -1202,6 +1298,7 @@ function showSplitTip() {
   const tipY = Math.max(rect.y + SPLIT_HEADER_HEIGHT + 8, Math.min(rect.y + rect.height - tipH - 8, centerY - Math.round(tipH / 2)));
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
   view.setBounds({ x: tipX, y: tipY, width: tipW, height: tipH });
+  splitTipLastUsed = Date.now();
   view.setVisible(true);
   if (splitTipHideTimer) clearTimeout(splitTipHideTimer);
   splitTipHideTimer = setTimeout(hideSplitTip, 3500);
@@ -1211,6 +1308,7 @@ let splitMenuView = null;
 let splitMenuReady = false;
 let splitMenuOpen = false;
 let splitMenuAnchor = null;
+let splitMenuLastUsed = 0;
 
 function hideSplitMenu(notifyShell) {
   const wasOpen = splitMenuOpen;
@@ -1260,7 +1358,8 @@ function ensureSplitMenuView() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      v8CacheOptions: "bypassHeatCheck"
     }
   });
   splitMenuView.setBackgroundColor("#00000000");
@@ -1309,6 +1408,7 @@ function openSplitMenu(anchor) {
   const menuY = Math.max(4, Math.min(ch - menuH - 4, topY));
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
   view.setBounds({ x: menuX, y: menuY, width: menuW, height: menuH });
+  splitMenuLastUsed = Date.now();
   view.setVisible(true);
   pushSplitMenuState(true);
   try { view.webContents.focus(); } catch (_) {}
@@ -1329,9 +1429,21 @@ function handleSplitAction(payload) {
     hideSplitMenu(true);
     return;
   }
+  if (act === "prep-drag") {
+    if (!splitDragActive && !settingsOpen && !shortcutsOpen && !tourOpen) {
+      refreshTabThumb(activeTab, 60000);
+      if (splitTab && splitTab !== activeTab) refreshTabThumb(splitTab, 60000);
+    }
+    return;
+  }
   if (act === "hover-divider") {
-    if (payload.hovering && !splitMenuOpen) showSplitTip();
-    else hideSplitTip();
+    if (payload.hovering && !splitMenuOpen) {
+      showSplitTip();
+      refreshTabThumb(activeTab, 60000);
+      if (splitTab && splitTab !== activeTab) refreshTabThumb(splitTab, 60000);
+    } else {
+      hideSplitTip();
+    }
     return;
   }
   if (act === "drag-start") {
@@ -2102,7 +2214,8 @@ function createQuickVeraWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      v8CacheOptions: "bypassHeatCheck"
     }
   });
   quickVeraWindow.setAlwaysOnTop(true, "floating");
@@ -2589,7 +2702,7 @@ function performSilentInstallNow(relaunchAfter) {
     isQuitting = true;
     const args = relaunchAfter !== false ? ["/S", "--force-run"] : ["/S"];
     try {
-      const child = spawn(updateState.localInstallerPath, args, {
+      const child = getSpawn()(updateState.localInstallerPath, args, {
         detached: true,
         stdio: "ignore",
         windowsHide: true
@@ -3000,7 +3113,8 @@ function popOutRouteWindow(routeKey) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      spellcheck: true
+      spellcheck: true,
+      v8CacheOptions: "bypassHeatCheck"
     }
   });
   const wc = pop.webContents;
@@ -3466,6 +3580,8 @@ function createTabView(tabKey, overrideUrl) {
     cssInjectedUrl: "",
     themeHideCssKey: null,
     themeHideUrl: "",
+    cssInFlightUrl: "",
+    cssInFlightClean: false,
     cachedThumb: "",
     thumbAt: 0,
     thumbBusy: false,
@@ -3579,9 +3695,7 @@ function createTabView(tabKey, overrideUrl) {
     await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey || splitTab === tabKey) pushShellState();
-    if (activeTab === tabKey || splitTab === tabKey) {
-      setTimeout(() => refreshTabThumb(tabKey), 350);
-    }
+    // Thumbnails are captured lazily on sidebar/divider hover to avoid post-load GPU readback stalls
     if (pendingOpenVeraTab && pendingOpenVeraTab === tabKey && activeTab === tabKey) {
       const queuedPrompt = pendingVeraPrompt;
       pendingOpenVeraTab = "";
@@ -3752,7 +3866,6 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
-  if (activeTab && activeTab !== tabKey) refreshTabThumb(activeTab);
   splitDragActive = false;
   splitDragSeq++;
   hideSplitTip();
@@ -4175,7 +4288,8 @@ function createWindow(startHidden) {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      v8CacheOptions: "bypassHeatCheck"
     }
   };
   if (isMac) {
@@ -4356,8 +4470,9 @@ function createWindow(startHidden) {
   }
   pendingDeepLinkUrl = "";
   mainWindow.loadFile(path.join(__dirname, "shell.html"), { query: { theme: appState.theme === "dark" ? "dark" : "light" } }).then(() => {
+    lastPushedShellJson = "";
     updateAllViewBounds();
-    pushShellState();
+    flushShellStateNow();
   });
 }
 
@@ -4387,6 +4502,10 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    // Start TLS/TCP socket warm-up immediately in parallel with local state load & window creation
+    try {
+      session.defaultSession.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 6 });
+    } catch (_) {}
     if (process.platform === "win32") {
       app.setAppUserModelId("com.zenvarex.onezenvarex");
     }
@@ -4394,9 +4513,11 @@ if (!gotLock) {
     readOfflineSnapshotAsync().then(() => pushShellState()).catch(() => {});
     const activeSes = getActiveSession();
     configureSession(activeSes);
-    try {
-      activeSes.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
-    } catch (_) {}
+    if (activeSes !== session.defaultSession) {
+      try {
+        activeSes.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 6 });
+      } catch (_) {}
+    }
 
     // Create and paint the window FIRST — defer all non-visual OS/Win32 integrations until after first paint
     createWindow(launchedHiddenArg);
@@ -4428,6 +4549,7 @@ if (!gotLock) {
 
   app.on("before-quit", () => {
     isQuitting = true;
+    if (saveStateTimer) saveAppState(true);
     clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
     if (updateTimer) clearInterval(updateTimer);

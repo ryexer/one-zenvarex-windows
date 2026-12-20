@@ -55,6 +55,7 @@
       border-bottom: 1px solid rgba(6, 188, 211, 0.22);
       -webkit-app-region: drag;
       z-index: 30;
+      contain: layout style;
     }
     body.is-macos .zxd-topbar {
       padding: 0 14px 0 78px;
@@ -296,6 +297,7 @@
       padding: 10px 8px 10px;
       z-index: 20;
       overflow: hidden;
+      contain: layout style;
     }
 
     /* Compact Sidebar Filter Box */
@@ -529,6 +531,7 @@
       overflow: hidden;
       z-index: 5;
       box-sizing: border-box;
+      contain: layout style paint;
     }
     .zxd-split-canvas {
       display: none;
@@ -2013,7 +2016,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.8</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.0</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2658,7 +2661,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.8 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.0 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2917,17 +2920,31 @@
         return hit ? hit.abbr : tzId;
       }
 
+      const tzTimeFmtCache = new Map();
+      const tzDayFmtCache = new Map();
+      function getCachedTimeFmt(tzId) {
+        let f = tzTimeFmtCache.get(tzId);
+        if (!f) {
+          f = new Intl.DateTimeFormat("en-US", { timeZone: tzId, hour: "numeric", minute: "2-digit", hour12: true });
+          tzTimeFmtCache.set(tzId, f);
+        }
+        return f;
+      }
       function getDayKeyInTz(tzId, now) {
         try {
-          const p = new Intl.DateTimeFormat("en-CA", { timeZone: tzId, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-          return p;
+          let f = tzDayFmtCache.get(tzId);
+          if (!f) {
+            f = new Intl.DateTimeFormat("en-CA", { timeZone: tzId, year: "numeric", month: "2-digit", day: "2-digit" });
+            tzDayFmtCache.set(tzId, f);
+          }
+          return f.format(now);
         } catch (_) {
           return "";
         }
       }
 
       function renderWorldClockBar(now) {
-        if (!wcList) return;
+        if (!wcList || !document.body.classList.contains("is-wclock-open")) return;
         const primId = resolvePrimaryTzId();
         const primDay = getDayKeyInTz(primId, now);
         wcList.innerHTML = "";
@@ -2935,7 +2952,7 @@
           const meta = TZ_CATALOG.find((z) => z.id === tzId) || { id: tzId, city: tzId, abbr: "" };
           let timeStr = "--:--";
           try {
-            timeStr = new Intl.DateTimeFormat("en-US", { timeZone: tzId, hour: "numeric", minute: "2-digit", hour12: true }).format(now);
+            timeStr = getCachedTimeFmt(tzId).format(now);
           } catch (_) {}
           const dKey = getDayKeyInTz(tzId, now);
           let dayBadge = "";
@@ -3023,14 +3040,9 @@
         const now = new Date();
         const primId = resolvePrimaryTzId();
         try {
-          const fmt = new Intl.DateTimeFormat("en-US", {
-            timeZone: primId,
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true
-          });
           const abbr = getTzShortLabel(primId, now);
-          clockEl.textContent = fmt.format(now) + " " + abbr;
+          const nextTxt = getCachedTimeFmt(primId).format(now) + " " + abbr;
+          if (clockEl.textContent !== nextTxt) clockEl.textContent = nextTxt;
         } catch (_) {
           clockEl.textContent = "PHT";
         }
@@ -3040,7 +3052,19 @@
       syncOnlineBadge();
       window.addEventListener("online", syncOnlineBadge);
       window.addEventListener("offline", syncOnlineBadge);
-      setInterval(() => { if (navigator.onLine !== false) updatePhtClock(); }, 15000);
+      let clockTickTimer = null;
+      function syncClockTimer() {
+        if (document.hidden) {
+          if (clockTickTimer) { clearInterval(clockTickTimer); clockTickTimer = null; }
+        } else if (!clockTickTimer) {
+          if (navigator.onLine !== false) updatePhtClock();
+          clockTickTimer = setInterval(() => {
+            if (!document.hidden && navigator.onLine !== false) updatePhtClock();
+          }, 15000);
+        }
+      }
+      document.addEventListener("visibilitychange", syncClockTimer);
+      syncClockTimer();
 
       // Instant Sidebar Quick-Filter (filters all 22 modules without overlaying WebContentsView)
       const SEC_STORAGE_KEY = "zxd_collapsed_secs_v1";
@@ -3105,8 +3129,45 @@
         }
       });
 
-      document.querySelectorAll("[data-route]").forEach((btn) => {
-        const routeKey = btn.getAttribute("data-route");
+      const verEl = document.getElementById("zxd-ver");
+      const sidebarEl = document.querySelector(".zxd-sidebar");
+      const routeBtnEntries = Array.from(document.querySelectorAll("[data-route]")).map((btn) => {
+        const r = btn.getAttribute("data-route");
+        if (!btn.dataset.baseTitle) btn.dataset.baseTitle = btn.title || "";
+        const secEl = btn.closest(".zxd-sec-group[data-sec]");
+        return {
+          btn,
+          route: r,
+          secEl,
+          secKey: secEl ? secEl.getAttribute("data-sec") : ""
+        };
+      });
+      const badgeEntries = Array.from(document.querySelectorAll("[data-badge]")).map((el) => ({
+        el,
+        key: el.getAttribute("data-badge"),
+        lastVal: -1
+      }));
+      if (sidebarEl) {
+        let lastDragPrepAt = 0;
+        sidebarEl.addEventListener("pointerenter", () => {
+          const now = Date.now();
+          if (now - lastDragPrepAt < 30000) return;
+          lastDragPrepAt = now;
+          api.splitAction({ action: "prep-drag" });
+        });
+      }
+      const prevShellSync = {
+        activeRoute: "",
+        splitRoute: "",
+        warmKey: "",
+        title: "",
+        version: "",
+        cleanAppMode: null,
+        themeKey: "",
+        wclockOpen: false
+      };
+
+      routeBtnEntries.forEach(({ btn, route: routeKey }) => {
         if (!btn.querySelector(".zxd-split-tag")) {
           const stg = document.createElement("span");
           stg.className = "zxd-split-tag";
@@ -3318,7 +3379,10 @@
         document.body.classList.toggle("is-settings-open", !!st.settingsOpen);
         document.body.classList.toggle("is-shortcuts-open", !!st.shortcutsOpen);
         document.body.classList.toggle("is-find-open", !!st.findBarOpen);
-        document.body.classList.toggle("is-wclock-open", !!st.worldClockOpen);
+        const wcNowOpen = !!st.worldClockOpen;
+        document.body.classList.toggle("is-wclock-open", wcNowOpen);
+        if (wcNowOpen && !prevShellSync.wclockOpen && navigator.onLine !== false) updatePhtClock();
+        prevShellSync.wclockOpen = wcNowOpen;
         const sp = st.split || {};
         window.__zxdLastSplit = sp;
         const splitMenuIsOpen = !!(sp.visible && sp.menuOpen);
@@ -3495,7 +3559,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.8");
+          const verStr = "v" + (st.version || "3.2.0");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3577,60 +3641,81 @@
           if (pillTxt) updPill.textContent = pillTxt;
         }
         if (st.theme === "dark" || st.theme === "light") {
-          document.documentElement.setAttribute("data-zx-theme", st.theme);
-          const isDark = (st.theme === "dark");
           const tMode = st.themeMode || st.theme || "light";
-          if (themeIcoSun) themeIcoSun.style.display = isDark ? "none" : "block";
-          if (themeIcoMoon) themeIcoMoon.style.display = isDark ? "block" : "none";
-          if (btnTheme) {
-            btnTheme.classList.toggle("is-system-theme", tMode === "system");
-            const modeLbl = tMode === "system" ? ("System (" + (isDark ? "Dark" : "Light") + ")") : (isDark ? "Dark" : "Light");
-            btnTheme.title = "Appearance: " + modeLbl + " — click to switch (" + (isMac ? "⌘" : "Ctrl+") + "Shift+L · Shift+Click for System)";
+          const tKey = st.theme + "|" + tMode;
+          if (prevShellSync.themeKey !== tKey) {
+            prevShellSync.themeKey = tKey;
+            document.documentElement.setAttribute("data-zx-theme", st.theme);
+            const isDark = (st.theme === "dark");
+            if (themeIcoSun) themeIcoSun.style.display = isDark ? "none" : "block";
+            if (themeIcoMoon) themeIcoMoon.style.display = isDark ? "block" : "none";
+            if (btnTheme) {
+              btnTheme.classList.toggle("is-system-theme", tMode === "system");
+              const modeLbl = tMode === "system" ? ("System (" + (isDark ? "Dark" : "Light") + ")") : (isDark ? "Dark" : "Light");
+              btnTheme.title = "Appearance: " + modeLbl + " — click to switch (" + (isMac ? "⌘" : "Ctrl+") + "Shift+L · Shift+Click for System)";
+            }
+            if (setThemeLight) setThemeLight.classList.toggle("is-active", tMode === "light");
+            if (setThemeDark) setThemeDark.classList.toggle("is-active", tMode === "dark");
+            if (setThemeSystem) setThemeSystem.classList.toggle("is-active", tMode === "system");
           }
-          if (setThemeLight) setThemeLight.classList.toggle("is-active", tMode === "light");
-          if (setThemeDark) setThemeDark.classList.toggle("is-active", tMode === "dark");
-          if (setThemeSystem) setThemeSystem.classList.toggle("is-active", tMode === "system");
         }
         btnBack.disabled = !st.canGoBack;
         btnFwd.disabled = !st.canGoForward;
         progEl.classList.toggle("is-loading", !!st.isLoading);
         btnReload.classList.toggle("is-spinning", !!st.isLoading);
-        if (st.title) {
+        if (st.title && prevShellSync.title !== st.title) {
+          prevShellSync.title = st.title;
           crumbEl.textContent = st.title;
           skelTitle.textContent = "Loading " + st.title + "...";
         }
-        if (st.version) document.getElementById("zxd-ver").textContent = "v" + st.version;
-
-        modePill.textContent = st.cleanAppMode ? "Clean" : "WP Full";
-        modePill.classList.toggle("is-wp", !st.cleanAppMode);
+        if (st.version && prevShellSync.version !== st.version) {
+          prevShellSync.version = st.version;
+          if (verEl) verEl.textContent = "v" + st.version;
+        }
+        const nextClean = !!st.cleanAppMode;
+        if (prevShellSync.cleanAppMode !== nextClean) {
+          prevShellSync.cleanAppMode = nextClean;
+          modePill.textContent = nextClean ? "Clean" : "WP Full";
+          modePill.classList.toggle("is-wp", !nextClean);
+        }
 
         const warmList = Array.isArray(st.warmTabs) ? st.warmTabs : [];
-        document.querySelectorAll("[data-route]").forEach((btn) => {
-          const r = btn.getAttribute("data-route");
-          const isAct = (r === st.activeRoute);
-          const isWarm = warmList.indexOf(r) !== -1;
-          btn.classList.toggle("is-active", isAct);
-          btn.classList.toggle("is-split", !!(st.split && st.split.open && st.split.routeKey === r));
-          btn.classList.toggle("is-warm", isWarm);
-          if (!btn.dataset.baseTitle) btn.dataset.baseTitle = btn.title || "";
-          btn.title = isWarm && !isAct ? (btn.dataset.baseTitle + " · Loaded in memory") : btn.dataset.baseTitle;
-          if (isAct) {
-            const sec = btn.closest(".zxd-sec-group[data-sec]");
-            if (sec && sec.classList.contains("is-sec-collapsed")) {
-              const sk = sec.getAttribute("data-sec");
-              collapsedSecs[sk] = false;
+        const warmKey = warmList.join(",");
+        const splitRouteKey = (st.split && st.split.open && st.split.routeKey) ? st.split.routeKey : "";
+        if (
+          prevShellSync.activeRoute !== st.activeRoute ||
+          prevShellSync.splitRoute !== splitRouteKey ||
+          prevShellSync.warmKey !== warmKey
+        ) {
+          prevShellSync.activeRoute = st.activeRoute || "";
+          prevShellSync.splitRoute = splitRouteKey;
+          prevShellSync.warmKey = warmKey;
+          const warmSet = new Set(warmList);
+          for (let i = 0; i < routeBtnEntries.length; i++) {
+            const item = routeBtnEntries[i];
+            const isAct = (item.route === st.activeRoute);
+            const isWarm = warmSet.has(item.route);
+            item.btn.classList.toggle("is-active", isAct);
+            item.btn.classList.toggle("is-split", splitRouteKey === item.route);
+            item.btn.classList.toggle("is-warm", isWarm);
+            item.btn.title = isWarm && !isAct ? (item.btn.dataset.baseTitle + " · Loaded in memory") : item.btn.dataset.baseTitle;
+            if (isAct && item.secEl && item.secEl.classList.contains("is-sec-collapsed") && item.secKey) {
+              collapsedSecs[item.secKey] = false;
               applyCollapsedSections(false);
             }
           }
-        });
+        }
 
         const badges = st.badges || {};
-        document.querySelectorAll("[data-badge]").forEach((el) => {
-          const k = el.getAttribute("data-badge");
-          const val = Number(badges[k] || 0);
-          el.textContent = val > 99 ? "99+" : (val > 0 ? String(val) : "");
-          el.classList.toggle("is-show", val > 0);
-        });
+        for (let i = 0; i < badgeEntries.length; i++) {
+          const be = badgeEntries[i];
+          const val = Number(badges[be.key] || 0);
+          if (be.lastVal !== val) {
+            be.lastVal = val;
+            be.el.textContent = val > 99 ? "99+" : (val > 0 ? String(val) : "");
+            be.el.classList.toggle("is-show", val > 0);
+          }
+        }
       });
 
       api.onDownloadDone((info) => {
