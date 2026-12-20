@@ -84,7 +84,7 @@ jobs:
           $pkg.main = "main.js"
           if (-not $pkg.build) { $pkg | Add-Member -NotePropertyName build -NotePropertyValue ([pscustomobject]@{}) }
           $pkg.build.asar = $true
-          $pubUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download"
+          $pubUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download/"
           $pkg.build.publish = @([pscustomobject]@{ provider = "generic"; url = $pubUrl; useMultipleRangeRequest = $false })
           $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png", "package.json")
           $pkg.build.directories = [pscustomobject]@{ output = "dist" }

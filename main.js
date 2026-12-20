@@ -238,6 +238,7 @@ let trayRebuildFn = null;
 const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
 const launchedHiddenArg = process.argv.includes("--hidden");
 const RELEASES_PAGE_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest";
+const UPDATE_FEED_URL = "https://github.com/ryexer/one-zenvarex-windows/releases/latest/download/";
 
 let updateState = {
   status: "idle", // idle | checking | available | downloading | downloaded | up-to-date | error | unsupported
@@ -840,7 +841,9 @@ function setupPowerMonitor() {
 function formatUpdaterError(err) {
   const raw = err && err.message ? String(err.message) : "";
   if (/404|Cannot find channel|latest\.yml/i.test(raw)) {
-    return "Update manifest (latest.yml) returned 404 — ensure the GitHub repo is Public and the Latest release includes latest.yml.";
+    const urlMatch = raw.match(/https?:\/\/[^\s"']+/i);
+    const badUrl = urlMatch ? ` (${urlMatch[0]})` : "";
+    return `Update manifest returned 404${badUrl} — confirm the GitHub repo is Public and Latest release contains latest.yml.`;
   }
   if (/ERR_INTERNET_DISCONNECTED|ENOTFOUND|ETIMEDOUT|ECONNRESET|network/i.test(raw)) {
     return "Network error reaching GitHub Releases. Check your connection and try again.";
@@ -862,6 +865,11 @@ function setupAutoUpdater() {
     return;
   }
   try {
+    autoUpdater.setFeedURL({
+      provider: "generic",
+      url: UPDATE_FEED_URL,
+      useMultipleRangeRequest: false
+    });
     autoUpdater.autoDownload = !isPortableBuild;
     autoUpdater.autoInstallOnAppQuit = !isPortableBuild;
     autoUpdater.allowPrerelease = false;
