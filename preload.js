@@ -68,12 +68,52 @@ if (window.location && window.location.protocol === "file:") {
     } catch (_) {}
   };
 
+  let lastVeraOpen = null;
+  const reportVeraState = () => {
+    try {
+      const ov1 = document.getElementById("zx-vcmd-ov");
+      const ov2 = document.getElementById("zxm-ops-copilot-sheet");
+      const isOpen = !!((ov1 && ov1.classList.contains("is-open")) || (ov2 && ov2.classList.contains("is-open")));
+      if (isOpen !== lastVeraOpen) {
+        lastVeraOpen = isOpen;
+        ipcRenderer.send("zx-vera-state", isOpen);
+      }
+    } catch (_) {}
+  };
+
+  const watchVeraDrawers = () => {
+    reportVeraState();
+    try {
+      const bindTarget = (el) => {
+        if (!el || el.__zxdVeraObserved) return;
+        el.__zxdVeraObserved = true;
+        const vo = new MutationObserver(reportVeraState);
+        vo.observe(el, { attributes: true, attributeFilter: ["class"] });
+      };
+      bindTarget(document.getElementById("zx-vcmd-ov"));
+      bindTarget(document.getElementById("zxm-ops-copilot-sheet"));
+      if (document.body && !document.body.__zxdVeraBodyObserved) {
+        document.body.__zxdVeraBodyObserved = true;
+        const bo = new MutationObserver(() => {
+          bindTarget(document.getElementById("zx-vcmd-ov"));
+          bindTarget(document.getElementById("zxm-ops-copilot-sheet"));
+          reportVeraState();
+        });
+        bo.observe(document.body, { childList: true });
+      }
+    } catch (_) {}
+  };
+
   window.addEventListener("DOMContentLoaded", () => {
     reportTheme();
+    watchVeraDrawers();
     try {
       const obs = new MutationObserver(reportTheme);
       obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-zx-theme"] });
     } catch (_) {}
   });
-  window.addEventListener("load", reportTheme);
+  window.addEventListener("load", () => {
+    reportTheme();
+    watchVeraDrawers();
+  });
 }

@@ -511,6 +511,7 @@ function pushShellState() {
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
     findBarOpen: !!findBarOpen,
+    veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
@@ -1186,8 +1187,36 @@ function applyGlobalZoom(nextFactor) {
   saveAppState();
 }
 
+const VERA_TOGGLE_JS = `(function(){
+  var ov1 = document.getElementById("zx-vcmd-ov");
+  if (ov1 && ov1.classList.contains("is-open")) {
+    var c1 = document.getElementById("zx-vcmd-close-btn");
+    if (c1) c1.click();
+    else { ov1.classList.remove("is-open"); ov1.setAttribute("aria-hidden", "true"); }
+    return false;
+  }
+  var ov2 = document.getElementById("zxm-ops-copilot-sheet");
+  if (ov2 && ov2.classList.contains("is-open")) {
+    var c2 = document.getElementById("zxm-ops-close");
+    if (c2) c2.click();
+    else ov2.classList.remove("is-open");
+    return false;
+  }
+  if (typeof window.zxOpenVera === "function") {
+    window.zxOpenVera();
+    return true;
+  }
+  var f = document.getElementById("zx-vcmd-fab") || document.getElementById("zxm-ops-ai-btn") || document.getElementById("zxm-vera-fab");
+  if (f) {
+    f.click();
+    return true;
+  }
+  return false;
+})()`;
+
 function openVeraInActiveTab() {
-  if (settingsOpen || shortcutsOpen) {
+  const wasOverlay = !!(settingsOpen || shortcutsOpen);
+  if (wasOverlay) {
     settingsOpen = false;
     shortcutsOpen = false;
     updateAllViewBounds();
@@ -1205,19 +1234,23 @@ function openVeraInActiveTab() {
     if (homeEntry && homeEntry.ready && homeEntry.view && !homeEntry.view.webContents.isDestroyed()) {
       pendingOpenVeraTab = "";
       try { homeEntry.view.webContents.focus(); } catch (_) {}
-      homeEntry.view.webContents.executeJavaScript(
-        "(function(){if(typeof window.zxOpenVera==='function'){window.zxOpenVera();return true;}var f=document.getElementById('zx-vcmd-fab')||document.getElementById('zxm-vera-fab');if(f){f.click();return true;}return false;})()",
-        true
-      ).catch(() => {});
+      homeEntry.view.webContents.executeJavaScript(VERA_TOGGLE_JS, true)
+        .then((isNowOpen) => {
+          homeEntry.veraOpen = !!isNowOpen;
+          if (activeTab === "home") pushShellState();
+        })
+        .catch(() => {});
     }
     return;
   }
 
   try { wc.focus(); } catch (_) {}
-  wc.executeJavaScript(
-    "(function(){if(typeof window.zxOpenVera==='function'){window.zxOpenVera();return true;}var f=document.getElementById('zx-vcmd-fab')||document.getElementById('zxm-vera-fab');if(f){f.click();return true;}return false;})()",
-    true
-  ).catch(() => {});
+  wc.executeJavaScript(VERA_TOGGLE_JS, true)
+    .then((isNowOpen) => {
+      entry.veraOpen = !!isNowOpen;
+      if (activeTab === entry.key) pushShellState();
+    })
+    .catch(() => {});
 }
 
 function toggleFullscreen() {
@@ -1480,6 +1513,7 @@ function createTabView(tabKey, overrideUrl) {
     ready: false,
     hasLoadedOnce: false,
     loading: true,
+    veraOpen: false,
     cssKey: null,
     cssInjectedUrl: "",
     lastUrl: targetUrl,
@@ -1534,8 +1568,13 @@ function createTabView(tabKey, overrideUrl) {
   });
 
   wc.on("did-start-navigation", (_ev, url, isInPlace, isMainFrame) => {
-    if (isMainFrame && !isInPlace && appState.cleanAppMode && isZenvarexAdminUrl(url)) {
-      armRevealGuard(tabKey);
+    if (isMainFrame && !isInPlace) {
+      entry.veraOpen = false;
+      if (appState.cleanAppMode && isZenvarexAdminUrl(url)) {
+        armRevealGuard(tabKey);
+      } else if (activeTab === tabKey) {
+        pushShellState();
+      }
     }
   });
 
@@ -2257,6 +2296,18 @@ ipcMain.on("zx-toggle-wp-chrome", async () => {
 
 ipcMain.on("zx-theme-sync", (_ev, theme) => {
   applyShellTheme(resolveThemeFromMode(theme));
+});
+
+ipcMain.on("zx-vera-state", (ev, isOpen) => {
+  const sender = ev && ev.sender;
+  if (!sender) return;
+  for (const [k, entry] of tabPool.entries()) {
+    if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === sender) {
+      entry.veraOpen = !!isOpen;
+      if (k === activeTab) pushShellState();
+      break;
+    }
+  }
 });
 
 ipcMain.on("zx-retry-online", () => {

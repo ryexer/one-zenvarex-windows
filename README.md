@@ -1,8 +1,12 @@
-# One Zenvarex — Windows Executive Desktop App (v2.0.6)
+# One Zenvarex — Windows Executive Desktop App (v2.0.7)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v2.0.6
+## What's New in v2.0.7
+- **30px Circular Zenvarex Logo & Clickable Home Brand Pill (`shell.html`):** Enlarged the top-left Zenvarex logo from `24px` square to a crisp **`30px × 30px` circular badge** with a subtle cyan hairline ring and turned the **One Zenvarex** brand pill into a 1-click **Home — Action Inbox** button.
+- **Click-to-Open & Click-to-Close Vera Toggle (`main.js`, `preload.js`, `shell.html`):** Clicking **`[V] Vera Ctrl+K`** (or pressing `Ctrl+K` from the shell) now toggles the Vera Command AI drawer both open and closed across WP Admin (`#zx-vcmd-ov`) and One Zenvarex Card App (`#zxm-ops-copilot-sheet`), backed by a live `MutationObserver` that illuminates `#btn-vera` (`is-open`, `aria-pressed="true"`) whenever Vera is open on the active tab.
+
+## Previous Highlights (v2.0.6)
 - **Bulletproof Auto-Updater Fallback (Zero False 404s):** When `latest.yml` is missing from a GitHub Release, `main.js` automatically falls back to the public GitHub Releases API to detect the latest `One-Zenvarex-Setup-*.exe` version, compare semver accurately, and offer a direct **Download Update** button (while still using full silent auto-download + **Restart & Install** once `.github/workflows/build-windows.yml` publishes `latest.yml`).
 - **Fixed Settings Button Alignment (`shell.html`):** Standardized `.zxd-set-btn` with `display: inline-flex; align-items: center; justify-content: center; height: 30px; line-height: 1;` and aligned `.zxd-set-seg` (`gap: 6px; align-items: center`) so **Check for Updates**, **Open Releases / Download Update**, and **Clear Cache** sit on an exact horizontal baseline.
 - **Clean Error Diagnostics:** Fixed the 404 URL regex so escaped `\n\nPlease` text never leaks into the displayed URL.
@@ -59,4 +63,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.6.exe` and `One-Zenvarex-Portable-2.0.6.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.7.exe` and `One-Zenvarex-Portable-2.0.7.exe` directly to **Releases → Latest**.

@@ -62,20 +62,48 @@
     }
     .zxd-no-drag { -webkit-app-region: no-drag; }
 
+    .zxd-brand-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--zx-border);
+      margin: 0 3px 0 4px;
+      flex-shrink: 0;
+    }
     .zxd-brand-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding-right: 10px;
-      margin-right: 2px;
-      border-right: 1px solid var(--zx-border);
+      height: 34px;
+      padding: 0 8px 0 3px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
+    .zxd-brand-pill:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(103, 232, 249, 0.24);
+    }
+    .zxd-brand-pill:active { transform: scale(0.985); }
     .zxd-brand-pill img {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #06bcd3;
+      border: 1.5px solid rgba(103, 232, 249, 0.44);
+      box-shadow: 0 2px 6px rgba(6, 188, 211, 0.24);
       display: block;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .zxd-brand-pill:hover img {
+      border-color: #67e8f9;
+      box-shadow: 0 0 10px rgba(6, 188, 211, 0.36);
     }
     .zxd-brand-name {
       font-size: 13px;
@@ -565,6 +593,17 @@
       background: linear-gradient(135deg, rgba(6, 188, 211, 0.28) 0%, rgba(32, 65, 154, 0.36) 100%);
       box-shadow: 0 0 12px rgba(6, 188, 211, 0.22);
     }
+    .zxd-vera-btn.is-open {
+      border-color: #67e8f9;
+      background: linear-gradient(135deg, rgba(6, 188, 211, 0.36) 0%, rgba(32, 65, 154, 0.48) 100%);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.28), 0 0 14px rgba(6, 188, 211, 0.32);
+    }
+    .zxd-vera-btn.is-open kbd {
+      background: rgba(6, 188, 211, 0.22);
+      border-color: rgba(103, 232, 249, 0.5);
+      color: #cffafe;
+    }
     .zxd-vera-btn kbd {
       font-family: ui-monospace, SFMono-Regular, monospace;
       font-size: 9.5px;
@@ -887,11 +926,12 @@
   <!-- Custom Windows 11 Titlebar -->
   <header class="zxd-topbar">
     <div class="zxd-top-left">
-      <div class="zxd-brand-pill">
+      <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.6</span>
-      </div>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.7</span>
+      </button>
+      <span class="zxd-brand-sep" aria-hidden="true"></span>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -916,7 +956,7 @@
         <button type="button" id="zxd-dl-open" class="zxd-dl-open">Show</button>
       </div>
 
-      <button type="button" id="btn-vera" class="zxd-vera-btn" title="Open Vera Command AI (Ctrl+K)">
+      <button type="button" id="btn-vera" class="zxd-vera-btn" aria-pressed="false" title="Open Vera Command AI (Ctrl+K)">
         <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="zxdVL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#6366F1"/></linearGradient>
@@ -1331,7 +1371,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v2.0.6 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v2.0.7 · Ready</span>
             </div>
             <div class="zxd-set-seg">
               <button type="button" class="zxd-set-btn is-primary" id="set-check-upd">Check for Updates</button>
@@ -1368,6 +1408,7 @@
       const api = window.ONE_ZENVAREX_DESKTOP;
       if (!api) return;
 
+      const btnBrandHome = document.getElementById("btn-brand-home");
       const btnBack = document.getElementById("btn-back");
       const btnFwd = document.getElementById("btn-fwd");
       const btnReload = document.getElementById("btn-reload");
@@ -1554,6 +1595,7 @@
         });
       });
 
+      if (btnBrandHome) btnBrandHome.addEventListener("click", () => api.navigate("home"));
       btnBack.addEventListener("click", () => api.goBack());
       btnFwd.addEventListener("click", () => api.goForward());
       btnReload.addEventListener("click", (e) => api.reload(!!e.shiftKey));
@@ -1628,6 +1670,12 @@
         document.body.classList.toggle("is-find-open", !!st.findBarOpen);
         btnSettings.classList.toggle("is-active", !!st.settingsOpen);
         if (btnShortcuts) btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen);
+        if (btnVera) {
+          const vOpen = !!st.veraOpen;
+          btnVera.classList.toggle("is-open", vOpen);
+          btnVera.setAttribute("aria-pressed", vOpen ? "true" : "false");
+          btnVera.title = vOpen ? "Close Vera Command AI (Ctrl+K)" : "Open Vera Command AI (Ctrl+K)";
+        }
 
         if (st.settings) {
           setLaunchLogin.checked = !!st.settings.launchAtLogin;
