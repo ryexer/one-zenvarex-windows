@@ -1,8 +1,13 @@
-# One Zenvarex — Windows Executive Desktop App (v3.1.2)
+# One Zenvarex — Windows Executive Desktop App (v3.1.3)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v3.1.2 (Spotlight Tour & Split Indicator Precision Polish)
+## What's New in v3.1.3 (Rock-Solid Drag-to-Split Stability)
+- **Zero-Latency `0ms` Split Drag Stage (`main.js`):** Removed the `60ms` `capturePage()` wait inside `startSplitDrag()` that left native `WebContentsView`s visible over the canvas during the start of a drag; `main.js` now hides native views synchronously at `0ms` and displays pre-cached background thumbnails (`refreshTabThumb()`), eliminating cursor resets and dropped drags.
+- **Locked Pointer Capture & Grab Cursor (`shell.html`):** Added `setPointerCapture(ev.pointerId)` and `touch-action: none` to draggable sidebar modules, stopped spawning new child views on `mousedown`, locked `cursor: grabbing !important` across both `<html>` and `<body>`, and guarded against spurious internal `window.blur` / `pointercancel` events when transitioning focus from a `WebContentsView` to the sidebar.
+- **Split Menu Theme Sync Fix (`main.js`):** Fixed `sendSplitMenuState` → `pushSplitMenuState` inside `applyShellTheme()` when toggling themes while the Split View module menu is open.
+
+## Previous Highlights (v3.1.2) (Spotlight Tour & Split Indicator Precision Polish)
 - **Uniform, Centered Spotlight Tour Buttons (`shell.html`):** Locked `.zxd-tour-btn` (**Back** and **Next → / Finish Tour ✓**) to identical `32px` height, `min-width: 68px`, `9px` radius, `display: inline-flex`, `align-items: center`, `justify-content: center`, and `line-height: 1` so button labels share one exact vertical centerline.
 - **Centered Split View Resize Pill & Ratio Controls (`main.js`, `shell.html`):** Fixed optical vertical/horizontal text centering inside the **`↔ Drag to resize`** floating pill (`SPLIT_TIP_HTML`), tightened its anchor gap beside the divider grip, and added `line-height: 1` + `tabular-nums` alignment to `.zxd-split-btn` and `.zxd-split-ghost-pill`.
 
@@ -19,7 +24,7 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Fixed Quick-Vera Up/Down Arrow Navigation (`quick-vera.html`):** Moved `ArrowUp`, `ArrowDown`, `Home`, `End`, `Enter`, and `Escape` handling to a `document`-level listener, switched arrow selection to in-place DOM updates with smooth `scrollIntoView({ block: "nearest" })`, and guarded hover selection on actual pointer movement so a stationary cursor never hijacks keyboard navigation.
 - **Eliminated Clipped Rectangular Shadow Halo (`quick-vera.html`, `main.js`):** Set `hasShadow: false` on the transparent Quick-Vera `BrowserWindow`, expanded the transparent inset frame (`684×576`, `20px 22px 28px` padding), and tuned `--qv-shadow` so elevation fades smoothly to zero inside the window bounds with no hard rectangular box.
 - **Interactive Desktop Spotlight Tour (`main.js`, `preload.js`, `shell.html`):** Added a 7-step guided Spotlight Tour over a crisp live `capturePage()` snapshot backdrop with SVG spotlight cutouts highlighting Home, Sidebar Quick-Jump, Vera Command / Global Quick-Vera, Split View, World Clock, Settings & Workspaces, and Shortcuts. Runs once automatically on first authenticated launch and can be replayed anytime from **Settings**, **Keyboard Shortcuts (`F1`)**, the **System Tray**, or `onezenvarex://tour`.
-- **Full Split View & Electron 45 Consolidation (`v3.0.4–v3.1.2`):** Includes `split-menu.html` in `.github/workflows/build-windows.yml` (both Windows and macOS runners), Pinned Quick-Vera by default, Electron 45 async `clipboard` and `safeStorage` APIs, `display-capture` screen-sharing permissions, and `installer.nsh` Desktop/Start Menu shortcut repair.
+- **Full Split View & Electron 45 Consolidation (`v3.0.4–v3.1.3`):** Includes `split-menu.html` in `.github/workflows/build-windows.yml` (both Windows and macOS runners), Pinned Quick-Vera by default, Electron 45 async `clipboard` and `safeStorage` APIs, `display-capture` screen-sharing permissions, and `installer.nsh` Desktop/Start Menu shortcut repair.
 
 ## Previous Highlights (v3.0.3) (Desktop Shortcut & Icon-Cache Fix)
 - **NSIS Post-Install Shortcut & Icon-Cache Hook (`installer.nsh`, `package.json`):** Rebuilds the **One Zenvarex** Desktop and Start Menu `.lnk` shortcuts after installation and invokes `SHChangeNotify` (`SHCNE_ASSOCCHANGED`) so Windows Explorer immediately displays the Zenvarex icon instead of a blank white document icon.
@@ -135,4 +140,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.1.2.exe` and `One-Zenvarex-Portable-3.1.2.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.1.3.exe` and `One-Zenvarex-Portable-3.1.3.exe` directly to **Releases → Latest**.

@@ -412,7 +412,13 @@
       text-align: left;
       cursor: pointer;
       white-space: nowrap;
+      touch-action: none;
       transition: background-color .14s ease, color .14s ease, border-color .14s ease;
+    }
+    .zxd-nav-btn.is-dragging-src {
+      background: rgba(6, 188, 211, 0.16);
+      border-color: rgba(6, 188, 211, 0.55);
+      color: #67e8f9;
     }
     .zxd-nav-btn svg {
       width: 15.5px;
@@ -1292,9 +1298,9 @@
     body.is-split-visible .zxd-split-divider { display: block; }
 
     /* Interactive Split Drag/Drop & Ghost-Resize Stage */
-    body.is-split-dragging * { user-select: none !important; }
-    body.is-split-resizing, body.is-split-resizing * { cursor: col-resize !important; }
-    body.is-split-mod-drag, body.is-split-mod-drag * { cursor: grabbing !important; }
+    html.is-split-dragging *, body.is-split-dragging * { user-select: none !important; }
+    html.is-split-resizing, html.is-split-resizing *, body.is-split-resizing, body.is-split-resizing * { cursor: col-resize !important; }
+    html.is-split-mod-drag, html.is-split-mod-drag *, body.is-split-mod-drag, body.is-split-mod-drag * { cursor: grabbing !important; }
 
     .zxd-split-stage {
       display: none;
@@ -1898,7 +1904,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.2</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.3</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2542,7 +2548,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.2 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.3 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2993,9 +2999,9 @@
           if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
         });
         btn.addEventListener("mousedown", (ev) => {
-          if (ev && ev.button === 0) {
-            if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
-            triggerWarm();
+          if (ev && ev.button === 0 && hoverTimer) {
+            clearTimeout(hoverTimer);
+            hoverTimer = null;
           }
         });
         btn.setAttribute("draggable", "false");
@@ -3330,7 +3336,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.2");
+          const verStr = "v" + (st.version || "3.1.3");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3598,8 +3604,30 @@
         return { ratio, dividerX: rect.left + finalLeftPx, snapped };
       }
 
+      let activeCaptureEl = null;
+      let activeCaptureId = null;
+      let activeDragBtnEl = null;
+
+      function releaseDragCapture() {
+        if (activeCaptureEl && activeCaptureId !== null) {
+          try {
+            if (activeCaptureEl.hasPointerCapture && activeCaptureEl.hasPointerCapture(activeCaptureId)) {
+              activeCaptureEl.releasePointerCapture(activeCaptureId);
+            }
+          } catch (_) {}
+        }
+        activeCaptureEl = null;
+        activeCaptureId = null;
+      }
+
       function clearDragUI() {
+        releaseDragCapture();
+        document.documentElement.classList.remove("is-split-dragging", "is-split-resizing", "is-split-mod-drag");
         document.body.classList.remove("is-split-dragging", "is-split-resizing", "is-split-mod-drag");
+        if (activeDragBtnEl) {
+          activeDragBtnEl.classList.remove("is-dragging-src");
+          activeDragBtnEl = null;
+        }
         if (dropLeftEl) dropLeftEl.classList.remove("is-over");
         if (dropRightEl) dropRightEl.classList.remove("is-over");
         if (snapLeftImg) snapLeftImg.removeAttribute("src");
@@ -3676,11 +3704,17 @@
           if (ev.button !== 0 || !document.body.classList.contains("is-split-visible")) return;
           ev.preventDefault();
           clearTipHover();
-          try { splitDivider.setPointerCapture(ev.pointerId); } catch (_) {}
+          try {
+            splitDivider.setPointerCapture(ev.pointerId);
+            activeCaptureEl = splitDivider;
+            activeCaptureId = ev.pointerId;
+          } catch (_) {}
           const rect = getStageRect();
           dragState = {
             mode: "resize",
             active: true,
+            pointerId: ev.pointerId,
+            startedAt: Date.now(),
             startX: ev.clientX,
             startY: ev.clientY,
             rect,
@@ -3689,6 +3723,7 @@
             lastRatio: rect.ratio
           };
           positionStage(rect, true, rect.ratio);
+          document.documentElement.classList.add("is-split-dragging", "is-split-resizing");
           document.body.classList.add("is-split-dragging", "is-split-resizing");
           updateResizeGhost(ev.clientX, ev.clientY);
           api.splitAction({ action: "drag-start", mode: "resize" });
@@ -3702,20 +3737,60 @@
         });
       }
 
+      function finishActiveDrag(clientX, clientY) {
+        if (!dragState) return;
+        const st = dragState;
+        dragState = null;
+        if (!st.active) {
+          releaseDragCapture();
+          return;
+        }
+
+        window.__zxdSuppressClickUntil = Date.now() + 280;
+        clearDragUI();
+
+        if (st.mode === "resize") {
+          api.splitAction({ action: "ratio", ratio: st.lastRatio });
+          return;
+        }
+        const r = st.rect;
+        const inside = clientX >= r.left && clientX <= r.left + r.width && clientY >= r.top && clientY <= r.top + r.height;
+        if (!inside) {
+          api.splitAction({ action: "drag-end" });
+          return;
+        }
+        const splitX = st.splitOpen ? st.dividerX : (r.left + r.width * 0.5);
+        api.splitAction({
+          action: clientX >= splitX ? "drop-right" : "drop-left",
+          routeKey: st.routeKey
+        });
+      }
+
       document.querySelectorAll(".zxd-nav-btn[data-route]").forEach((btn) => {
         const routeKey = btn.getAttribute("data-route");
         if (!routeKey || routeKey === "verify") return;
         btn.addEventListener("pointerdown", (ev) => {
-          if (ev.button !== 0) return;
-          if (document.body.classList.contains("is-settings-open") || document.body.classList.contains("is-shortcuts-open")) return;
+          if (ev.button !== 0 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+          if (document.body.classList.contains("is-settings-open") || document.body.classList.contains("is-shortcuts-open") || document.body.classList.contains("is-tour-open")) return;
           const label = (btn.querySelector(".zxd-nav-txt")?.textContent || routeKey).trim();
+          // Capture pointer on primary press so even a fast swipe across the sidebar edge never escapes to a WebContentsView
+          try {
+            btn.setPointerCapture(ev.pointerId);
+            activeCaptureEl = btn;
+            activeCaptureId = ev.pointerId;
+          } catch (_) {}
           dragState = {
             mode: "module",
             routeKey,
             label,
+            btnEl: btn,
+            pointerId: ev.pointerId,
             active: false,
+            startedAt: Date.now(),
             startX: ev.clientX,
             startY: ev.clientY,
+            lastX: ev.clientX,
+            lastY: ev.clientY,
             rect: getStageRect(),
             splitOpen: false,
             dividerX: 0
@@ -3725,14 +3800,24 @@
 
       window.addEventListener("pointermove", (ev) => {
         if (!dragState) return;
+        if (dragState.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
+        // Safety: if primary button was released outside the window, finalize cleanly instead of getting stuck
+        if (ev.pointerType === "mouse" && typeof ev.buttons === "number" && (ev.buttons & 1) === 0) {
+          if (dragState.active) finishActiveDrag(ev.clientX, ev.clientY);
+          else cancelActiveDrag();
+          return;
+        }
+        dragState.lastX = ev.clientX;
+        dragState.lastY = ev.clientY;
         if (dragState.mode === "resize") {
           updateResizeGhost(ev.clientX, ev.clientY);
           return;
         }
         if (!dragState.active) {
           const dist = Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY);
-          if (dist < 6) return;
+          if (dist < 5) return;
           dragState.active = true;
+          dragState.activatedAt = Date.now();
           const rect = getStageRect();
           dragState.rect = rect;
           dragState.splitOpen = rect.splitOpen;
@@ -3741,6 +3826,11 @@
           if (dragGhost) dragGhost.textContent = "Move: " + dragState.label;
           if (dropLeftT) dropLeftT.textContent = "Open " + dragState.label + " (Left)";
           if (dropRightT) dropRightT.textContent = "Dock " + dragState.label + " in Split View";
+          if (dragState.btnEl) {
+            activeDragBtnEl = dragState.btnEl;
+            activeDragBtnEl.classList.add("is-dragging-src");
+          }
+          document.documentElement.classList.add("is-split-dragging", "is-split-mod-drag");
           document.body.classList.add("is-split-dragging", "is-split-mod-drag");
           api.splitAction({ action: "drag-start", mode: "module", routeKey: dragState.routeKey });
         }
@@ -3758,32 +3848,17 @@
 
       window.addEventListener("pointerup", (ev) => {
         if (!dragState) return;
-        const st = dragState;
-        dragState = null;
-        if (!st.active) return;
-
-        window.__zxdSuppressClickUntil = Date.now() + 260;
-        clearDragUI();
-
-        if (st.mode === "resize") {
-          api.splitAction({ action: "ratio", ratio: st.lastRatio });
-          return;
-        }
-        const r = st.rect;
-        const inside = ev.clientX >= r.left && ev.clientX <= r.left + r.width && ev.clientY >= r.top && ev.clientY <= r.top + r.height;
-        if (!inside) {
-          api.splitAction({ action: "drag-end" });
-          return;
-        }
-        const splitX = st.splitOpen ? st.dividerX : (r.left + r.width * 0.5);
-        api.splitAction({
-          action: ev.clientX >= splitX ? "drop-right" : "drop-left",
-          routeKey: st.routeKey
-        });
+        if (dragState.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
+        finishActiveDrag(ev.clientX, ev.clientY);
       });
 
-      window.addEventListener("pointercancel", cancelActiveDrag);
-      window.addEventListener("blur", cancelActiveDrag);
+      window.addEventListener("pointercancel", (ev) => {
+        if (!dragState) return;
+        if (ev.pointerType === "mouse" && dragState.active && typeof ev.buttons === "number" && (ev.buttons & 1) === 1) {
+          return;
+        }
+        cancelActiveDrag();
+      });
       window.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape" && dragState && dragState.active) {
           ev.preventDefault();

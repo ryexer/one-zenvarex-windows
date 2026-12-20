@@ -1059,31 +1059,52 @@ function endSplitDrag(notifyShell) {
   }
 }
 
+function refreshTabThumb(tabKey) {
+  if (!tabKey || !tabPool.has(tabKey) || splitDragActive) return;
+  const entry = tabPool.get(tabKey);
+  if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return;
+  if (entry.thumbBusy) return;
+  entry.thumbBusy = true;
+  capturePaneThumb(tabKey)
+    .then((img) => {
+      if (img && tabPool.has(tabKey)) {
+        const cur = tabPool.get(tabKey);
+        if (cur) {
+          cur.cachedThumb = img;
+          cur.thumbAt = Date.now();
+        }
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (tabPool.has(tabKey)) {
+        const cur = tabPool.get(tabKey);
+        if (cur) cur.thumbBusy = false;
+      }
+    });
+}
+
 function startSplitDrag(mode, routeKey) {
-  if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen) return;
-  const mySeq = ++splitDragSeq;
+  if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen || tourOpen) return;
+  ++splitDragSeq;
   const leftKey = activeTab;
   const rightKey = (splitTab && splitTab !== activeTab && ROUTES[splitTab]) ? splitTab : "";
   const rect = getContentRect();
   const layout = computeSplitLayout(rect);
+  const leftEntry = tabPool.get(leftKey);
+  const rightEntry = rightKey ? tabPool.get(rightKey) : null;
 
-  const capTask = Promise.all([
-    capturePaneThumb(leftKey),
-    rightKey ? capturePaneThumb(rightKey) : Promise.resolve("")
-  ]);
-  const timeoutTask = new Promise((resolve) => setTimeout(() => resolve(["", ""]), 60));
-
-  Promise.race([capTask, timeoutTask]).then((thumbs) => {
-    if (splitDragSeq !== mySeq || !mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen) return;
-    splitDragActive = true;
-    updateAllViewBounds();
-    try { mainWindow.webContents.focus(); } catch (_) {}
+  // Hide native WebContentsViews IMMEDIATELY (0ms) so they never intercept pointer events or reset the grabbing cursor
+  splitDragActive = true;
+  updateAllViewBounds();
+  try { mainWindow.webContents.focus(); } catch (_) {}
+  try {
     mainWindow.webContents.send("zx-shell-state", {
       dragPreviewOnly: {
         mode: mode === "resize" ? "resize" : "module",
         routeKey: routeKey || "",
-        leftImg: thumbs[0] || "",
-        rightImg: thumbs[1] || "",
+        leftImg: (leftEntry && leftEntry.cachedThumb) ? leftEntry.cachedThumb : "",
+        rightImg: (rightEntry && rightEntry.cachedThumb) ? rightEntry.cachedThumb : "",
         leftTitle: ROUTE_TITLES[leftKey] || leftKey,
         rightTitle: rightKey ? (ROUTE_TITLES[rightKey] || rightKey) : "",
         ratio: clampSplitRatio(appState.splitRatio || 0.62),
@@ -1095,12 +1116,7 @@ function startSplitDrag(mode, routeKey) {
         contentHeight: rect.height
       }
     });
-  }).catch(() => {
-    if (splitDragSeq !== mySeq) return;
-    splitDragActive = true;
-    updateAllViewBounds();
-    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
-  });
+  } catch (_) {}
 }
 
 let splitTipView = null;
@@ -1565,7 +1581,7 @@ function applyShellTheme(next, modeOverride) {
     sendQuickVeraInit(false);
   }
   if (splitMenuOpen) {
-    sendSplitMenuState(false);
+    pushSplitMenuState(false);
   }
   pushShellState();
   saveAppState();
@@ -3405,6 +3421,9 @@ function createTabView(tabKey, overrideUrl) {
     cssInjectedUrl: "",
     themeHideCssKey: null,
     themeHideUrl: "",
+    cachedThumb: "",
+    thumbAt: 0,
+    thumbBusy: false,
     lastUrl: targetUrl,
     lastUsed: Date.now(),
     revealTimer: null
@@ -3505,6 +3524,9 @@ function createTabView(tabKey, overrideUrl) {
     await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
+    if (activeTab === tabKey || splitTab === tabKey) {
+      setTimeout(() => refreshTabThumb(tabKey), 350);
+    }
     if (pendingOpenVeraTab && pendingOpenVeraTab === tabKey && activeTab === tabKey) {
       const queuedPrompt = pendingVeraPrompt;
       pendingOpenVeraTab = "";
@@ -3653,7 +3675,7 @@ function clearPrewarmTimers() {
 }
 
 function warmTabInBackground(tabKey) {
-  if (!hasAuthenticatedSession) return;
+  if (!hasAuthenticatedSession || splitDragActive) return;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (!tabKey || !ROUTES[tabKey] || tabKey === "verify" || tabKey === activeTab) return;
   if (tabPool.has(tabKey)) return;
@@ -3675,6 +3697,7 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
+  if (activeTab && activeTab !== tabKey) refreshTabThumb(activeTab);
   splitDragActive = false;
   splitDragSeq++;
   hideSplitTip();
@@ -4212,7 +4235,16 @@ function createWindow(startHidden) {
       pollLmsNotifications();
     }
   });
-  mainWindow.on("blur", () => resetTransientSplitUI(true));
+  mainWindow.on("blur", () => {
+    hideSplitTip();
+    if (splitMenuOpen) hideSplitMenu(true);
+    if (!splitDragActive) return;
+    setTimeout(() => {
+      if (splitDragActive && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
+        endSplitDrag(true);
+      }
+    }, 90);
+  });
   mainWindow.on("hide", () => resetTransientSplitUI(true));
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
