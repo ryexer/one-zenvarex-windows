@@ -46,7 +46,7 @@ const TOPBAR_HEIGHT = 44;
 const FIND_BAR_HEIGHT = 38;
 const WORLD_CLOCK_BAR_HEIGHT = 46;
 const SPLIT_HEADER_HEIGHT = 34;
-const SPLIT_DIVIDER_WIDTH = 1;
+const SPLIT_DIVIDER_WIDTH = 8;
 const PROFILES = {
   primary: { id: "primary", label: "Primary (Admin)", shortLabel: "Admin", partition: "" },
   facilitator: { id: "facilitator", label: "Facilitator", shortLabel: "Facilitator", partition: "persist:zx-profile-facilitator" },
@@ -260,6 +260,14 @@ let activeTab = "home";
 let previousTab = "";
 let splitTab = "";
 let lastSplitTab = "chat";
+let splitDragActive = false;
+let splitDragSeq = 0;
+
+function clampSplitRatio(val) {
+  const n = Number(val);
+  if (!isFinite(n)) return 0.62;
+  return Math.max(0.35, Math.min(0.75, Math.round(n * 100) / 100));
+}
 let idleTrimTimer = null;
 let hibernatedCount = 0;
 let lastTrimAt = 0;
@@ -384,7 +392,7 @@ function loadAppState() {
         if (validZ.length > 0) appState.worldClockZones = Array.from(new Set(validZ)).slice(0, 8);
       }
       if (typeof parsed.activeProfile === "string" && Object.prototype.hasOwnProperty.call(PROFILES, parsed.activeProfile)) appState.activeProfile = parsed.activeProfile;
-      if (typeof parsed.splitRatio === "number" && isFinite(parsed.splitRatio)) appState.splitRatio = Math.max(0.45, Math.min(0.75, Math.round(parsed.splitRatio * 100) / 100));
+      if (typeof parsed.splitRatio === "number" && isFinite(parsed.splitRatio)) appState.splitRatio = clampSplitRatio(parsed.splitRatio);
       if (typeof parsed.idleTabTrimEnabled === "boolean") appState.idleTabTrimEnabled = parsed.idleTabTrimEnabled;
       if (typeof parsed.idleTabTrimMinutes === "number" && [15, 30, 60].includes(parsed.idleTabTrimMinutes)) appState.idleTabTrimMinutes = parsed.idleTabTrimMinutes;
       if (parsed.updateChannel === "stable" || parsed.updateChannel === "beta") appState.updateChannel = parsed.updateChannel;
@@ -565,12 +573,16 @@ function computeSplitLayout(rect) {
       height: rect.height
     };
   }
-  const ratio = Math.max(0.45, Math.min(0.75, Number(appState.splitRatio || 0.62)));
+  const ratio = clampSplitRatio(appState.splitRatio || 0.62);
   let leftW = Math.round(rect.width * ratio);
-  if (rect.width >= 720) {
-    leftW = Math.max(360, Math.min(rect.width - 320, leftW));
+  if (rect.width >= 760) {
+    const minPane = 360;
+    const maxLeft = Math.max(minPane, rect.width - minPane - SPLIT_DIVIDER_WIDTH);
+    leftW = Math.max(minPane, Math.min(maxLeft, leftW));
   } else {
-    leftW = Math.max(220, Math.round(rect.width * 0.5));
+    const minSmall = Math.max(200, Math.min(220, Math.floor((rect.width - SPLIT_DIVIDER_WIDTH) / 2)));
+    const maxLeft = Math.max(minSmall, rect.width - minSmall - SPLIT_DIVIDER_WIDTH);
+    leftW = Math.max(minSmall, Math.min(maxLeft, Math.round(rect.width * 0.5)));
   }
   const rightX = rect.x + leftW + SPLIT_DIVIDER_WIDTH;
   const rightW = Math.max(200, rect.width - leftW - SPLIT_DIVIDER_WIDTH);
@@ -598,10 +610,10 @@ function updateAllViewBounds() {
     const isRight = (layout.active && key === splitTab);
     if (isRight && layout.rightRect) {
       entry.view.setBounds(layout.rightRect);
-      entry.view.setVisible(!!entry.ready);
+      entry.view.setVisible(!splitDragActive && !!entry.ready);
     } else if (isLeft) {
       entry.view.setBounds(layout.leftRect);
-      entry.view.setVisible(!settingsOpen && !shortcutsOpen && !!entry.ready);
+      entry.view.setVisible(!splitDragActive && !settingsOpen && !shortcutsOpen && !!entry.ready);
     } else {
       entry.view.setBounds(rect);
       entry.view.setVisible(false);
@@ -670,18 +682,24 @@ function pushShellState() {
     },
     profile: PROFILES[appState.activeProfile] || PROFILES.primary,
     split: (() => {
-      const layout = computeSplitLayout(getContentRect());
+      const rect = getContentRect();
+      const layout = computeSplitLayout(rect);
       return {
         open: !!(splitTab && splitTab !== activeTab),
         visible: !!layout.active,
         routeKey: splitTab || "",
         title: splitTab ? (ROUTE_TITLES[splitTab] || splitTab) : "",
-        ratio: appState.splitRatio || 0.62,
+        activeTitle: ROUTE_TITLES[activeTab] || activeTab,
+        ratio: clampSplitRatio(appState.splitRatio || 0.62),
         dividerX: layout.dividerX,
         headerTop: layout.headerTop,
         headerLeft: layout.headerLeft,
         headerWidth: layout.headerWidth,
-        height: layout.height
+        height: layout.height,
+        contentLeft: rect.x,
+        contentTop: rect.y,
+        contentWidth: rect.width,
+        contentHeight: rect.height
       };
     })(),
     diagnostics: diagnosticsSnapshot,
@@ -887,10 +905,115 @@ function exportSupportLog() {
   }
 }
 
+async function capturePaneThumb(tabKey) {
+  if (!tabKey || !tabPool.has(tabKey)) return "";
+  const entry = tabPool.get(tabKey);
+  if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return "";
+  try {
+    const img = await entry.view.webContents.capturePage();
+    if (!img || img.isEmpty()) return "";
+    const sz = img.getSize();
+    const maxW = 860;
+    const resized = sz.width > maxW ? img.resize({ width: maxW }) : img;
+    const jpg = resized.toJPEG(64);
+    return jpg && jpg.length ? ("data:image/jpeg;base64," + jpg.toString("base64")) : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function endSplitDrag(notifyShell) {
+  splitDragSeq++;
+  const wasActive = splitDragActive;
+  splitDragActive = false;
+  if (wasActive) {
+    updateAllViewBounds();
+    if (notifyShell && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("zx-shell-state", { dragCancelOnly: true });
+      pushShellState();
+    }
+  }
+}
+
+function startSplitDrag(mode, routeKey) {
+  if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen) return;
+  const mySeq = ++splitDragSeq;
+  const leftKey = activeTab;
+  const rightKey = (splitTab && splitTab !== activeTab && ROUTES[splitTab]) ? splitTab : "";
+  const rect = getContentRect();
+  const layout = computeSplitLayout(rect);
+
+  const capTask = Promise.all([
+    capturePaneThumb(leftKey),
+    rightKey ? capturePaneThumb(rightKey) : Promise.resolve("")
+  ]);
+  const timeoutTask = new Promise((resolve) => setTimeout(() => resolve(["", ""]), 60));
+
+  Promise.race([capTask, timeoutTask]).then((thumbs) => {
+    if (splitDragSeq !== mySeq || !mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen) return;
+    splitDragActive = true;
+    updateAllViewBounds();
+    try { mainWindow.webContents.focus(); } catch (_) {}
+    mainWindow.webContents.send("zx-shell-state", {
+      dragPreviewOnly: {
+        mode: mode === "resize" ? "resize" : "module",
+        routeKey: routeKey || "",
+        leftImg: thumbs[0] || "",
+        rightImg: thumbs[1] || "",
+        leftTitle: ROUTE_TITLES[leftKey] || leftKey,
+        rightTitle: rightKey ? (ROUTE_TITLES[rightKey] || rightKey) : "",
+        ratio: clampSplitRatio(appState.splitRatio || 0.62),
+        splitOpen: !!rightKey,
+        dividerX: layout.dividerX,
+        contentLeft: rect.x,
+        contentTop: rect.y,
+        contentWidth: rect.width,
+        contentHeight: rect.height
+      }
+    });
+  }).catch(() => {
+    if (splitDragSeq !== mySeq) return;
+    splitDragActive = true;
+    updateAllViewBounds();
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+  });
+}
+
 function handleSplitAction(payload) {
   if (!payload || typeof payload !== "object") return;
   const act = String(payload.action || "toggle");
   const reqRoute = typeof payload.routeKey === "string" && ROUTES[payload.routeKey] && payload.routeKey !== "verify" ? payload.routeKey : "";
+
+  if (act === "drag-start") {
+    startSplitDrag(payload.mode, reqRoute);
+    return;
+  }
+  if (act === "drag-end") {
+    endSplitDrag(false);
+    return;
+  }
+  if (act === "drop-left") {
+    endSplitDrag(false);
+    if (reqRoute) switchToTab(reqRoute);
+    return;
+  }
+  if (act === "drop-right") {
+    endSplitDrag(false);
+    if (!reqRoute) return;
+    if (reqRoute === activeTab) {
+      if (splitTab && splitTab !== activeTab) {
+        handleSplitAction({ action: "swap" });
+      } else {
+        sendHudToast("Already open in left pane — drag another module to split");
+      }
+      return;
+    }
+    handleSplitAction({ action: "open", routeKey: reqRoute });
+    return;
+  }
+
+  splitDragActive = false;
+  splitDragSeq++;
 
   if (act === "close") {
     if (splitTab) {
@@ -922,7 +1045,7 @@ function handleSplitAction(payload) {
   if (act === "ratio") {
     const r = Number(payload.ratio);
     const nextRatio = isFinite(r)
-      ? Math.max(0.45, Math.min(0.75, Math.round(r * 100) / 100))
+      ? clampSplitRatio(r)
       : (appState.splitRatio >= 0.68 ? 0.50 : (appState.splitRatio <= 0.54 ? 0.62 : 0.70));
     appState.splitRatio = nextRatio;
     updateAllViewBounds();
@@ -2497,6 +2620,11 @@ function attachShortcuts(wc) {
     }
 
     if (key === "escape") {
+      if (splitDragActive) {
+        event.preventDefault();
+        endSplitDrag(true);
+        return;
+      }
       if (findBarOpen) {
         event.preventDefault();
         closeFindBar(true);
@@ -3004,6 +3132,8 @@ function scheduleCorePrewarm() {
 
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
+  splitDragActive = false;
+  splitDragSeq++;
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
     const oldActive = activeTab;
     previousTab = oldActive;
@@ -3519,6 +3649,8 @@ function createWindow(startHidden) {
       pollLmsNotifications();
     }
   });
+  mainWindow.on("blur", () => endSplitDrag(true));
+  mainWindow.on("hide", () => endSplitDrag(true));
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
 
@@ -3774,6 +3906,8 @@ ipcMain.on("zx-show-file", (ev, filePath) => {
 
 ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
   if (!isTrustedShellEvent(ev, false)) return;
+  splitDragActive = false;
+  splitDragSeq++;
   settingsOpen = typeof forceOpen === "boolean" ? forceOpen : !settingsOpen;
   if (settingsOpen) {
     shortcutsOpen = false;
@@ -3785,6 +3919,8 @@ ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
 
 ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
   if (!isTrustedShellEvent(ev, false)) return;
+  splitDragActive = false;
+  splitDragSeq++;
   shortcutsOpen = typeof forceOpen === "boolean" ? forceOpen : !shortcutsOpen;
   if (shortcutsOpen) settingsOpen = false;
   updateAllViewBounds();
