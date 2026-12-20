@@ -1314,18 +1314,15 @@
     .zxd-split-snap-layer {
       position: absolute;
       inset: 0;
-      display: flex;
       pointer-events: none;
       opacity: 0.42;
     }
     .zxd-split-snap-pane {
-      height: 100%;
+      position: absolute;
+      top: 0;
+      bottom: 0;
       overflow: hidden;
-      position: relative;
       background: linear-gradient(180deg, #0d1f2d 0%, #10253a 100%);
-    }
-    .zxd-split-snap-pane + .zxd-split-snap-pane {
-      border-left: 1px solid rgba(148, 163, 184, 0.25);
     }
     #zxd-snap-right-pane { padding-top: 34px; }
     .zxd-split-snap-pane img {
@@ -1342,13 +1339,25 @@
       display: none;
       position: absolute;
       inset: 0;
-      padding: 16px;
-      gap: 14px;
       background: rgba(9, 21, 29, 0.56);
     }
-    body.is-split-mod-drag .zxd-split-drop-grid { display: flex; }
+    body.is-split-mod-drag .zxd-split-drop-grid { display: block; }
+    body.is-split-mod-drag.is-split-visible .zxd-split-bar {
+      z-index: 27;
+      pointer-events: none;
+    }
+    .zxd-split-drop-seam {
+      display: none;
+      position: absolute;
+      top: 16px;
+      bottom: 16px;
+      width: 2px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(6, 188, 211, 0.14) 0%, rgba(103, 232, 249, 0.68) 50%, rgba(6, 188, 211, 0.14) 100%);
+      pointer-events: none;
+    }
     .zxd-split-drop-zone {
-      flex: 1 1 50%;
+      position: absolute;
       border-radius: 14px;
       border: 2px dashed rgba(148, 163, 184, 0.42);
       background: rgba(12, 27, 36, 0.62);
@@ -1357,11 +1366,16 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 20px;
+      padding: 18px 20px;
       text-align: center;
       color: #e2e8f0;
+      overflow: hidden;
       transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
       pointer-events: none;
+    }
+    .zxd-split-drop-zone.is-narrow {
+      gap: 6px;
+      padding: 14px 12px;
     }
     .zxd-split-drop-zone.is-over {
       border-style: solid;
@@ -1380,9 +1394,28 @@
       background: rgba(6, 188, 211, 0.2);
       border: 1px solid rgba(103, 232, 249, 0.42);
       color: #67e8f9;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
-    .zxd-split-drop-zone strong { font-size: 16px; font-weight: 800; }
-    .zxd-split-drop-zone span { font-size: 12px; color: #94a3b8; }
+    .zxd-split-drop-zone strong {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+    .zxd-split-drop-zone.is-narrow strong { font-size: 14px; }
+    .zxd-split-drop-zone span {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #94a3b8;
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+    .zxd-split-drop-zone.is-narrow span { font-size: 11.2px; }
     .zxd-split-drop-zone.is-over span { color: #cffafe; }
 
     .zxd-split-ghost-line {
@@ -1904,7 +1937,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.1.3</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.1.4</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2228,12 +2261,13 @@
     </div>
     <div class="zxd-split-drop-grid">
       <div id="zxd-drop-left" class="zxd-split-drop-zone">
-        <span class="zxd-split-drop-k">Left · Primary</span>
+        <span id="zxd-drop-left-k" class="zxd-split-drop-k">Left · Primary</span>
         <strong id="zxd-drop-left-t">Open in Primary Pane</strong>
         <span id="zxd-drop-left-s">Replaces current left workspace (Esc cancels)</span>
       </div>
+      <div id="zxd-drop-seam" class="zxd-split-drop-seam" aria-hidden="true"></div>
       <div id="zxd-drop-right" class="zxd-split-drop-zone">
-        <span class="zxd-split-drop-k">Right · Split View</span>
+        <span id="zxd-drop-right-k" class="zxd-split-drop-k">Right · Split View</span>
         <strong id="zxd-drop-right-t">Dock in Split View</strong>
         <span id="zxd-drop-right-s">Opens side-by-side without losing your current view</span>
       </div>
@@ -2548,7 +2582,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.1.3 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.1.4 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3336,7 +3370,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.1.3");
+          const verStr = "v" + (st.version || "3.1.4");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3515,6 +3549,9 @@
       const snapRightImg = document.getElementById("zxd-snap-right-img");
       const dropLeftEl = document.getElementById("zxd-drop-left");
       const dropRightEl = document.getElementById("zxd-drop-right");
+      const dropLeftK = document.getElementById("zxd-drop-left-k");
+      const dropRightK = document.getElementById("zxd-drop-right-k");
+      const dropSeamEl = document.getElementById("zxd-drop-seam");
       const dropLeftT = document.getElementById("zxd-drop-left-t");
       const dropRightT = document.getElementById("zxd-drop-right-t");
       const dropLeftS = document.getElementById("zxd-drop-left-s");
@@ -3558,23 +3595,88 @@
         };
       }
 
-      function positionStage(rect, splitOpen, ratio) {
-        if (!splitStage) return;
+      function computeDropPaneGeometry(rect, ratio, explicitLeftW) {
+        const w = Math.max(200, Math.round(rect.width || 0));
+        const divW = 12;
+        let leftW;
+        if (typeof explicitLeftW === "number" && explicitLeftW >= 160 && explicitLeftW <= w - 160 - divW) {
+          leftW = Math.round(explicitLeftW);
+        } else {
+          const clampedRatio = Math.max(0.35, Math.min(0.75, Number(ratio || 0.62)));
+          if (w >= 760) {
+            const minPane = 360;
+            const maxLeft = Math.max(minPane, w - minPane - divW);
+            leftW = Math.max(minPane, Math.min(maxLeft, Math.round(w * clampedRatio)));
+          } else {
+            const minSmall = Math.max(200, Math.min(220, Math.floor((w - divW) / 2)));
+            const maxLeft = Math.max(minSmall, w - minSmall - divW);
+            leftW = Math.max(minSmall, Math.min(maxLeft, Math.round(w * 0.5)));
+          }
+        }
+        const rightW = Math.max(160, w - leftW - divW);
+        const totalPanes = Math.max(1, leftW + rightW);
+        const leftPct = Math.round((leftW / totalPanes) * 100);
+        const rightPct = 100 - leftPct;
+        return {
+          leftW,
+          rightW,
+          divW,
+          dividerX: rect.left + leftW,
+          hitSplitX: rect.left + leftW + Math.round(divW / 2),
+          leftPct,
+          rightPct
+        };
+      }
+
+      function positionStage(rect, splitOpen, ratio, explicitLeftW) {
+        if (!splitStage) return null;
+        const g = computeDropPaneGeometry(rect, ratio, explicitLeftW);
         splitStage.style.left = rect.left + "px";
         splitStage.style.top = rect.top + "px";
         splitStage.style.width = rect.width + "px";
         splitStage.style.height = rect.height + "px";
+
         if (snapLeftPane && snapRightPane) {
           if (splitOpen) {
-            const pct = Math.round(ratio * 1000) / 10;
-            snapLeftPane.style.width = pct + "%";
-            snapRightPane.style.width = (100 - pct) + "%";
+            snapLeftPane.style.left = "0px";
+            snapLeftPane.style.width = g.leftW + "px";
+            snapRightPane.style.left = (g.leftW + g.divW) + "px";
+            snapRightPane.style.width = g.rightW + "px";
             snapRightPane.style.display = "block";
           } else {
+            snapLeftPane.style.left = "0px";
             snapLeftPane.style.width = "100%";
             snapRightPane.style.display = "none";
           }
         }
+
+        const pad = 12;
+        const leftBoxW = Math.max(120, g.leftW - pad * 2);
+        const rightBoxL = g.leftW + g.divW + pad;
+        const rightBoxW = Math.max(120, g.rightW - pad * 2);
+        const rightBoxTop = splitOpen ? (34 + pad) : pad;
+
+        if (dropLeftEl) {
+          dropLeftEl.style.left = pad + "px";
+          dropLeftEl.style.width = leftBoxW + "px";
+          dropLeftEl.style.top = pad + "px";
+          dropLeftEl.style.bottom = pad + "px";
+          dropLeftEl.classList.toggle("is-narrow", leftBoxW < 390);
+        }
+        if (dropRightEl) {
+          dropRightEl.style.left = rightBoxL + "px";
+          dropRightEl.style.width = rightBoxW + "px";
+          dropRightEl.style.top = rightBoxTop + "px";
+          dropRightEl.style.bottom = pad + "px";
+          dropRightEl.classList.toggle("is-narrow", rightBoxW < 390);
+        }
+        if (dropSeamEl) {
+          dropSeamEl.style.display = splitOpen ? "none" : "block";
+          dropSeamEl.style.left = (g.leftW + Math.floor(g.divW / 2) - 1) + "px";
+        }
+        if (dropLeftK) dropLeftK.textContent = "Left · Primary · " + g.leftPct + "%";
+        if (dropRightK) dropRightK.textContent = "Right · Split View · " + g.rightPct + "%";
+        return g;
       }
 
       function computeDraggedRatio(clientX, rect) {
@@ -3650,8 +3752,9 @@
         };
         dragState.rect = rect;
         dragState.splitOpen = !!pv.splitOpen;
-        dragState.dividerX = pv.dividerX || (rect.left + rect.width * 0.5);
-        positionStage(rect, !!pv.splitOpen, pv.ratio || 0.62);
+        const g = positionStage(rect, !!pv.splitOpen, pv.ratio || 0.62, pv.leftWidth);
+        dragState.dividerX = g ? g.dividerX : (pv.dividerX || (rect.left + rect.width * 0.5));
+        dragState.hitSplitX = g ? g.hitSplitX : (dragState.dividerX + 6);
         if (snapLeftImg) snapLeftImg.src = pv.leftImg || "";
         if (snapRightImg) snapRightImg.src = pv.rightImg || "";
         if (dropLeftS && pv.leftTitle) dropLeftS.textContent = "Currently: " + pv.leftTitle;
@@ -3759,7 +3862,7 @@
           api.splitAction({ action: "drag-end" });
           return;
         }
-        const splitX = st.splitOpen ? st.dividerX : (r.left + r.width * 0.5);
+        const splitX = typeof st.hitSplitX === "number" ? st.hitSplitX : (st.dividerX + 6);
         api.splitAction({
           action: clientX >= splitX ? "drop-right" : "drop-left",
           routeKey: st.routeKey
@@ -3821,8 +3924,10 @@
           const rect = getStageRect();
           dragState.rect = rect;
           dragState.splitOpen = rect.splitOpen;
-          dragState.dividerX = rect.dividerX;
-          positionStage(rect, rect.splitOpen, rect.ratio);
+          const initLeftW = rect.splitOpen && rect.dividerX > rect.left ? (rect.dividerX - rect.left) : undefined;
+          const g = positionStage(rect, rect.splitOpen, rect.ratio, initLeftW);
+          dragState.dividerX = g ? g.dividerX : rect.dividerX;
+          dragState.hitSplitX = g ? g.hitSplitX : (dragState.dividerX + 6);
           if (dragGhost) dragGhost.textContent = "Move: " + dragState.label;
           if (dropLeftT) dropLeftT.textContent = "Open " + dragState.label + " (Left)";
           if (dropRightT) dropRightT.textContent = "Dock " + dragState.label + " in Split View";
@@ -3839,7 +3944,7 @@
         }
         const r = dragState.rect;
         const inside = ev.clientX >= r.left && ev.clientX <= r.left + r.width && ev.clientY >= r.top && ev.clientY <= r.top + r.height;
-        const splitX = dragState.splitOpen ? dragState.dividerX : (r.left + r.width * 0.5);
+        const splitX = typeof dragState.hitSplitX === "number" ? dragState.hitSplitX : (dragState.dividerX + 6);
         const onRight = inside && ev.clientX >= splitX;
         const onLeft = inside && !onRight;
         if (dropLeftEl) dropLeftEl.classList.toggle("is-over", onLeft);

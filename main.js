@@ -587,21 +587,8 @@ function getContentRect() {
   };
 }
 
-function computeSplitLayout(rect) {
-  const active = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen && !tourOpen);
-  if (!active) {
-    return {
-      active: false,
-      leftRect: rect,
-      rightRect: null,
-      dividerX: 0,
-      headerTop: rect.y,
-      headerLeft: 0,
-      headerWidth: 0,
-      height: rect.height
-    };
-  }
-  const ratio = clampSplitRatio(appState.splitRatio || 0.62);
+function computeSplitPaneGeometry(rect, ratioOverride) {
+  const ratio = clampSplitRatio(ratioOverride !== undefined ? ratioOverride : (appState.splitRatio || 0.62));
   let leftW = Math.round(rect.width * ratio);
   if (rect.width >= 760) {
     const minPane = 360;
@@ -617,13 +604,39 @@ function computeSplitLayout(rect) {
   const rightY = rect.y + SPLIT_HEADER_HEIGHT;
   const rightH = Math.max(160, rect.height - SPLIT_HEADER_HEIGHT);
   return {
+    ratio,
+    leftW,
+    rightW,
+    rightX,
+    rightY,
+    rightH,
+    dividerX: rect.x + leftW
+  };
+}
+
+function computeSplitLayout(rect) {
+  const active = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen && !tourOpen);
+  if (!active) {
+    return {
+      active: false,
+      leftRect: rect,
+      rightRect: null,
+      dividerX: 0,
+      headerTop: rect.y,
+      headerLeft: 0,
+      headerWidth: 0,
+      height: rect.height
+    };
+  }
+  const geom = computeSplitPaneGeometry(rect);
+  return {
     active: true,
-    leftRect: { x: rect.x, y: rect.y, width: leftW, height: rect.height },
-    rightRect: { x: rightX, y: rightY, width: rightW, height: rightH },
-    dividerX: rect.x + leftW,
+    leftRect: { x: rect.x, y: rect.y, width: geom.leftW, height: rect.height },
+    rightRect: { x: geom.rightX, y: geom.rightY, width: geom.rightW, height: geom.rightH },
+    dividerX: geom.dividerX,
     headerTop: rect.y,
-    headerLeft: rightX,
-    headerWidth: rightW,
+    headerLeft: geom.rightX,
+    headerWidth: geom.rightW,
     height: rect.height
   };
 }
@@ -1090,7 +1103,7 @@ function startSplitDrag(mode, routeKey) {
   const leftKey = activeTab;
   const rightKey = (splitTab && splitTab !== activeTab && ROUTES[splitTab]) ? splitTab : "";
   const rect = getContentRect();
-  const layout = computeSplitLayout(rect);
+  const geom = computeSplitPaneGeometry(rect);
   const leftEntry = tabPool.get(leftKey);
   const rightEntry = rightKey ? tabPool.get(rightKey) : null;
 
@@ -1107,9 +1120,11 @@ function startSplitDrag(mode, routeKey) {
         rightImg: (rightEntry && rightEntry.cachedThumb) ? rightEntry.cachedThumb : "",
         leftTitle: ROUTE_TITLES[leftKey] || leftKey,
         rightTitle: rightKey ? (ROUTE_TITLES[rightKey] || rightKey) : "",
-        ratio: clampSplitRatio(appState.splitRatio || 0.62),
+        ratio: geom.ratio,
         splitOpen: !!rightKey,
-        dividerX: layout.dividerX,
+        leftWidth: geom.leftW,
+        rightWidth: geom.rightW,
+        dividerX: geom.dividerX,
         contentLeft: rect.x,
         contentTop: rect.y,
         contentWidth: rect.width,
