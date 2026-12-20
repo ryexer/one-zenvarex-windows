@@ -85,11 +85,6 @@ jobs:
             exit 1
           }
 
-          $buildRes = Join-Path $stage "build"
-          New-Item -ItemType Directory -Force -Path $buildRes | Out-Null
-          Copy-Item -LiteralPath (Join-Path $stage "icon.ico") -Destination (Join-Path $buildRes "icon.ico") -Force
-          Copy-Item -LiteralPath (Join-Path $stage "icon.png") -Destination (Join-Path $buildRes "icon.png") -Force
-
           $pkgPath = Join-Path $stage "package.json"
           $pkg = Get-Content -Raw -LiteralPath $pkgPath | ConvertFrom-Json
           $pkg.main = "main.js"
@@ -120,16 +115,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npx electron-builder --win --x64 --publish never
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $rcedit = Get-ChildItem -Path (Join-Path $stage "node_modules") -Recurse -Filter "rcedit*.exe" | Select-Object -First 1
-          if ($rcedit) {
-            Write-Host "Found rcedit: $($rcedit.FullName)"
-            $appExe = Join-Path $stage "dist\win-unpacked\One Zenvarex.exe"
-            if (Test-Path $appExe) {
-              & $rcedit.FullName $appExe --set-icon (Join-Path $stage "icon.ico")
-            }
-          } else {
-            Write-Host "WARNING: rcedit*.exe not found in node_modules"
-          }
           Pop-Location
 
           $outDir = Join-Path $env:GITHUB_WORKSPACE "release-win"
