@@ -68,7 +68,7 @@ jobs:
             -not $excluded
           }
 
-          $needed = @("package.json", "main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png")
+          $needed = @("package.json", "main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "split-menu.html", "icon.ico", "icon.png", "installer.nsh")
           $missing = @()
           foreach ($name in $needed) {
             $match = $allFiles | Where-Object { $_.Name -ieq $name } | Sort-Object { $_.FullName.Length } | Select-Object -First 1
@@ -92,11 +92,16 @@ jobs:
           $pkg.build.asar = $true
           $pubUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download/"
           $pkg.build.publish = @([pscustomobject]@{ provider = "generic"; url = $pubUrl; useMultipleRangeRequest = $false })
-          $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png", "package.json")
+          $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "split-menu.html", "icon.ico", "icon.png", "package.json")
           $pkg.build.directories = [pscustomobject]@{ output = "dist" }
+          if (-not $pkg.build.nsis) { $pkg.build | Add-Member -NotePropertyName nsis -NotePropertyValue ([pscustomobject]@{}) }
+          if ($null -eq $pkg.build.nsis.PSObject.Properties["include"]) {
+            $pkg.build.nsis | Add-Member -NotePropertyName include -NotePropertyValue "installer.nsh"
+          } else {
+            $pkg.build.nsis.include = "installer.nsh"
+          }
           if ($pkg.build.win) {
             $pkg.build.win.icon = "icon.ico"
-            if ($pkg.build.nsis) { $pkg.build.nsis.createDesktopShortcut = "always" }
             $verifySig = $hasWinSign
             if ($null -eq $pkg.build.win.PSObject.Properties["verifyUpdateCodeSignature"]) {
               $pkg.build.win | Add-Member -NotePropertyName verifyUpdateCodeSignature -NotePropertyValue $verifySig
@@ -194,7 +199,7 @@ jobs:
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
 
-          for f in package.json main.js preload.js shell.html offline.html quick-vera.html icon.ico icon.png entitlements.mac.plist; do
+          for f in package.json main.js preload.js shell.html offline.html quick-vera.html split-menu.html icon.ico icon.png entitlements.mac.plist; do
             if [ -f "${GITHUB_WORKSPACE}/${f}" ]; then
               cp "${GITHUB_WORKSPACE}/${f}" "${STAGE}/${f}"
               echo "Staged ${f}"
@@ -231,7 +236,7 @@ jobs:
             pkg.build = pkg.build || {};
             pkg.build.asar = true;
             pkg.build.publish = [{ provider: "generic", url: `https://github.com/${repo}/releases/latest/download/`, useMultipleRangeRequest: false }];
-            pkg.build.files = ["main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "icon.ico", "icon.png", "package.json"];
+            pkg.build.files = ["main.js", "preload.js", "shell.html", "offline.html", "quick-vera.html", "split-menu.html", "icon.ico", "icon.png", "package.json"];
             pkg.build.directories = { output: "dist" };
             pkg.build.mac = Object.assign({
               category: "public.app-category.productivity",

@@ -1614,6 +1614,197 @@
     body.is-shell-dragover .zxd-drop-banner { display: block; }
     body.is-shell-dragover .zxd-sidebar { border-right-color: #06bcd3; }
 
+
+    /* Interactive Spotlight Tour Overlay (v3.0.9) */
+    .zxd-tour-backdrop {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      bottom: 0;
+      z-index: 22;
+      background: var(--zx-canvas);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    body.is-tour-open .zxd-tour-backdrop { display: block; }
+    body.is-tour-open .zxd-canvas { display: none; }
+    .zxd-tour-backdrop img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+      display: block;
+    }
+    .zxd-tour-ov {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: auto;
+    }
+    body.is-tour-open .zxd-tour-ov { display: block; }
+    .zxd-tour-svg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .zxd-tour-ring {
+      position: fixed;
+      border-radius: 12px;
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 0 4px rgba(6, 188, 211, 0.24), 0 0 22px rgba(6, 188, 211, 0.45);
+      pointer-events: none;
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .zxd-tour-card {
+      position: fixed;
+      width: 360px;
+      max-width: calc(100vw - 32px);
+      border-radius: 15px;
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      border-top: 3px solid #06bcd3;
+      box-shadow: 0 22px 54px rgba(9, 21, 29, 0.36);
+      color: #0f172a;
+      padding: 16px 18px 14px;
+      z-index: 92;
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-zx-theme="dark"] .zxd-tour-card {
+      background: #122330;
+      border-color: #243c4f;
+      border-top-color: #06bcd3;
+      color: #f1f5f9;
+      box-shadow: 0 24px 58px rgba(0, 0, 0, 0.62);
+    }
+    .zxd-tour-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .zxd-tour-kicker {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #0369a1;
+      background: #e3f7fa;
+      border: 1px solid #a6e6ee;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-kicker {
+      background: rgba(6, 188, 211, 0.16);
+      border-color: rgba(103, 232, 249, 0.38);
+      color: #67e8f9;
+    }
+    .zxd-tour-skip {
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .zxd-tour-skip:hover { color: #0f172a; background: #f1f5f9; }
+    html[data-zx-theme="dark"] .zxd-tour-skip { color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-tour-skip:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
+    .zxd-tour-title {
+      margin: 4px 0 6px;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+    .zxd-tour-desc {
+      margin: 0 0 14px;
+      font-size: 12.6px;
+      line-height: 1.5;
+      color: #475569;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-desc { color: #cbd5e1; }
+    .zxd-tour-desc kbd {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-desc kbd {
+      background: #0f1f2b;
+      border-color: #2b465c;
+      color: #67e8f9;
+    }
+    .zxd-tour-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e5edf5;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-foot { border-top-color: #22384a; }
+    .zxd-tour-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .zxd-tour-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: width 0.18s ease, background-color 0.18s ease;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-dot { background: #2b465c; }
+    .zxd-tour-dot.is-on { width: 18px; background: #06bcd3; }
+    .zxd-tour-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .zxd-tour-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .zxd-tour-btn:hover { border-color: #06bcd3; color: #0369a1; background: #f0fbfe; }
+    .zxd-tour-btn.is-pri {
+      background: #06bcd3;
+      border-color: #089eb2;
+      color: #ffffff;
+    }
+    .zxd-tour-btn.is-pri:hover { background: #089eb2; color: #ffffff; }
+    html[data-zx-theme="dark"] .zxd-tour-btn {
+      background: #162b3b;
+      border-color: #2b465c;
+      color: #cbd5e1;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-btn.is-pri {
+      background: #06bcd3;
+      border-color: #06bcd3;
+      color: #06212c;
+    }
+
     /* Edge-to-Edge True Fullscreen (F11) */
     body.is-fullscreen .zxd-topbar,
     body.is-fullscreen .zxd-sidebar,
@@ -1630,7 +1821,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.0.8</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.0.9</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1998,7 +2189,7 @@
           <h2>Keyboard Shortcuts &amp; Desktop Tips</h2>
           <p>Quick reference for navigating modules, multitasking windows, Vera Command, and search.</p>
         </div>
-        <button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button>
+        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" id="btn-shortcuts-tour" class="zxd-set-btn is-primary">Take Spotlight Tour</button><button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button></div>
       </div>
 
       <div class="zxd-set-grid">
@@ -2045,7 +2236,7 @@
           <h2>Desktop Autonomy &amp; Settings</h2>
           <p>Configure Windows startup, background alerts, auto-updates, global hotkey &amp; display scale.</p>
         </div>
-        <button type="button" id="btn-settings-close" class="zxd-set-close">Done (Esc)</button>
+        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" id="btn-settings-tour" class="zxd-set-btn is-primary">Take Spotlight Tour</button><button type="button" id="btn-settings-close" class="zxd-set-close">Done (Esc)</button></div>
       </div>
 
       <div class="zxd-set-grid">
@@ -2257,7 +2448,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.0.8 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.0.9 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2276,6 +2467,38 @@
       </div>
     </div>
   </section>
+
+  <!-- Interactive Spotlight Tour Live Snapshot Backdrop & Cutout Overlay (v3.0.9) -->
+  <div id="zxd-tour-backdrop" class="zxd-tour-backdrop" aria-hidden="true">
+    <img id="zxd-tour-snap" alt="" />
+  </div>
+  <div id="zxd-tour-ov" class="zxd-tour-ov" role="dialog" aria-modal="true" aria-labelledby="zxd-tour-title">
+    <svg class="zxd-tour-svg" aria-hidden="true">
+      <defs>
+        <mask id="zxd-tour-mask">
+          <rect x="0" y="0" width="100%" height="100%" fill="white"></rect>
+          <rect id="zxd-tour-hole" x="0" y="0" width="0" height="0" rx="11" ry="11" fill="black"></rect>
+        </mask>
+      </defs>
+      <rect x="0" y="0" width="100%" height="100%" fill="rgba(9, 21, 29, 0.62)" mask="url(#zxd-tour-mask)"></rect>
+    </svg>
+    <div id="zxd-tour-ring" class="zxd-tour-ring" aria-hidden="true"></div>
+    <div id="zxd-tour-card" class="zxd-tour-card">
+      <div class="zxd-tour-top">
+        <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 7</span>
+        <button type="button" id="zxd-tour-skip" class="zxd-tour-skip">Skip tour</button>
+      </div>
+      <h3 id="zxd-tour-title" class="zxd-tour-title">Welcome to One Zenvarex Desktop</h3>
+      <p id="zxd-tour-desc" class="zxd-tour-desc"></p>
+      <div class="zxd-tour-foot">
+        <div id="zxd-tour-dots" class="zxd-tour-dots"></div>
+        <div class="zxd-tour-btns">
+          <button type="button" id="zxd-tour-prev" class="zxd-tour-btn">Back</button>
+          <button type="button" id="zxd-tour-next" class="zxd-tour-btn is-pri">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Branded Shimmer Loading Canvas (shown ONLY while a tab prepares cleanly before revealing) -->
   <main class="zxd-canvas" aria-hidden="true">
@@ -2995,7 +3218,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.0.8");
+          const verStr = "v" + (st.version || "3.0.9");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3443,6 +3666,185 @@
           cancelActiveDrag();
         }
       });
+
+
+      // Interactive Spotlight Tour Controller (v3.0.9)
+      const btnSettingsTour = document.getElementById("btn-settings-tour");
+      const btnShortcutsTour = document.getElementById("btn-shortcuts-tour");
+      const tourSnapImg = document.getElementById("zxd-tour-snap");
+      const tourOv = document.getElementById("zxd-tour-ov");
+      const tourHole = document.getElementById("zxd-tour-hole");
+      const tourRing = document.getElementById("zxd-tour-ring");
+      const tourCard = document.getElementById("zxd-tour-card");
+      const tourKicker = document.getElementById("zxd-tour-kicker");
+      const tourTitle = document.getElementById("zxd-tour-title");
+      const tourDesc = document.getElementById("zxd-tour-desc");
+      const tourDots = document.getElementById("zxd-tour-dots");
+      const tourPrev = document.getElementById("zxd-tour-prev");
+      const tourNext = document.getElementById("zxd-tour-next");
+      const tourSkip = document.getElementById("zxd-tour-skip");
+
+      let tourActive = false;
+      let tourStepIdx = 0;
+      const kMod = isMac ? "⌘" : "Ctrl+";
+
+      const TOUR_STEPS = [
+        {
+          sel: "#btn-brand-home",
+          title: "One-Click Return to Home",
+          html: "Click the Zenvarex emblem anytime (or press <kbd>" + kMod + "1</kbd>) to jump straight back to your unified Home Action Inbox."
+        },
+        {
+          sel: "#zxd-filter",
+          title: "Instant Jump & Power Sidebar",
+          html: "Press <kbd>" + kMod + "/</kbd> to filter all 22 LMS modules. Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+        },
+        {
+          sel: "#btn-vera",
+          title: "Vera Command AI & Global Quick-Vera",
+          html: "Click <strong>Vera</strong> (<kbd>" + kMod + "K</kbd>) to open the in-app copilot, or press <kbd>" + kMod + "Shift+V</kbd> from any app to summon Pinned Floating Quick-Vera with clipboard &amp; receipt triage."
+        },
+        {
+          sel: "#btn-split",
+          title: "In-Window Split View Multitasking",
+          html: "Press <kbd>" + kMod + "\\</kbd> or click here to run two modules side-by-side—like Registrations beside Live Chat—with a live draggable center divider."
+        },
+        {
+          sel: "#zxd-clock",
+          title: "Global World Clock Strip",
+          html: "Click the live clock (<kbd>" + kMod + "Shift+T</kbd>) to compare up to 8 international cohort timezones alongside PHT, and click any city to pin it to the titlebar."
+        },
+        {
+          sel: "#btn-settings",
+          title: "Workspaces, Memory & Silent Updates",
+          html: "Open <strong>Settings</strong> (<kbd>" + kMod + ",</kbd>) to switch isolated Admin/Facilitator/Sandbox profiles without signing out, inspect live RAM, manage encrypted offline snapshots, or pull silent updates."
+        },
+        {
+          sel: "#btn-shortcuts",
+          title: "Shortcuts & Replay Tour Anytime",
+          html: "Press <kbd>F1</kbd> or click <strong>?</strong> for the complete shortcut reference—and replay this Spotlight Tour anytime from Shortcuts, Settings, or the System Tray."
+        }
+      ];
+
+      function renderTourStep() {
+        if (!tourActive || !tourCard || !tourHole || !tourRing) return;
+        const step = TOUR_STEPS[tourStepIdx];
+        if (!step) return;
+        const target = document.querySelector(step.sel);
+        const pad = 6;
+        let rx = Math.round((window.innerWidth - 360) / 2);
+        let ry = 80;
+        let rw = 0;
+        let rh = 0;
+
+        if (target) {
+          const r = target.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            rx = Math.max(4, Math.round(r.left - pad));
+            ry = Math.max(4, Math.round(r.top - pad));
+            rw = Math.round(r.width + pad * 2);
+            rh = Math.round(r.height + pad * 2);
+          }
+        }
+
+        tourHole.setAttribute("x", String(rx));
+        tourHole.setAttribute("y", String(ry));
+        tourHole.setAttribute("width", String(rw));
+        tourHole.setAttribute("height", String(rh));
+        tourRing.style.display = rw > 0 ? "block" : "none";
+        tourRing.style.left = rx + "px";
+        tourRing.style.top = ry + "px";
+        tourRing.style.width = rw + "px";
+        tourRing.style.height = rh + "px";
+
+        tourKicker.textContent = "Step " + (tourStepIdx + 1) + " of " + TOUR_STEPS.length;
+        tourTitle.textContent = step.title;
+        tourDesc.innerHTML = step.html;
+        tourPrev.style.display = tourStepIdx === 0 ? "none" : "inline-flex";
+        tourNext.textContent = tourStepIdx === TOUR_STEPS.length - 1 ? "Finish Tour ✓" : "Next →";
+
+        tourDots.innerHTML = "";
+        TOUR_STEPS.forEach((_, i) => {
+          const d = document.createElement("span");
+          d.className = "zxd-tour-dot" + (i === tourStepIdx ? " is-on" : "");
+          tourDots.appendChild(d);
+        });
+
+        const cw = Math.min(360, window.innerWidth - 32);
+        const ch = tourCard.offsetHeight || 205;
+        let cx = rx;
+        let cy = ry + rh + 14;
+        if (rx < 240 && ry > 50) {
+          cx = rx + rw + 16;
+          cy = Math.min(window.innerHeight - ch - 18, Math.max(58, ry - 12));
+        } else {
+          cx = Math.min(window.innerWidth - cw - 16, Math.max(16, rx + Math.round(rw / 2) - Math.round(cw / 2)));
+          if (cy + ch > window.innerHeight - 16) {
+            cy = Math.max(58, ry - ch - 14);
+          }
+        }
+        tourCard.style.left = cx + "px";
+        tourCard.style.top = cy + "px";
+      }
+
+      function closeTourUi(markDone) {
+        tourActive = false;
+        document.body.classList.remove("is-tour-open");
+        if (tourSnapImg) tourSnapImg.removeAttribute("src");
+        if (typeof api.finishTour === "function") api.finishTour(markDone !== false);
+      }
+
+      if (btnSettingsTour) btnSettingsTour.addEventListener("click", () => { if (typeof api.startTour === "function") api.startTour(); });
+      if (btnShortcutsTour) btnShortcutsTour.addEventListener("click", () => { if (typeof api.startTour === "function") api.startTour(); });
+      if (tourPrev) tourPrev.addEventListener("click", () => { if (tourStepIdx > 0) { tourStepIdx--; renderTourStep(); } });
+      if (tourNext) tourNext.addEventListener("click", () => {
+        if (tourStepIdx < TOUR_STEPS.length - 1) { tourStepIdx++; renderTourStep(); }
+        else closeTourUi(true);
+      });
+      if (tourSkip) tourSkip.addEventListener("click", () => closeTourUi(true));
+      if (tourOv) {
+        tourOv.addEventListener("click", (ev) => {
+          if (ev.target === tourOv || ev.target.tagName === "svg" || ev.target.tagName === "rect") {
+            closeTourUi(true);
+          }
+        });
+      }
+      document.addEventListener("keydown", (ev) => {
+        if (!tourActive) return;
+        if (ev.key === "ArrowRight" || ev.key === "Enter") {
+          ev.preventDefault();
+          if (tourStepIdx < TOUR_STEPS.length - 1) { tourStepIdx++; renderTourStep(); }
+          else closeTourUi(true);
+        } else if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          if (tourStepIdx > 0) { tourStepIdx--; renderTourStep(); }
+        } else if (ev.key === "Escape") {
+          ev.preventDefault();
+          closeTourUi(true);
+        }
+      });
+      window.addEventListener("resize", () => { if (tourActive) renderTourStep(); });
+
+      if (typeof api.onTourData === "function") {
+        api.onTourData((data) => {
+          if (data && data.open) {
+            tourActive = true;
+            tourStepIdx = 0;
+            if (tourSnapImg && data.snapUrl) {
+              tourSnapImg.src = data.snapUrl;
+              tourSnapImg.style.display = "block";
+            } else if (tourSnapImg) {
+              tourSnapImg.style.display = "none";
+            }
+            document.body.classList.add("is-tour-open");
+            requestAnimationFrame(() => renderTourStep());
+          } else {
+            tourActive = false;
+            document.body.classList.remove("is-tour-open");
+            if (tourSnapImg) tourSnapImg.removeAttribute("src");
+          }
+        });
+      }
 
       api.requestInitState();
     })();

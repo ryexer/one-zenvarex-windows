@@ -1,8 +1,18 @@
-# One Zenvarex — Windows Executive Desktop App (v3.0.3)
+# One Zenvarex — Windows Executive Desktop App (v3.0.9)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v3.0.3 (Titlebar Fix, Unified Floating Vera & Stability Audit)
+## What's New in v3.0.9 (Quick-Vera Keyboard & Shadow Fix + Interactive Spotlight Tour)
+- **Fixed Quick-Vera Up/Down Arrow Navigation (`quick-vera.html`):** Moved `ArrowUp`, `ArrowDown`, `Home`, `End`, `Enter`, and `Escape` handling to a `document`-level listener, switched arrow selection to in-place DOM updates with smooth `scrollIntoView({ block: "nearest" })`, and guarded hover selection on actual pointer movement so a stationary cursor never hijacks keyboard navigation.
+- **Eliminated Clipped Rectangular Shadow Halo (`quick-vera.html`, `main.js`):** Set `hasShadow: false` on the transparent Quick-Vera `BrowserWindow`, expanded the transparent inset frame (`684×576`, `20px 22px 28px` padding), and tuned `--qv-shadow` so elevation fades smoothly to zero inside the window bounds with no hard rectangular box.
+- **Interactive Desktop Spotlight Tour (`main.js`, `preload.js`, `shell.html`):** Added a 7-step guided Spotlight Tour over a crisp live `capturePage()` snapshot backdrop with SVG spotlight cutouts highlighting Home, Sidebar Quick-Jump, Vera Command / Global Quick-Vera, Split View, World Clock, Settings & Workspaces, and Shortcuts. Runs once automatically on first authenticated launch and can be replayed anytime from **Settings**, **Keyboard Shortcuts (`F1`)**, the **System Tray**, or `onezenvarex://tour`.
+- **Full Split View & Electron 45 Consolidation (`v3.0.4–v3.0.9`):** Includes `split-menu.html` in `.github/workflows/build-windows.yml` (both Windows and macOS runners), Pinned Quick-Vera by default, Electron 45 async `clipboard` and `safeStorage` APIs, `display-capture` screen-sharing permissions, and `installer.nsh` Desktop/Start Menu shortcut repair.
+
+## Previous Highlights (v3.0.3) (Desktop Shortcut & Icon-Cache Fix)
+- **NSIS Post-Install Shortcut & Icon-Cache Hook (`installer.nsh`, `package.json`):** Rebuilds the **One Zenvarex** Desktop and Start Menu `.lnk` shortcuts after installation and invokes `SHChangeNotify` (`SHCNE_ASSOCCHANGED`) so Windows Explorer immediately displays the Zenvarex icon instead of a blank white document icon.
+- **CI Workflow Integration (`.github/workflows/build-windows.yml`):** Stages `installer.nsh` and preserves `build.nsis.include` during Windows builds.
+
+## Previous Highlights (v3.0.2) (Titlebar Fix, Unified Floating Vera & Stability Audit)
 - **Fixed Windows Titlebar CSS Regression (`shell.html`):** Restored `.zxd-topbar` dark navy gradient background, bottom hairline, window drag region (`-webkit-app-region: drag`), and `z-index: 30` that were accidentally scoped inside `body.is-macos` in `v3.0.0–v3.0.1`.
 - **Unified Floating Quick-Vera Design (`quick-vera.html`):** Rebuilt Quick-Vera 1:1 with Zen UI Light/Dark tokens and the in-app Vera Command AI header (**Vera · Live**, `ZENVAREX COMMAND AI` subtitle, `3px` cyan top hairline, pill-framed prompt composer with circular cyan send button, crisp close button, global `Esc` dismiss, and live theme syncing).
 - **Stability, Layout & Security Fixes (`main.js`, `shell.html`):**
@@ -112,4 +122,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.3.exe` and `One-Zenvarex-Portable-3.0.3.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-3.0.9.exe` and `One-Zenvarex-Portable-3.0.9.exe` directly to **Releases → Latest**.

@@ -287,6 +287,8 @@ let lastChatUnread = -1;
 const notifiedUpcomingKeys = new Set();
 let settingsOpen = false;
 let shortcutsOpen = false;
+let tourOpen = false;
+let autoTourQueued = false;
 let findBarOpen = false;
 let worldClockOpen = false;
 let protocolRegistered = false;
@@ -351,6 +353,7 @@ let appState = {
   globalShortcutEnabled: true,
   quickVeraHotkeyEnabled: true,
   quickVeraPinned: true,
+  tourCompleted: false,
   offlineSnapshotEnabled: true,
   primaryTimezone: "Asia/Manila",
   worldClockZones: DEFAULT_WORLD_CLOCK_ZONES.slice(),
@@ -389,6 +392,7 @@ function loadAppState() {
       if (typeof parsed.globalShortcutEnabled === "boolean") appState.globalShortcutEnabled = parsed.globalShortcutEnabled;
       if (typeof parsed.quickVeraHotkeyEnabled === "boolean") appState.quickVeraHotkeyEnabled = parsed.quickVeraHotkeyEnabled;
       if (typeof parsed.quickVeraPinned === "boolean") appState.quickVeraPinned = parsed.quickVeraPinned;
+      if (typeof parsed.tourCompleted === "boolean") appState.tourCompleted = parsed.tourCompleted;
       if (typeof parsed.offlineSnapshotEnabled === "boolean") appState.offlineSnapshotEnabled = parsed.offlineSnapshotEnabled;
       if (typeof parsed.primaryTimezone === "string" && (parsed.primaryTimezone === "auto" || ALLOWED_WORLD_CLOCK_ZONES.has(parsed.primaryTimezone))) appState.primaryTimezone = parsed.primaryTimezone;
       if (Array.isArray(parsed.worldClockZones)) {
@@ -435,6 +439,7 @@ function saveAppState(sync) {
       idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
       quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
       quickVeraPinned: appState.quickVeraPinned !== false,
+      tourCompleted: !!appState.tourCompleted,
       offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
       updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       theme: appState.theme === "dark" ? "dark" : "light",
@@ -565,7 +570,7 @@ function getContentRect() {
 }
 
 function computeSplitLayout(rect) {
-  const active = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen);
+  const active = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen && !tourOpen);
   if (!active) {
     return {
       active: false,
@@ -615,10 +620,10 @@ function updateAllViewBounds() {
     const isRight = (layout.active && key === splitTab);
     if (isRight && layout.rightRect) {
       entry.view.setBounds(layout.rightRect);
-      entry.view.setVisible(!splitDragActive && !!entry.ready);
+      entry.view.setVisible(!splitDragActive && !tourOpen && !!entry.ready);
     } else if (isLeft) {
       entry.view.setBounds(layout.leftRect);
-      entry.view.setVisible(!splitDragActive && !settingsOpen && !shortcutsOpen && !!entry.ready);
+      entry.view.setVisible(!splitDragActive && !settingsOpen && !shortcutsOpen && !tourOpen && !!entry.ready);
     } else {
       entry.view.setBounds(rect);
       entry.view.setVisible(false);
@@ -659,6 +664,7 @@ function pushShellState() {
     zoomFactor: appState.zoomFactor || 1.0,
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
+    tourOpen: !!tourOpen,
     findBarOpen: !!findBarOpen,
     worldClockOpen: !!worldClockOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
@@ -679,6 +685,7 @@ function pushShellState() {
       idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
       quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
       quickVeraPinned: appState.quickVeraPinned !== false,
+      tourCompleted: !!appState.tourCompleted,
       offlineSnapshotEnabled: appState.offlineSnapshotEnabled !== false,
       safeStorageAvailable: safeStorageAvailableFlag,
       offlineSnapshotMeta,
@@ -933,6 +940,72 @@ async function capturePaneThumb(tabKey) {
     return jpg && jpg.length ? ("data:image/jpeg;base64," + jpg.toString("base64")) : "";
   } catch (_) {
     return "";
+  }
+}
+
+
+async function captureTourBackdrop(tabKey) {
+  if (!tabKey || !tabPool.has(tabKey)) return "";
+  const entry = tabPool.get(tabKey);
+  if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return "";
+  try {
+    const img = await entry.view.webContents.capturePage();
+    if (!img || img.isEmpty()) return "";
+    const sz = img.getSize();
+    const maxW = 1600;
+    const resized = sz.width > maxW ? img.resize({ width: maxW }) : img;
+    const jpg = resized.toJPEG(82);
+    return jpg && jpg.length ? ("data:image/jpeg;base64," + jpg.toString("base64")) : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+async function startSpotlightTour() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  showAndFocusMain();
+  if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
+    quickVeraWindow.hide();
+  }
+  if (splitMenuOpen) hideSplitMenu(false);
+  if (splitDragActive) endSplitDrag(false);
+  if (findBarOpen) closeFindBar(false);
+  if (worldClockOpen) worldClockOpen = false;
+  settingsOpen = false;
+  shortcutsOpen = false;
+  if (appState.sidebarCollapsed) {
+    appState.sidebarCollapsed = false;
+    saveAppState();
+  }
+  const snapUrl = await captureTourBackdrop(activeTab);
+  tourOpen = true;
+  updateAllViewBounds();
+  pushShellState();
+  try {
+    mainWindow.webContents.send("zx-tour-data", {
+      open: true,
+      snapUrl,
+      isMac: process.platform === "darwin"
+    });
+    mainWindow.webContents.focus();
+  } catch (_) {}
+}
+
+function finishSpotlightTour(markDone) {
+  const wasOpen = tourOpen;
+  tourOpen = false;
+  if (markDone !== false && !appState.tourCompleted) {
+    appState.tourCompleted = true;
+    saveAppState();
+  }
+  if (wasOpen) {
+    updateAllViewBounds();
+    pushShellState();
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("zx-tour-data", { open: false, snapUrl: "" });
+      }
+    } catch (_) {}
   }
 }
 
@@ -1809,8 +1882,8 @@ function positionQuickVeraWindow(win) {
     const cursor = screen.getCursorScreenPoint();
     const disp = screen.getDisplayNearestPoint(cursor) || screen.getPrimaryDisplay();
     const wa = disp.workArea;
-    const w = Math.min(640, Math.max(480, wa.width - 40));
-    const h = Math.min(528, Math.max(420, wa.height - 80));
+    const w = Math.min(684, Math.max(500, wa.width - 28));
+    const h = Math.min(576, Math.max(450, wa.height - 48));
     const x = Math.round(wa.x + (wa.width - w) / 2);
     const y = Math.round(wa.y + Math.min(110, Math.max(36, wa.height * 0.12)));
     win.setBounds({ x, y, width: w, height: h });
@@ -1842,10 +1915,11 @@ function createQuickVeraWindow() {
 
   quickVeraWindow = new BrowserWindow({
     title: "Quick Vera",
-    width: 640,
-    height: 528,
+    width: 684,
+    height: 576,
     frame: false,
     transparent: true,
+    hasShadow: false,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -2075,6 +2149,9 @@ function parseDeepLinkUrl(rawUrl) {
     const pathPart = String(u.pathname || "").replace(/^\/+|\/+$/g, "").toLowerCase();
     const target = hostPart || pathPart || "home";
 
+    if (target === "tour" || target === "welcome") {
+      return { action: "tour" };
+    }
     if (target === "quick-vera" || target === "launcher") {
       return { action: "quick-vera" };
     }
@@ -2118,6 +2195,10 @@ function handleDeepLink(rawUrl) {
   const parsed = parseDeepLinkUrl(rawUrl);
   if (!parsed) return false;
   showAndFocusMain();
+  if (parsed.action === "tour") {
+    startSpotlightTour();
+    return true;
+  }
   if (parsed.action === "quick-vera") {
     toggleQuickVeraWindow(true);
     return true;
@@ -2909,6 +2990,11 @@ function attachShortcuts(wc) {
     }
 
     if (key === "escape") {
+      if (tourOpen) {
+        event.preventDefault();
+        finishSpotlightTour(true);
+        return;
+      }
       if (splitMenuOpen) {
         event.preventDefault();
         hideSplitMenu(true);
@@ -3270,6 +3356,14 @@ function createTabView(tabKey, overrideUrl) {
     if (isZenvarexAdminUrl(loadedUrl) || (isPrimarySiteUrl(loadedUrl) && loadedUrl.includes("zx_cm_app=1"))) {
       hasAuthenticatedSession = true;
       scheduleCorePrewarm();
+      if (!appState.tourCompleted && !autoTourQueued && !tourOpen && !settingsOpen && !shortcutsOpen && tabKey === activeTab) {
+        autoTourQueued = true;
+        setTimeout(() => {
+          if (!appState.tourCompleted && !tourOpen && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+            startSpotlightTour();
+          }
+        }, 1200);
+      }
     }
     await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
@@ -3753,6 +3847,7 @@ function createTray() {
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
       { label: `Quick Vera Launcher (${modLbl}Shift+V)`, click: () => toggleQuickVeraWindow(true) },
+      { label: "Take Spotlight Tour", click: () => startSpotlightTour() },
       { type: "separator" },
       { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
       { label: "Registrations & Proofs", click: () => { showAndFocusMain(); handleRouteKey("registrations"); } },
@@ -4250,6 +4345,16 @@ ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
   }
   updateAllViewBounds();
   pushShellState();
+});
+
+ipcMain.on("zx-tour-start", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  startSpotlightTour();
+});
+
+ipcMain.on("zx-tour-finish", (ev, completed) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  finishSpotlightTour(completed !== false);
 });
 
 ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {

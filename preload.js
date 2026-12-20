@@ -77,6 +77,8 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
     showDownloadedFile: (filePath) => ipcRenderer.send("zx-show-file", filePath),
     toggleSettings: (forceOpen) => ipcRenderer.send("zx-toggle-settings", typeof forceOpen === "boolean" ? forceOpen : null),
     toggleShortcuts: (forceOpen) => ipcRenderer.send("zx-toggle-shortcuts", typeof forceOpen === "boolean" ? forceOpen : null),
+    startTour: () => ipcRenderer.send("zx-tour-start"),
+    finishTour: (completed) => ipcRenderer.send("zx-tour-finish", completed !== false),
     toggleWorldClock: (forceOpen) => ipcRenderer.send("zx-toggle-world-clock", typeof forceOpen === "boolean" ? forceOpen : null),
     splitAction: (payload) => ipcRenderer.send("zx-split-action", payload || {}),
     switchProfile: (profileId) => ipcRenderer.send("zx-switch-profile", profileId),
@@ -114,6 +116,10 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
     onOfflineSnapshot: (cb) => {
       ipcRenderer.removeAllListeners("zx-offline-snapshot");
       ipcRenderer.on("zx-offline-snapshot", (_ev, data) => cb(data));
+    },
+    onTourData: (cb) => {
+      ipcRenderer.removeAllListeners("zx-tour-data");
+      ipcRenderer.on("zx-tour-data", (_ev, data) => cb(data));
     }
   });
 } else {

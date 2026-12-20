@@ -19,7 +19,7 @@
       --qv-soft-bg: #e3f7fa;
       --qv-soft-bdr: #a6e6ee;
       --qv-soft-txt: #0369a1;
-      --qv-shadow: 0 22px 54px rgba(12, 27, 36, 0.24), 0 0 0 1px rgba(12, 27, 36, 0.06);
+      --qv-shadow: 0 12px 22px -6px rgba(12, 27, 36, 0.22), 0 3px 8px -2px rgba(12, 27, 36, 0.10);
     }
     html[data-zx-theme="dark"] {
       --qv-card: #122330;
@@ -33,7 +33,7 @@
       --qv-soft-bg: rgba(21, 189, 211, 0.16);
       --qv-soft-bdr: rgba(103, 232, 249, 0.4);
       --qv-soft-txt: #67e8f9;
-      --qv-shadow: 0 24px 58px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(103, 232, 249, 0.16);
+      --qv-shadow: 0 14px 24px -6px rgba(0, 0, 0, 0.48), 0 3px 10px -2px rgba(0, 0, 0, 0.26);
     }
     html, body {
       margin: 0;
@@ -47,7 +47,7 @@
     .qv-frame {
       width: 100%;
       height: 100%;
-      padding: 10px;
+      padding: 20px 22px 28px;
       display: flex;
       flex-direction: column;
     }
@@ -649,6 +649,8 @@
 
       let filteredItems = BASE_ITEMS.slice(0, 6);
       let selIdx = 0;
+      let lastMouseX = -1;
+      let lastMouseY = -1;
 
       function renderQueues(badges) {
         const b = badges || {};
@@ -734,12 +736,30 @@
 
           btn.appendChild(l);
           btn.appendChild(tg);
-          btn.addEventListener("mouseenter", () => {
-            selIdx = idx;
-            listEl.querySelectorAll(".qv-item").forEach((el, j) => el.classList.toggle("is-sel", j === selIdx));
+          btn.addEventListener("mousemove", (ev) => {
+            if (ev.clientX === lastMouseX && ev.clientY === lastMouseY) return;
+            lastMouseX = ev.clientX;
+            lastMouseY = ev.clientY;
+            if (selIdx !== idx) {
+              selIdx = idx;
+              syncSelection(false);
+            }
           });
           btn.addEventListener("click", (ev) => runSelected(idx, !!ev.shiftKey));
           listEl.appendChild(btn);
+        });
+        syncSelection(false);
+      }
+
+      function syncSelection(scrollIntoView) {
+        const nodes = listEl.querySelectorAll(".qv-item");
+        nodes.forEach((el, j) => {
+          const isSel = (j === selIdx);
+          el.classList.toggle("is-sel", isSel);
+          el.setAttribute("aria-selected", isSel ? "true" : "false");
+          if (isSel && scrollIntoView) {
+            try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) { el.scrollIntoView(false); }
+          }
         });
       }
 
@@ -760,35 +780,55 @@
         if (ev.key === "Escape") {
           ev.preventDefault();
           api.close();
+          return;
         }
+        if (ev.key === "ArrowDown" || ev.key === "Down") {
+          ev.preventDefault();
+          if (filteredItems.length) {
+            selIdx = (selIdx + 1) % filteredItems.length;
+            syncSelection(true);
+          }
+          return;
+        }
+        if (ev.key === "ArrowUp" || ev.key === "Up") {
+          ev.preventDefault();
+          if (filteredItems.length) {
+            selIdx = (selIdx - 1 + filteredItems.length) % filteredItems.length;
+            syncSelection(true);
+          }
+          return;
+        }
+        if (ev.key === "Home" && document.activeElement !== inp) {
+          ev.preventDefault();
+          if (filteredItems.length) { selIdx = 0; syncSelection(true); }
+          return;
+        }
+        if (ev.key === "End" && document.activeElement !== inp) {
+          ev.preventDefault();
+          if (filteredItems.length) { selIdx = filteredItems.length - 1; syncSelection(true); }
+          return;
+        }
+        if (ev.key === "Enter") {
+          const act = document.activeElement;
+          const isOtherBtn = act && act.tagName === "BUTTON" && act !== sendBtn && !act.classList.contains("qv-item");
+          if (!isOtherBtn) {
+            ev.preventDefault();
+            runSelected(selIdx, !!ev.shiftKey);
+          }
+          return;
+        }
+        if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key && ev.key.length === 1 && document.activeElement !== inp) {
+          inp.focus();
+        }
+      }, true);
+
+      window.addEventListener("focus", () => {
+        setTimeout(() => { if (inp && document.activeElement !== inp) inp.focus(); }, 15);
       });
 
       inp.addEventListener("input", () => {
         selIdx = 0;
         renderList();
-      });
-
-      inp.addEventListener("keydown", (ev) => {
-        if (ev.key === "ArrowDown") {
-          ev.preventDefault();
-          if (filteredItems.length) {
-            selIdx = (selIdx + 1) % filteredItems.length;
-            renderList();
-          }
-          return;
-        }
-        if (ev.key === "ArrowUp") {
-          ev.preventDefault();
-          if (filteredItems.length) {
-            selIdx = (selIdx - 1 + filteredItems.length) % filteredItems.length;
-            renderList();
-          }
-          return;
-        }
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          runSelected(selIdx, !!ev.shiftKey);
-        }
       });
 
       sendBtn.addEventListener("click", () => {
