@@ -287,6 +287,8 @@ let findQuery = "";
 let pendingOpenVeraTab = "";
 let pendingVeraPrompt = "";
 let stagedFileTriage = null;
+let quickVeraShownAt = 0;
+const allowedTriagePaths = new Set();
 let offlineSnapshotMeta = { available: false, encrypted: false, savedAt: "" };
 let cacheClearedAt = 0;
 let trayRebuildFn = null;
@@ -795,7 +797,12 @@ function collectDiagnostics() {
     const metrics = app.getAppMetrics();
     processCount = Array.isArray(metrics) ? metrics.length : 0;
     for (const m of (metrics || [])) {
-      const kb = (m && m.memory && typeof m.memory.workingSetSize === "number") ? m.memory.workingSetSize : 0;
+      const mem = m && m.memory ? m.memory : null;
+      const kb = mem
+        ? (typeof mem.privateBytes === "number" && mem.privateBytes > 0
+            ? mem.privateBytes
+            : (typeof mem.workingSetSize === "number" ? mem.workingSetSize : 0))
+        : 0;
       totalRamMb += kb / 1024;
     }
   } catch (_) {}
@@ -1061,6 +1068,9 @@ function applyShellTheme(next) {
     if (entry && entry.view) {
       try { entry.view.setBackgroundColor(bg); } catch (_) {}
     }
+  }
+  if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
+    sendQuickVeraInit(false);
   }
   pushShellState();
   saveAppState();
@@ -1387,7 +1397,11 @@ function buildFileTriageContext(files) {
   const sizeKb = Math.max(1, Math.round(Number(first.size || 0) / 1024));
   const extraCount = files.length > 1 ? ` (+${files.length - 1} more)` : "";
   const labelTitle = `${name}${extraCount} · ${sizeKb >= 1024 ? (sizeKb / 1024).toFixed(1) + " MB" : sizeKb + " KB"}`;
-  const safePath = typeof first.path === "string" ? first.path : "";
+  const safePath = typeof first.path === "string" ? path.resolve(first.path) : "";
+  if (safePath) {
+    if (allowedTriagePaths.size > 30) allowedTriagePaths.clear();
+    allowedTriagePaths.add(safePath);
+  }
 
   if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"].includes(ext)) {
     const acts = [
@@ -1423,7 +1437,7 @@ function positionQuickVeraWindow(win) {
     const disp = screen.getDisplayNearestPoint(cursor) || screen.getPrimaryDisplay();
     const wa = disp.workArea;
     const w = 640;
-    const h = 440;
+    const h = 476;
     const x = Math.round(wa.x + (wa.width - w) / 2);
     const y = Math.round(wa.y + Math.min(130, Math.max(48, wa.height * 0.14)));
     win.setBounds({ x, y, width: w, height: h });
@@ -1452,7 +1466,7 @@ function createQuickVeraWindow() {
   quickVeraWindow = new BrowserWindow({
     title: "Quick Vera",
     width: 640,
-    height: 440,
+    height: 476,
     frame: false,
     transparent: true,
     resizable: false,
@@ -1471,6 +1485,7 @@ function createQuickVeraWindow() {
   });
   quickVeraWindow.setAlwaysOnTop(true, "floating");
   quickVeraWindow.on("blur", () => {
+    if (Date.now() - quickVeraShownAt < 260) return;
     if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
       quickVeraWindow.hide();
     }
@@ -1497,18 +1512,17 @@ function toggleQuickVeraWindow(forceShow, newFileTriage) {
     return;
   }
   positionQuickVeraWindow(win);
-  if (win.webContents.isLoading()) {
-    win.webContents.once("did-finish-load", () => {
-      if (!win.isDestroyed()) {
-        sendQuickVeraInit(true);
-        win.show();
-        win.focus();
-      }
-    });
-  } else {
+  const revealQv = () => {
+    if (win.isDestroyed()) return;
+    quickVeraShownAt = Date.now();
     sendQuickVeraInit(true);
     win.show();
     win.focus();
+  };
+  if (win.webContents.isLoading()) {
+    win.webContents.once("did-finish-load", revealQv);
+  } else {
+    revealQv();
   }
 }
 
@@ -1597,8 +1611,9 @@ function executeQuickVeraAction(payload) {
   }
   if (t === "reveal-file" && typeof payload.filePath === "string") {
     try {
-      if (payload.filePath && fs.existsSync(payload.filePath)) {
-        shell.showItemInFolder(payload.filePath);
+      const resolved = path.resolve(payload.filePath);
+      if (allowedTriagePaths.has(resolved) && fs.existsSync(resolved)) {
+        shell.showItemInFolder(resolved);
       }
     } catch (_) {}
   }
@@ -3474,7 +3489,16 @@ function createWindow(startHidden) {
     pushShellState();
     setTimeout(updateAllViewBounds, 60);
   };
-  mainWindow.on("resize", updateAllViewBounds);
+  let resizePushTimer = null;
+  mainWindow.on("resize", () => {
+    updateAllViewBounds();
+    if (splitTab && !resizePushTimer) {
+      resizePushTimer = setTimeout(() => {
+        resizePushTimer = null;
+        pushShellState();
+      }, 24);
+    }
+  });
   mainWindow.on("maximize", refreshBounds);
   mainWindow.on("unmaximize", refreshBounds);
   const refreshOnReturn = () => {

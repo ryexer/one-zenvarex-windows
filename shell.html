@@ -50,13 +50,13 @@
       justify-content: space-between;
       gap: 10px;
       padding: 0 144px 0 12px;
-    }
-    body.is-macos .zxd-topbar {
-      padding: 0 14px 0 78px;
       background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #142f5c 100%);
       border-bottom: 1px solid rgba(6, 188, 211, 0.22);
       -webkit-app-region: drag;
       z-index: 30;
+    }
+    body.is-macos .zxd-topbar {
+      padding: 0 14px 0 78px;
     }
     .zxd-top-left, .zxd-top-right {
       display: flex;
@@ -929,7 +929,7 @@
       justify-content: space-between;
       gap: 10px;
     }
-    body.is-wclock-open .zxd-wc-bar { display: flex; }
+    body.is-wclock-open:not(.is-settings-open):not(.is-shortcuts-open) .zxd-wc-bar { display: flex; }
     body.is-fullscreen .zxd-wc-bar { top: 0; left: 0; }
     body.is-wclock-open .zxd-find-bar { top: calc(var(--zx-topbar-h) + 46px); }
     body.is-fullscreen.is-wclock-open .zxd-find-bar { top: 46px; }
@@ -1083,7 +1083,7 @@
       justify-content: flex-end;
       gap: 6px;
     }
-    body.is-find-open .zxd-find-bar { display: flex; }
+    body.is-find-open:not(.is-settings-open):not(.is-shortcuts-open) .zxd-find-bar { display: flex; }
     body.is-fullscreen .zxd-find-bar { top: 0; left: 0; }
     .zxd-find-in {
       width: 240px;
@@ -1324,18 +1324,23 @@
     .zxd-drop-banner {
       display: none;
       position: fixed;
-      top: 48px;
-      left: 10px;
-      width: calc(var(--zx-side-w) - 20px);
-      z-index: 40;
-      padding: 10px 10px;
-      border-radius: 10px;
-      background: rgba(6, 188, 211, 0.94);
-      color: #06212c;
-      font-size: 11.5px;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: auto;
+      min-width: 260px;
+      max-width: calc(100vw - 40px);
+      z-index: 45;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(11, 24, 34, 0.96);
+      border: 1.5px solid #06bcd3;
+      color: #ecfeff;
+      font-size: 12.2px;
       font-weight: 800;
       text-align: center;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
       pointer-events: none;
     }
     body.is-shell-dragover .zxd-drop-banner { display: block; }
@@ -1357,7 +1362,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.0.1</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.0.2</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1899,7 +1904,7 @@
         <div class="zxd-set-card is-full">
           <h3 class="zxd-set-card-t">Live Diagnostics &amp; Support Telemetry</h3>
           <div class="zxd-diag-kpis">
-            <div class="zxd-diag-kpi"><span>Total App RAM</span><strong id="diag-ram">-- MB</strong></div>
+            <div class="zxd-diag-kpi"><span>App Memory</span><strong id="diag-ram">-- MB</strong></div>
             <div class="zxd-diag-kpi"><span>Warm Tabs</span><strong id="diag-tabs">-- / 6</strong></div>
             <div class="zxd-diag-kpi"><span>Hibernated</span><strong id="diag-hib">0</strong></div>
             <div class="zxd-diag-kpi"><span>Uptime</span><strong id="diag-up">--</strong></div>
@@ -1982,7 +1987,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.0.1 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.0.2 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2642,7 +2647,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.0.1");
+          const verStr = "v" + (st.version || "3.0.2");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
