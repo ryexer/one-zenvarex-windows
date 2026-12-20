@@ -1,8 +1,13 @@
-# One Zenvarex — Windows Executive Desktop App (v2.0.3)
+# One Zenvarex — Windows Executive Desktop App (v2.0.4)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 
-## What's New in v2.0.3
+## What's New in v2.0.4 (Fast Cold-Start & Zero-Contention Boot)
+- **Lazy-Loaded Auto-Updater (`main.js`):** Removed top-level synchronous `require("electron-updater")` before `app.whenReady()` so dozens of updater modules are no longer parsed from `app.asar` during cold startup—loaded strictly on demand at `+20s` or when clicking **Check for Updates**.
+- **First-Paint-First Windows Boot Sequence:** Eliminated duplicate `loadAppState()` disk reads, moved `createWindow()` ahead of Tray creation, skipped redundant Windows Registry login-item writes on boot, deferred Tray / Jump List COM / global shortcut / `powerMonitor` setup (`+750ms`), and switched runtime `saveAppState()` writes to non-blocking async I/O.
+- **Instant `dom-ready` Reveal & Reduced Server Contention:** Reveals the active tab immediately on `dom-ready` (running Electron CSS sync concurrently alongside the server's zero-flash `<head>` CSS), tightened the skeleton fallback guard to `3s`, and staggered initial badge polling (`+8.5s`) and background pre-warming (`+6.5s`, Registrations only) so Home renders completely uncontested.
+
+## Previous Highlights (v2.0.3)
 - **Fixed Root Cause of Auto-Updater HTTP 404 (Missing Trailing Slash):** Added the required trailing `/` to the generic GitHub Releases feed URL (`.../releases/latest/download/`) in `package.json`, `.github/workflows/build-windows.yml`, and `autoUpdater.setFeedURL()` inside `main.js` so `electron-updater` resolves `latest.yml` to `.../releases/latest/download/latest.yml` instead of stripping `/download`.
 
 ## Previous Highlights (v2.0.2)
@@ -44,4 +49,4 @@ Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18
 - **Smart Deep-Link Routing & Memory-Capped Warm Tab Pool:** Clicking filtered deep links from Home (such as `Review 1 Proof →` with `status=pending` or `Master Schedule`) switches cleanly to the target sidebar tab while preserving filters, and caps warm background views to 6 (LRU, Home pinned) to keep RAM usage lean.
 - **In-App WordPress.com & Federated SSO:** Allowlists `wordpress.com`, `wp.com`, `jetpack.com`, `gravatar.com`, Google, Apple, Microsoft, and GitHub sign-in inside the shared Electron session (with standard Chrome User-Agent on `accounts.google.com`).
 - **Dark-Mode-Safe Clean Desktop CSS + `F11` Fullscreen:** Fixes the hardcoded light background in v1.7.0 so Zen UI Dark Mode renders seamlessly with synced dark scrollbars, and adds `F11` / `Esc` edge-to-edge fullscreen.
-- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.3.exe` and `One-Zenvarex-Portable-2.0.3.exe` directly to **Releases → Latest**.
+- **Self-Healing Flat 7-File CI Build + Zero-Quota GitHub Releases:** Automatically stages all 7 root files cleanly and publishes `One-Zenvarex-Setup-2.0.4.exe` and `One-Zenvarex-Portable-2.0.4.exe` directly to **Releases → Latest**.

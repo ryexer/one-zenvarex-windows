@@ -17,11 +17,21 @@ const {
   globalShortcut
 } = require("electron");
 
+// Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
 let autoUpdater = null;
-try {
-  ({ autoUpdater } = require("electron-updater"));
-} catch (_) {
-  autoUpdater = null;
+let autoUpdaterLoaded = false;
+let autoUpdaterInitialized = false;
+
+function getAutoUpdater() {
+  if (!autoUpdaterLoaded) {
+    autoUpdaterLoaded = true;
+    try {
+      ({ autoUpdater } = require("electron-updater"));
+    } catch (_) {
+      autoUpdater = null;
+    }
+  }
+  return autoUpdater;
 }
 const path = require("path");
 const fs = require("fs");
@@ -307,12 +317,12 @@ function loadAppState() {
   } catch (_) {}
 }
 
-function saveAppState() {
+function saveAppState(sync) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
     const isMaximized = mainWindow.isMaximized();
     const bounds = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
-    const payload = {
+    const data = JSON.stringify({
       x: bounds.x,
       y: bounds.y,
       width: Math.max(960, bounds.width),
@@ -330,8 +340,13 @@ function saveAppState() {
       globalShortcutEnabled: appState.globalShortcutEnabled !== false,
       theme: appState.theme === "dark" ? "dark" : "light",
       zoomFactor: appState.zoomFactor || 1.0
-    };
-    fs.writeFileSync(getStatePath(), JSON.stringify(payload, null, 2), "utf8");
+    }, null, 2);
+    const target = getStatePath();
+    if (sync) {
+      fs.writeFileSync(target, data, "utf8");
+    } else {
+      fs.promises.writeFile(target, data, "utf8").catch(() => {});
+    }
   } catch (_) {}
 }
 
@@ -860,35 +875,38 @@ function setUpdateState(patch) {
 }
 
 function setupAutoUpdater() {
-  if (!autoUpdater || !app.isPackaged) {
+  if (autoUpdaterInitialized) return getAutoUpdater();
+  const updater = getAutoUpdater();
+  if (!updater || !app.isPackaged) {
     setUpdateState({ status: app.isPackaged ? "unsupported" : "idle", portable: isPortableBuild });
-    return;
+    return null;
   }
+  autoUpdaterInitialized = true;
   try {
-    autoUpdater.setFeedURL({
+    updater.setFeedURL({
       provider: "generic",
       url: UPDATE_FEED_URL,
       useMultipleRangeRequest: false
     });
-    autoUpdater.autoDownload = !isPortableBuild;
-    autoUpdater.autoInstallOnAppQuit = !isPortableBuild;
-    autoUpdater.allowPrerelease = false;
+    updater.autoDownload = !isPortableBuild;
+    updater.autoInstallOnAppQuit = !isPortableBuild;
+    updater.allowPrerelease = false;
 
-    autoUpdater.on("checking-for-update", () => {
+    updater.on("checking-for-update", () => {
       setUpdateState({ status: "checking", error: "", percent: 0 });
     });
-    autoUpdater.on("update-available", (info) => {
+    updater.on("update-available", (info) => {
       const ver = (info && info.version) ? String(info.version) : "";
       setUpdateState({ status: isPortableBuild ? "available" : "downloading", version: ver, percent: 0, error: "" });
     });
-    autoUpdater.on("update-not-available", () => {
+    updater.on("update-not-available", () => {
       setUpdateState({ status: "up-to-date", error: "", percent: 0 });
     });
-    autoUpdater.on("download-progress", (prog) => {
+    updater.on("download-progress", (prog) => {
       const pct = prog && typeof prog.percent === "number" ? Math.round(prog.percent) : 0;
       setUpdateState({ status: "downloading", percent: Math.max(0, Math.min(100, pct)) });
     });
-    autoUpdater.on("update-downloaded", (info) => {
+    updater.on("update-downloaded", (info) => {
       const ver = (info && info.version) ? String(info.version) : updateState.version;
       setUpdateState({ status: "downloaded", version: ver, percent: 100, error: "" });
       if (appState.desktopNotifications !== false && Notification.isSupported()) {
@@ -899,19 +917,20 @@ function setupAutoUpdater() {
         });
         n.on("click", () => {
           isQuitting = true;
-          try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
+          try { updater.quitAndInstall(false, true); } catch (_) {}
         });
         n.show();
       }
     });
-    autoUpdater.on("error", (err) => {
+    updater.on("error", (err) => {
       setUpdateState({ status: "error", error: formatUpdaterError(err) });
     });
   } catch (_) {}
+  return updater;
 }
 
 function checkForUpdatesNow(manual) {
-  if (!autoUpdater || !app.isPackaged) {
+  if (!app.isPackaged) {
     if (manual) {
       setUpdateState({ status: "error", error: "Auto-updater runs only in installed Windows builds." });
     }
@@ -921,8 +940,15 @@ function checkForUpdatesNow(manual) {
     if (manual) setUpdateState({ status: "error", error: "Offline — connect to check for updates." });
     return;
   }
+  const updater = setupAutoUpdater();
+  if (!updater) {
+    if (manual) {
+      setUpdateState({ status: "error", error: "Auto-updater module unavailable in this build." });
+    }
+    return;
+  }
   try {
-    autoUpdater.checkForUpdates().catch((err) => {
+    updater.checkForUpdates().catch((err) => {
       if (manual) {
         setUpdateState({ status: "error", error: formatUpdaterError(err) });
       }
@@ -1124,7 +1150,7 @@ function armRevealGuard(tabKey) {
   if (entry.revealTimer) clearTimeout(entry.revealTimer);
   entry.revealTimer = setTimeout(() => {
     if (!entry.ready) revealTabIfActive(tabKey);
-  }, 5500);
+  }, 3000);
   if (activeTab === tabKey) {
     updateAllViewBounds();
     pushShellState();
@@ -1241,11 +1267,12 @@ function createTabView(tabKey, overrideUrl) {
     }
   });
 
-  wc.on("dom-ready", async () => {
+  wc.on("dom-ready", () => {
     entry.cssKey = null;
     entry.cssInjectedUrl = "";
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
-    await syncDesktopCssForEntry(entry, true);
+    // Plugin already injects Zero-Flash Clean Desktop CSS in <head>; sync Electron CSS concurrently without blocking reveal
+    syncDesktopCssForEntry(entry, true).catch(() => {});
     revealTabIfActive(tabKey);
   });
 
@@ -1409,15 +1436,13 @@ function warmTabInBackground(tabKey) {
 function scheduleCorePrewarm() {
   if (hasPrewarmedCore) return;
   hasPrewarmedCore = true;
-  const targets = ["registrations", "attendance"];
-  targets.forEach((key, idx) => {
-    const t = setTimeout(() => {
-      if (tabPool.size < MAX_WARM_TABS) {
-        warmTabInBackground(key);
-      }
-    }, 2400 + idx * 2800);
-    prewarmTimers.push(t);
-  });
+  // Wait until Home settles so we never starve WordPress PHP-FPM during startup; pre-warm Registrations only (hover/mousedown covers all other tabs)
+  const t = setTimeout(() => {
+    if (tabPool.size < MAX_WARM_TABS) {
+      warmTabInBackground("registrations");
+    }
+  }, 6500);
+  prewarmTimers.push(t);
 }
 
 function switchToTab(tabKey, overrideUrl) {
@@ -1736,7 +1761,6 @@ function createTray() {
 }
 
 function createWindow(startHidden) {
-  loadAppState();
   const argRoute = extractRouteFromArgv(process.argv);
   activeTab = argRoute || (appState.startupRoute === "app" ? "app" : "home");
   const iconPath = path.join(__dirname, "icon.ico");
@@ -1797,7 +1821,7 @@ function createWindow(startHidden) {
   mainWindow.on("leave-full-screen", refreshBounds);
 
   mainWindow.on("close", (ev) => {
-    saveAppState();
+    saveAppState(true);
     if (!isQuitting && appState.minimizeToTray && tray) {
       ev.preventDefault();
       mainWindow.hide();
@@ -1850,17 +1874,22 @@ if (!gotLock) {
     try {
       session.defaultSession.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 4 });
     } catch (_) {}
-    createTray();
+
+    // Create and paint the window FIRST — defer all non-visual OS/Win32 integrations until after first paint
     createWindow(launchedHiddenArg);
-    applyLoginItemSettings();
-    configureWindowsJumpList();
-    syncGlobalShortcut();
-    setupPowerMonitor();
-    setupAutoUpdater();
-    setTimeout(pollLmsNotifications, 5000);
+
+    setTimeout(() => {
+      createTray();
+      syncGlobalShortcut();
+      setupPowerMonitor();
+      configureWindowsJumpList();
+    }, 750);
+
+    setTimeout(pollLmsNotifications, 8500);
     restartNotificationPoller();
+
     if (appState.autoCheckUpdates !== false) {
-      setTimeout(() => checkForUpdatesNow(false), 18000);
+      setTimeout(() => checkForUpdatesNow(false), 20000);
       updateTimer = setInterval(() => {
         if (appState.autoCheckUpdates !== false) checkForUpdatesNow(false);
       }, 4 * 60 * 60 * 1000);
@@ -2006,13 +2035,14 @@ ipcMain.on("zx-check-updates", () => {
 });
 
 ipcMain.on("zx-install-update", () => {
-  if (isPortableBuild || !autoUpdater || !app.isPackaged) {
+  const updater = getAutoUpdater();
+  if (isPortableBuild || !updater || !app.isPackaged) {
     shell.openExternal(RELEASES_PAGE_URL);
     return;
   }
   if (updateState.status === "downloaded") {
     isQuitting = true;
-    try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
+    try { updater.quitAndInstall(false, true); } catch (_) {}
   } else {
     shell.openExternal(RELEASES_PAGE_URL);
   }
