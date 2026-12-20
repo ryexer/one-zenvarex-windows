@@ -85,11 +85,16 @@ jobs:
           if (-not $pkg.build) { $pkg | Add-Member -NotePropertyName build -NotePropertyValue ([pscustomobject]@{}) }
           $pkg.build.asar = $true
           $pubUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download"
-          $pkg.build.publish = @([pscustomobject]@{ provider = "generic"; url = $pubUrl })
+          $pkg.build.publish = @([pscustomobject]@{ provider = "generic"; url = $pubUrl; useMultipleRangeRequest = $false })
           $pkg.build.files = @("main.js", "preload.js", "shell.html", "offline.html", "icon.ico", "icon.png", "package.json")
           $pkg.build.directories = [pscustomobject]@{ output = "dist" }
           if ($pkg.build.win) {
             $pkg.build.win.icon = "icon.ico"
+            if ($null -eq $pkg.build.win.PSObject.Properties["verifyUpdateCodeSignature"]) {
+              $pkg.build.win | Add-Member -NotePropertyName verifyUpdateCodeSignature -NotePropertyValue $false
+            } else {
+              $pkg.build.win.verifyUpdateCodeSignature = $false
+            }
           }
           $pkg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $pkgPath -Encoding utf8NoBOM
 
@@ -114,9 +119,39 @@ jobs:
           $exes | Copy-Item -Destination $outDir -Force
           Get-ChildItem -Path $distDir -File -Filter "*.blockmap" | Copy-Item -Destination $outDir -Force
           $latestYml = Join-Path $distDir "latest.yml"
+          $outLatestYml = Join-Path $outDir "latest.yml"
           if (Test-Path $latestYml) {
-            Copy-Item -LiteralPath $latestYml -Destination $outDir -Force
+            Copy-Item -LiteralPath $latestYml -Destination $outLatestYml -Force
+          } else {
+            Write-Host "dist/latest.yml was not emitted by electron-builder; generating spec-compliant latest.yml..."
+            $setupExe = Get-ChildItem -Path $outDir -File -Filter "One-Zenvarex-Setup-*.exe" | Select-Object -First 1
+            if ($null -eq $setupExe) {
+              Write-Error "Cannot generate latest.yml: One-Zenvarex-Setup-*.exe not found in release/"
+              exit 1
+            }
+            $sha = [System.Security.Cryptography.SHA512]::Create()
+            $fs = [System.IO.File]::OpenRead($setupExe.FullName)
+            try { $hashBytes = $sha.ComputeHash($fs) } finally { $fs.Dispose(); $sha.Dispose() }
+            $sha512B64 = [Convert]::ToBase64String($hashBytes)
+            $relDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            $ymlContent = @(
+              "version: $($pkg.version)"
+              "files:"
+              "  - url: $($setupExe.Name)"
+              "    sha512: $sha512B64"
+              "    size: $($setupExe.Length)"
+              "path: $($setupExe.Name)"
+              "sha512: $sha512B64"
+              "releaseDate: '$relDate'"
+            ) -join "`n"
+            Set-Content -LiteralPath $outLatestYml -Value ($ymlContent + "`n") -Encoding utf8NoBOM
           }
+          if (-not (Test-Path $outLatestYml)) {
+            Write-Error "FATAL: release/latest.yml is missing — aborting publish."
+            exit 1
+          }
+          Write-Host "=== Verified latest.yml ==="
+          Get-Content -LiteralPath $outLatestYml
           Write-Host "=== Compiled Release Artifacts (EXE + Blockmap + latest.yml) ==="
           Get-ChildItem $outDir | Select-Object Name, @{Name="SizeMB";Expression={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize
 
@@ -164,6 +199,7 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
+          fail_on_unmatched_files: true
           files: |
             release/*.exe
             release/*.blockmap

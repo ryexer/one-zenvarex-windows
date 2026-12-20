@@ -735,7 +735,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.1</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.2</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -1363,6 +1363,8 @@
             setInstallUpd.textContent = "Download Update";
           } else if (u.status === "error") {
             msg = verStr + " · " + (u.error || "Update check failed");
+            showInstall = true;
+            setInstallUpd.textContent = "Open Releases";
           } else if (u.status === "up-to-date") {
             msg = verStr + " · Latest version installed";
           }

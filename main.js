@@ -837,6 +837,20 @@ function setupPowerMonitor() {
   } catch (_) {}
 }
 
+function formatUpdaterError(err) {
+  const raw = err && err.message ? String(err.message) : "";
+  if (/404|Cannot find channel|latest\.yml/i.test(raw)) {
+    return "Update manifest (latest.yml) returned 404 — ensure the GitHub repo is Public and the Latest release includes latest.yml.";
+  }
+  if (/ERR_INTERNET_DISCONNECTED|ENOTFOUND|ETIMEDOUT|ECONNRESET|network/i.test(raw)) {
+    return "Network error reaching GitHub Releases. Check your connection and try again.";
+  }
+  if (/ENOENT|app-update\.yml/i.test(raw)) {
+    return "Updater manifest missing in this build. Install the latest Setup EXE from GitHub Releases.";
+  }
+  return raw ? raw.replace(/\s+/g, " ").slice(0, 160) : "Update check failed.";
+}
+
 function setUpdateState(patch) {
   updateState = Object.assign({}, updateState, patch || {});
   pushShellState();
@@ -883,8 +897,7 @@ function setupAutoUpdater() {
       }
     });
     autoUpdater.on("error", (err) => {
-      const msg = err && err.message ? String(err.message).slice(0, 120) : "Update check failed";
-      setUpdateState({ status: "error", error: msg });
+      setUpdateState({ status: "error", error: formatUpdaterError(err) });
     });
   } catch (_) {}
 }
@@ -903,7 +916,7 @@ function checkForUpdatesNow(manual) {
   try {
     autoUpdater.checkForUpdates().catch((err) => {
       if (manual) {
-        setUpdateState({ status: "error", error: (err && err.message) ? String(err.message).slice(0, 120) : "Could not reach GitHub Releases." });
+        setUpdateState({ status: "error", error: formatUpdaterError(err) });
       }
     });
   } catch (_) {}
