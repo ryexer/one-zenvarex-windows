@@ -1445,10 +1445,11 @@
       border-radius: 999px;
       flex-shrink: 0;
     }
-    .zxd-split-sel {
+    .zxd-split-sel-btn {
       height: 24px;
-      max-width: 190px;
-      padding: 0 7px;
+      min-width: 0;
+      max-width: 240px;
+      padding: 0 7px 0 6px;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.28);
       background: rgba(255, 255, 255, 0.07);
@@ -1456,10 +1457,78 @@
       font-family: inherit;
       font-size: 11.4px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       outline: none;
       cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
     }
-    .zxd-split-sel option { background: #0c1b24; color: #f8fafc; }
+    .zxd-split-sel-btn:hover,
+    .zxd-split-sel-btn:focus-visible {
+      border-color: rgba(103, 232, 249, 0.58);
+      background: rgba(6, 188, 211, 0.14);
+    }
+    .zxd-split-sel-btn.is-open {
+      border-color: #06bcd3;
+      background: rgba(6, 188, 211, 0.2);
+      box-shadow: 0 0 0 2px rgba(6, 188, 211, 0.18);
+    }
+    .zxd-split-sel-ico {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zxd-split-sel-ico svg {
+      width: 13px;
+      height: 13px;
+      stroke: #67e8f9;
+    }
+    .zxd-split-sel-txt {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .zxd-split-sel-badge {
+      display: none;
+      min-width: 15px;
+      height: 14px;
+      padding: 0 4px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(6, 188, 211, 0.24);
+      color: #67e8f9;
+      border: 1px solid rgba(103, 232, 249, 0.42);
+      font-variant-numeric: tabular-nums;
+    }
+    .zxd-split-sel-badge.is-amber {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .zxd-split-sel-badge.is-show { display: inline-flex; }
+    .zxd-split-sel-chev {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      stroke: #94a3b8;
+      transition: transform 0.14s ease, stroke 0.12s ease;
+    }
+    .zxd-split-sel-btn:hover .zxd-split-sel-chev,
+    .zxd-split-sel-btn.is-open .zxd-split-sel-chev { stroke: #67e8f9; }
+    .zxd-split-sel-btn.is-open .zxd-split-sel-chev { transform: rotate(180deg); }
+    .zxd-split-bar.is-compact { padding: 0 7px; gap: 5px; }
+    .zxd-split-bar.is-compact .zxd-split-pill { display: none; }
+    .zxd-split-bar.is-compact .zxd-split-swap-lbl { display: none; }
+    .zxd-split-bar.is-compact .zxd-split-btn { padding: 0 6px; }
     .zxd-split-r {
       display: inline-flex;
       align-items: center;
@@ -1561,7 +1630,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.0.6</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.0.7</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -1859,36 +1928,16 @@
   <div id="zxd-split-bar" class="zxd-split-bar" role="region" aria-label="Split View Secondary Pane">
     <div class="zxd-split-l">
       <span class="zxd-split-pill">Split</span>
-      <select id="zxd-split-sel" class="zxd-split-sel" aria-label="Secondary Split View Module">
-        <option value="home">Home — Action Inbox</option>
-        <option value="registrations">Registrations &amp; Proofs</option>
-        <option value="attendance">Attendance &amp; Schedules</option>
-        <option value="materials">Training Materials</option>
-        <option value="exams">Assessments &amp; Capstones</option>
-        <option value="chat">Live Chat</option>
-        <option value="coaching">1-on-1 Coaching</option>
-        <option value="certificates">Certificates</option>
-        <option value="courses">Courses &amp; Batches</option>
-        <option value="analytics">Core Analytics</option>
-        <option value="surveys">Feedback Surveys</option>
-        <option value="corporate">Corporate Portals</option>
-        <option value="vouchers">Promo Codes</option>
-        <option value="sms">SMS Blast</option>
-        <option value="newsletter">Newsletter</option>
-        <option value="master-schedule">Master Schedule Radar</option>
-        <option value="facilitators">Facilitators</option>
-        <option value="vera-studio">AI Knowledge &amp; Vera</option>
-        <option value="automations">Automations</option>
-        <option value="theme-studio">Zen UI Studio</option>
-        <option value="backup">Smart Backup</option>
-        <option value="security">Security</option>
-        <option value="app">One Zenvarex App</option>
-        <option value="plugins">WP Plugins</option>
-      </select>
+      <button type="button" id="zxd-split-sel" class="zxd-split-sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Switch secondary Split View module" title="Switch secondary Split View module">
+        <span class="zxd-split-sel-ico" id="zxd-split-sel-ico" aria-hidden="true"></span>
+        <span class="zxd-split-sel-txt" id="zxd-split-sel-txt">Learner Live Chat</span>
+        <span class="zxd-split-sel-badge" id="zxd-split-sel-badge" aria-hidden="true"></span>
+        <svg class="zxd-split-sel-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
     </div>
     <div class="zxd-split-r">
       <button type="button" id="zxd-split-ratio" class="zxd-split-btn" title="Cycle split width (62/38 · 70/30 · 50/50)">62 / 38</button>
-      <button type="button" id="zxd-split-swap" class="zxd-split-btn" title="Swap left and right panes">⇄ Swap</button>
+      <button type="button" id="zxd-split-swap" class="zxd-split-btn" title="Swap left and right panes">⇄ <span class="zxd-split-swap-lbl">Swap</span></button>
       <button type="button" id="zxd-split-reload" class="zxd-split-btn" title="Reload right pane">↻</button>
       <button type="button" id="zxd-split-close" class="zxd-split-btn" title="Close Split View (Ctrl+\)">✕</button>
     </div>
@@ -2208,7 +2257,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.0.6 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.0.7 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2271,6 +2320,9 @@
       const splitDivider = document.getElementById("zxd-split-divider");
       const splitBar = document.getElementById("zxd-split-bar");
       const splitSel = document.getElementById("zxd-split-sel");
+      const splitSelIco = document.getElementById("zxd-split-sel-ico");
+      const splitSelTxt = document.getElementById("zxd-split-sel-txt");
+      const splitSelBadge = document.getElementById("zxd-split-sel-badge");
       const splitRatioBtn = document.getElementById("zxd-split-ratio");
       const splitSwapBtn = document.getElementById("zxd-split-swap");
       const splitReloadBtn = document.getElementById("zxd-split-reload");
@@ -2653,7 +2705,31 @@
       if (btnVera) btnVera.addEventListener("click", () => api.openVera());
       if (btnSplit) btnSplit.addEventListener("click", () => api.splitAction({ action: "toggle" }));
       if (profPill) profPill.addEventListener("click", () => api.toggleSettings(true));
-      if (splitSel) splitSel.addEventListener("change", () => api.splitAction({ action: "open", routeKey: splitSel.value }));
+      const sendSplitMenuToggle = () => {
+        if (!splitSel) return;
+        const r = splitSel.getBoundingClientRect();
+        api.splitAction({
+          action: "menu-toggle",
+          anchor: { left: r.left, top: r.top, width: r.width, height: r.height }
+        });
+      };
+      if (splitSel) {
+        splitSel.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          sendSplitMenuToggle();
+        });
+        splitSel.addEventListener("keydown", (ev) => {
+          if (ev.key === "ArrowDown" || ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            sendSplitMenuToggle();
+          }
+        });
+      }
+      document.addEventListener("pointerdown", (ev) => {
+        if (!document.body.classList.contains("is-split-menu-open")) return;
+        if (splitSel && splitSel.contains(ev.target)) return;
+        api.splitAction({ action: "menu-close" });
+      }, true);
       if (splitRatioBtn) splitRatioBtn.addEventListener("click", () => api.splitAction({ action: "ratio" }));
       if (splitSwapBtn) splitSwapBtn.addEventListener("click", () => api.splitAction({ action: "swap" }));
       if (splitReloadBtn) splitReloadBtn.addEventListener("click", () => api.splitAction({ action: "reload" }));
@@ -2776,8 +2852,14 @@
         document.body.classList.toggle("is-wclock-open", !!st.worldClockOpen);
         const sp = st.split || {};
         window.__zxdLastSplit = sp;
+        const splitMenuIsOpen = !!(sp.visible && sp.menuOpen);
         document.body.classList.toggle("is-split-visible", !!sp.visible);
+        document.body.classList.toggle("is-split-menu-open", splitMenuIsOpen);
         if (btnSplit) btnSplit.classList.toggle("is-active", !!sp.open);
+        if (splitSel) {
+          splitSel.classList.toggle("is-open", splitMenuIsOpen);
+          splitSel.setAttribute("aria-expanded", splitMenuIsOpen ? "true" : "false");
+        }
         if (sp.visible && splitBar && splitDivider) {
           splitDivider.style.left = sp.dividerX + "px";
           splitDivider.style.top = sp.headerTop + "px";
@@ -2785,7 +2867,22 @@
           splitBar.style.left = sp.headerLeft + "px";
           splitBar.style.top = sp.headerTop + "px";
           splitBar.style.width = sp.headerWidth + "px";
-          if (splitSel && sp.routeKey) splitSel.value = sp.routeKey;
+          splitBar.classList.toggle("is-compact", Number(sp.headerWidth || 0) < 430);
+          if (sp.routeKey) {
+            if (splitSelTxt) splitSelTxt.textContent = sp.title || sp.routeKey;
+            if (splitSelIco && splitSelIco.dataset.routeKey !== sp.routeKey) {
+              const navSvg = document.querySelector('.zxd-nav-btn[data-route="' + sp.routeKey + '"] svg');
+              splitSelIco.innerHTML = navSvg ? navSvg.outerHTML : "";
+              splitSelIco.dataset.routeKey = sp.routeKey;
+            }
+            if (splitSelBadge) {
+              const sbVal = Number((st.badges && st.badges[sp.routeKey]) || 0);
+              const isAmb = sp.routeKey === "registrations" || sp.routeKey === "exams" || sp.routeKey === "coaching";
+              splitSelBadge.textContent = sbVal > 99 ? "99+" : (sbVal > 0 ? String(sbVal) : "");
+              splitSelBadge.classList.toggle("is-amber", isAmb);
+              splitSelBadge.classList.toggle("is-show", sbVal > 0);
+            }
+          }
           if (splitRatioBtn) {
             const lp = Math.round((sp.ratio || 0.62) * 100);
             splitRatioBtn.textContent = lp + " / " + (100 - lp);
@@ -2898,7 +2995,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.0.6");
+          const verStr = "v" + (st.version || "3.0.7");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3090,8 +3187,9 @@
             splitTitle: sp.title || ""
           };
         }
-        const sideW = document.body.classList.contains("is-collapsed") ? 64 : 226;
-        const topH = (document.body.classList.contains("is-fullscreen") ? 0 : 44)
+        const isFs = document.body.classList.contains("is-fullscreen");
+        const sideW = isFs ? 0 : (document.body.classList.contains("is-collapsed") ? 64 : 226);
+        const topH = (isFs ? 0 : 44)
           + (document.body.classList.contains("is-wclock-open") ? 46 : 0)
           + (document.body.classList.contains("is-find-open") ? 38 : 0);
         return {
@@ -3128,7 +3226,13 @@
 
       function computeDraggedRatio(clientX, rect) {
         const w = Math.max(200, rect.width);
-        const minPx = w >= 760 ? 360 : Math.max(200, Math.min(220, Math.floor((w - 12) / 2)));
+        if (w < 760) {
+          const minSmall = Math.max(200, Math.min(220, Math.floor((w - 12) / 2)));
+          const maxLeft = Math.max(minSmall, w - minSmall - 12);
+          const leftW = Math.max(minSmall, Math.min(maxLeft, Math.round(w * 0.5)));
+          return { ratio: 0.50, dividerX: rect.left + leftW, snapped: true };
+        }
+        const minPx = 360;
         const maxLeftPx = Math.max(minPx, w - minPx - 12);
         const clampedPx = Math.max(minPx, Math.min(maxLeftPx, clientX - rect.left));
         let ratio = clampedPx / w;
@@ -3143,7 +3247,8 @@
           }
         }
         ratio = Math.max(0.35, Math.min(0.75, Math.round(ratio * 100) / 100));
-        return { ratio, dividerX: rect.left + Math.round(w * ratio), snapped };
+        const finalLeftPx = Math.max(minPx, Math.min(maxLeftPx, Math.round(w * ratio)));
+        return { ratio, dividerX: rect.left + finalLeftPx, snapped };
       }
 
       function clearDragUI() {

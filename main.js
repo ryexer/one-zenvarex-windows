@@ -621,6 +621,7 @@ function updateAllViewBounds() {
   }
   if (!layout.active || splitDragActive) {
     hideSplitTip();
+    if (splitMenuOpen) hideSplitMenu(false);
   }
 }
 
@@ -690,6 +691,7 @@ function pushShellState() {
       return {
         open: !!(splitTab && splitTab !== activeTab),
         visible: !!layout.active,
+        menuOpen: !!(layout.active && splitMenuOpen),
         routeKey: splitTab || "",
         title: splitTab ? (ROUTE_TITLES[splitTab] || splitTab) : "",
         activeTitle: ROUTE_TITLES[activeTab] || activeTab,
@@ -716,6 +718,9 @@ function pushShellState() {
     canGoBack: canWcGoBack(wc),
     canGoForward: canWcGoForward(wc)
   });
+  if (splitMenuOpen) {
+    pushSplitMenuState(false);
+  }
 }
 
 async function syncDesktopCssForEntry(entry, force) {
@@ -1043,23 +1048,142 @@ function showSplitTip() {
   splitTipHideTimer = setTimeout(hideSplitTip, 3500);
 }
 
+let splitMenuView = null;
+let splitMenuReady = false;
+let splitMenuOpen = false;
+let splitMenuAnchor = null;
+
+function hideSplitMenu(notifyShell) {
+  const wasOpen = splitMenuOpen;
+  splitMenuOpen = false;
+  if (splitMenuView) {
+    try { splitMenuView.setVisible(false); } catch (_) {}
+  }
+  if (wasOpen && notifyShell !== false) {
+    pushShellState();
+  }
+}
+
+function resetTransientSplitUI(notifyShell) {
+  hideSplitTip();
+  const menuWasOpen = splitMenuOpen;
+  hideSplitMenu(false);
+  const dragWasActive = splitDragActive;
+  endSplitDrag(notifyShell !== false);
+  if (menuWasOpen && !dragWasActive && notifyShell !== false) {
+    pushShellState();
+  }
+}
+
+function pushSplitMenuState(justOpened) {
+  if (!splitMenuView || !splitMenuReady) return;
+  try {
+    if (splitMenuView.webContents.isDestroyed()) return;
+    const warmTabs = [];
+    for (const [k, e] of tabPool.entries()) {
+      if (e && e.ready) warmTabs.push(k);
+    }
+    splitMenuView.webContents.send("zx-split-menu-state", {
+      theme: appState.theme === "dark" ? "dark" : "light",
+      activeRoute: activeTab,
+      splitRoute: splitTab || "",
+      warmTabs,
+      badges: liveBadges,
+      justOpened: !!justOpened
+    });
+  } catch (_) {}
+}
+
+function ensureSplitMenuView() {
+  if (splitMenuView || !mainWindow || mainWindow.isDestroyed()) return splitMenuView;
+  splitMenuView = new WebContentsView({
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  splitMenuView.setBackgroundColor("#00000000");
+  splitMenuView.setVisible(false);
+  splitMenuView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  splitMenuView.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  splitMenuView.webContents.once("did-finish-load", () => {
+    splitMenuReady = true;
+    if (splitMenuOpen && !splitDragActive) {
+      openSplitMenu(splitMenuAnchor);
+    }
+  });
+  mainWindow.contentView.addChildView(splitMenuView);
+  splitMenuView.webContents.loadFile(path.join(__dirname, "split-menu.html")).catch(() => {});
+  return splitMenuView;
+}
+
+function openSplitMenu(anchor) {
+  if (!mainWindow || mainWindow.isDestroyed() || splitDragActive || settingsOpen || shortcutsOpen) {
+    hideSplitMenu(true);
+    return;
+  }
+  const rect = getContentRect();
+  const layout = computeSplitLayout(rect);
+  if (!layout.active) {
+    hideSplitMenu(true);
+    return;
+  }
+  hideSplitTip();
+  splitMenuAnchor = anchor && typeof anchor === "object" ? anchor : splitMenuAnchor;
+  splitMenuOpen = true;
+  const view = ensureSplitMenuView();
+  if (!view || !splitMenuReady) {
+    pushShellState();
+    return;
+  }
+  const [cw, ch] = mainWindow.getContentSize();
+  const menuW = Math.min(314, Math.max(256, cw - 16));
+  const anchorLeft = (splitMenuAnchor && isFinite(Number(splitMenuAnchor.left)))
+    ? Math.round(Number(splitMenuAnchor.left)) - 8
+    : (layout.headerLeft + 46);
+  const topY = layout.headerTop + SPLIT_HEADER_HEIGHT - 2;
+  const maxAvailH = Math.max(200, ch - topY - 10);
+  const menuH = Math.min(462, maxAvailH);
+  const menuX = Math.max(4, Math.min(cw - menuW - 4, anchorLeft));
+  const menuY = Math.max(4, Math.min(ch - menuH - 4, topY));
+  try { mainWindow.contentView.addChildView(view); } catch (_) {}
+  view.setBounds({ x: menuX, y: menuY, width: menuW, height: menuH });
+  view.setVisible(true);
+  pushSplitMenuState(true);
+  try { view.webContents.focus(); } catch (_) {}
+  pushShellState();
+}
+
 function handleSplitAction(payload) {
   if (!payload || typeof payload !== "object") return;
   const act = String(payload.action || "toggle");
   const reqRoute = typeof payload.routeKey === "string" && ROUTES[payload.routeKey] && payload.routeKey !== "verify" ? payload.routeKey : "";
 
+  if (act === "menu-toggle") {
+    if (splitMenuOpen) hideSplitMenu(true);
+    else openSplitMenu(payload.anchor || null);
+    return;
+  }
+  if (act === "menu-close") {
+    hideSplitMenu(true);
+    return;
+  }
   if (act === "hover-divider") {
-    if (payload.hovering) showSplitTip();
+    if (payload.hovering && !splitMenuOpen) showSplitTip();
     else hideSplitTip();
     return;
   }
   if (act === "drag-start") {
     hideSplitTip();
+    hideSplitMenu(true);
     startSplitDrag(payload.mode, reqRoute);
     return;
   }
   if (act === "drag-end") {
     hideSplitTip();
+    hideSplitMenu(false);
     endSplitDrag(false);
     return;
   }
@@ -1086,6 +1210,7 @@ function handleSplitAction(payload) {
   splitDragActive = false;
   splitDragSeq++;
   hideSplitTip();
+  hideSplitMenu(false);
 
   if (act === "close") {
     if (splitTab) {
@@ -1147,6 +1272,17 @@ function handleSplitAction(payload) {
     return;
   }
 
+  if (act === "open" && reqRoute) {
+    if (reqRoute === splitTab) {
+      pushShellState();
+      return;
+    }
+    if (reqRoute === activeTab && splitTab && splitTab !== activeTab) {
+      handleSplitAction({ action: "swap" });
+      return;
+    }
+  }
+
   let target = reqRoute || lastSplitTab || "chat";
   if (target === activeTab) {
     target = (activeTab === "chat") ? "master-schedule" : "chat";
@@ -1175,6 +1311,7 @@ function switchProfile(profileId) {
   if (appState.activeProfile === profileId) return;
 
   clearPrewarmTimers();
+  resetTransientSplitUI(false);
   if (findBarOpen) closeFindBar(false);
   splitTab = "";
   settingsOpen = false;
@@ -1925,6 +2062,7 @@ function handleDeepLink(rawUrl) {
     return true;
   }
   if (parsed.action === "settings") {
+    resetTransientSplitUI(true);
     shortcutsOpen = false;
     settingsOpen = true;
     collectDiagnostics();
@@ -1933,6 +2071,7 @@ function handleDeepLink(rawUrl) {
     return true;
   }
   if (parsed.action === "world-clock") {
+    resetTransientSplitUI(true);
     worldClockOpen = true;
     updateAllViewBounds();
     pushShellState();
@@ -1991,6 +2130,17 @@ function isTrustedQuickVeraEvent(ev) {
     if (!quickVeraWindow || quickVeraWindow.isDestroyed() || ev.sender !== quickVeraWindow.webContents) return false;
     const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
     return frameUrl.startsWith("file://") && frameUrl.toLowerCase().endsWith("/quick-vera.html");
+  } catch (_) {
+    return false;
+  }
+}
+
+function isTrustedSplitMenuEvent(ev) {
+  try {
+    if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
+    if (!splitMenuView || !splitMenuView.webContents || splitMenuView.webContents.isDestroyed() || ev.sender !== splitMenuView.webContents) return false;
+    const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
+    return frameUrl.startsWith("file://") && frameUrl.toLowerCase().endsWith("/split-menu.html");
   } catch (_) {
     return false;
   }
@@ -2468,6 +2618,7 @@ function sendHudToast(text, tone) {
 
 function openFindBar() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  resetTransientSplitUI(true);
   if (settingsOpen || shortcutsOpen) {
     settingsOpen = false;
     shortcutsOpen = false;
@@ -2684,6 +2835,7 @@ function attachShortcuts(wc) {
 
     if (key === "f1") {
       event.preventDefault();
+      resetTransientSplitUI(true);
       settingsOpen = false;
       shortcutsOpen = !shortcutsOpen;
       updateAllViewBounds();
@@ -2692,6 +2844,12 @@ function attachShortcuts(wc) {
     }
 
     if (key === "escape") {
+      if (splitMenuOpen) {
+        event.preventDefault();
+        hideSplitMenu(true);
+        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+        return;
+      }
       if (splitDragActive) {
         event.preventDefault();
         endSplitDrag(true);
@@ -2801,6 +2959,7 @@ function attachShortcuts(wc) {
       }
       if (key === ",") {
         event.preventDefault();
+        resetTransientSplitUI(true);
         shortcutsOpen = false;
         settingsOpen = !settingsOpen;
         if (settingsOpen) collectDiagnostics();
@@ -2818,6 +2977,7 @@ function attachShortcuts(wc) {
     if (ctrl && shift && !alt) {
       if (key === "?" || key === "/") {
         event.preventDefault();
+        resetTransientSplitUI(true);
         settingsOpen = false;
         shortcutsOpen = !shortcutsOpen;
         updateAllViewBounds();
@@ -2846,6 +3006,7 @@ function attachShortcuts(wc) {
       }
       if (key === "t") {
         event.preventDefault();
+        resetTransientSplitUI(true);
         worldClockOpen = !worldClockOpen;
         updateAllViewBounds();
         pushShellState();
@@ -2945,6 +3106,9 @@ function createTabView(tabKey, overrideUrl) {
   if (splitTipView) {
     try { mainWindow.contentView.addChildView(splitTipView); } catch (_) {}
   }
+  if (splitMenuView) {
+    try { mainWindow.contentView.addChildView(splitMenuView); } catch (_) {}
+  }
 
   const entry = {
     key: tabKey,
@@ -2966,6 +3130,14 @@ function createTabView(tabKey, overrideUrl) {
   if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
   wc.setUserAgent(getEffectiveUserAgent());
   attachShortcuts(wc);
+  wc.on("focus", () => {
+    if (splitMenuOpen) hideSplitMenu(true);
+  });
+  wc.on("input-event", (_ev, input) => {
+    if (splitMenuOpen && input && input.type === "mouseDown") {
+      hideSplitMenu(true);
+    }
+  });
   armRevealGuard(tabKey);
 
   wc.on("context-menu", (_event, params) => {
@@ -3210,6 +3382,7 @@ function switchToTab(tabKey, overrideUrl) {
   splitDragActive = false;
   splitDragSeq++;
   hideSplitTip();
+  hideSplitMenu(false);
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
     const oldActive = activeTab;
     previousTab = oldActive;
@@ -3567,7 +3740,7 @@ function createTray() {
         checked: !!appState.minimizeToTray,
         click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); pushShellState(); }
       },
-      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
+      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
       { label: "Check for Updates", click: () => { showAndFocusMain(); checkForUpdatesNow(true); } },
       { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreen(); } },
       { type: "separator" },
@@ -3644,7 +3817,7 @@ function createWindow(startHidden) {
         submenu: [
           { role: "about" },
           { type: "separator" },
-          { label: "Settings...", accelerator: "CmdOrCtrl+,", click: () => { settingsOpen = true; shortcutsOpen = false; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
+          { label: "Settings...", accelerator: "CmdOrCtrl+,", click: () => { resetTransientSplitUI(true); settingsOpen = true; shortcutsOpen = false; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
           { label: "Check for Updates...", click: () => checkForUpdatesNow(true) },
           { type: "separator" },
           { role: "services" },
@@ -3675,7 +3848,7 @@ function createWindow(startHidden) {
         submenu: [
           { label: "Reload Active Tab", accelerator: "CmdOrCtrl+R", click: () => reloadActiveTab(false) },
           { label: "Toggle Split View", accelerator: "CmdOrCtrl+\\", click: () => handleSplitAction({ action: "toggle" }) },
-          { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => { worldClockOpen = !worldClockOpen; updateAllViewBounds(); pushShellState(); } },
+          { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => { resetTransientSplitUI(true); worldClockOpen = !worldClockOpen; updateAllViewBounds(); pushShellState(); } },
           { type: "separator" },
           { role: "togglefullscreen" }
         ]
@@ -3697,12 +3870,16 @@ function createWindow(startHidden) {
   attachShortcuts(mainWindow.webContents);
 
   const refreshBounds = () => {
+    hideSplitTip();
+    hideSplitMenu(false);
     updateAllViewBounds();
     pushShellState();
     setTimeout(updateAllViewBounds, 60);
   };
   let resizePushTimer = null;
   mainWindow.on("resize", () => {
+    hideSplitTip();
+    if (splitMenuOpen) hideSplitMenu(true);
     updateAllViewBounds();
     if (splitTab && !resizePushTimer) {
       resizePushTimer = setTimeout(() => {
@@ -3711,6 +3888,11 @@ function createWindow(startHidden) {
       }, 24);
     }
   });
+  mainWindow.on("move", () => {
+    hideSplitTip();
+    if (splitMenuOpen) hideSplitMenu(true);
+  });
+  mainWindow.on("minimize", () => resetTransientSplitUI(true));
   mainWindow.on("maximize", refreshBounds);
   mainWindow.on("unmaximize", refreshBounds);
   const refreshOnReturn = () => {
@@ -3725,9 +3907,8 @@ function createWindow(startHidden) {
       pollLmsNotifications();
     }
   });
-  mainWindow.on("blur", () => { hideSplitTip(); endSplitDrag(true); });
-  mainWindow.on("hide", () => { hideSplitTip(); endSplitDrag(true); });
-  mainWindow.on("resize", () => hideSplitTip());
+  mainWindow.on("blur", () => resetTransientSplitUI(true));
+  mainWindow.on("hide", () => resetTransientSplitUI(true));
   mainWindow.on("enter-full-screen", refreshBounds);
   mainWindow.on("leave-full-screen", refreshBounds);
 
@@ -3741,6 +3922,13 @@ function createWindow(startHidden) {
 
   mainWindow.on("closed", () => {
     hideSplitTip();
+    hideSplitMenu(false);
+    if (splitMenuView) {
+      try { splitMenuView.webContents.close(); } catch (_) {}
+      splitMenuView = null;
+      splitMenuReady = false;
+      splitMenuAnchor = null;
+    }
     if (splitTipView) {
       try { splitTipView.webContents.close(); } catch (_) {}
       splitTipView = null;
@@ -3989,8 +4177,7 @@ ipcMain.on("zx-show-file", (ev, filePath) => {
 
 ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  splitDragActive = false;
-  splitDragSeq++;
+  resetTransientSplitUI(false);
   settingsOpen = typeof forceOpen === "boolean" ? forceOpen : !settingsOpen;
   if (settingsOpen) {
     shortcutsOpen = false;
@@ -4002,8 +4189,7 @@ ipcMain.on("zx-toggle-settings", (ev, forceOpen) => {
 
 ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  splitDragActive = false;
-  splitDragSeq++;
+  resetTransientSplitUI(false);
   shortcutsOpen = typeof forceOpen === "boolean" ? forceOpen : !shortcutsOpen;
   if (shortcutsOpen) settingsOpen = false;
   updateAllViewBounds();
@@ -4012,6 +4198,7 @@ ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
 
 ipcMain.on("zx-toggle-world-clock", (ev, forceOpen) => {
   if (!isTrustedShellEvent(ev, false)) return;
+  resetTransientSplitUI(false);
   worldClockOpen = typeof forceOpen === "boolean" ? forceOpen : !worldClockOpen;
   updateAllViewBounds();
   pushShellState();
@@ -4119,6 +4306,7 @@ ipcMain.on("zx-check-updates", (ev) => {
 ipcMain.on("zx-install-update", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   if (updateState.status === "downloading") {
+    resetTransientSplitUI(true);
     settingsOpen = true;
     shortcutsOpen = false;
     collectDiagnostics();
@@ -4140,6 +4328,30 @@ ipcMain.on("zx-install-update", (ev) => {
 ipcMain.on("zx-split-action", (ev, payload) => {
   if (!isTrustedShellEvent(ev, false)) return;
   handleSplitAction(payload);
+});
+
+ipcMain.on("zx-split-menu-ready", (ev) => {
+  if (!isTrustedSplitMenuEvent(ev)) return;
+  splitMenuReady = true;
+  if (splitMenuOpen) {
+    openSplitMenu(splitMenuAnchor);
+  }
+});
+
+ipcMain.on("zx-split-menu-select", (ev, routeKey) => {
+  if (!isTrustedSplitMenuEvent(ev)) return;
+  hideSplitMenu(false);
+  if (typeof routeKey === "string" && ROUTES[routeKey] && routeKey !== "verify") {
+    handleSplitAction({ action: "open", routeKey });
+  } else {
+    pushShellState();
+  }
+});
+
+ipcMain.on("zx-split-menu-close", (ev) => {
+  if (!isTrustedSplitMenuEvent(ev)) return;
+  hideSplitMenu(true);
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
 });
 
 ipcMain.on("zx-switch-profile", (ev, profileId) => {

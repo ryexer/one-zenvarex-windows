@@ -1,7 +1,7 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "description": "One Zenvarex — Executive Desktop App for One Zenvarex LMS.",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",
@@ -35,6 +35,7 @@
       "shell.html",
       "offline.html",
       "quick-vera.html",
+      "split-menu.html",
       "icon.ico",
       "icon.png",
       "package.json"

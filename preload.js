@@ -40,6 +40,16 @@ if (window.location && window.location.protocol === "file:" && curHref.endsWith(
       ipcRenderer.on("zx-qv-init", (_ev, data) => cb(data));
     }
   });
+} else if (window.location && window.location.protocol === "file:" && curHref.endsWith("/split-menu.html")) {
+  contextBridge.exposeInMainWorld("ONE_ZENVAREX_SPLIT_MENU", {
+    ready: () => ipcRenderer.send("zx-split-menu-ready"),
+    select: (routeKey) => ipcRenderer.send("zx-split-menu-select", routeKey),
+    close: () => ipcRenderer.send("zx-split-menu-close"),
+    onState: (cb) => {
+      ipcRenderer.removeAllListeners("zx-split-menu-state");
+      ipcRenderer.on("zx-split-menu-state", (_ev, data) => cb(data));
+    }
+  });
 } else if (window.location && window.location.protocol === "file:") {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_DESKTOP", {
     platform: process.platform,

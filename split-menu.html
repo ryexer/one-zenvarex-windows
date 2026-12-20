@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" data-zx-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
+  <title>Split View Modules</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sm-frame {
+      width: 100%;
+      height: 100%;
+      padding: 4px 8px 10px 8px;
+      display: flex;
+      flex-direction: column;
+    }
+    .sm-card {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #0e2231 0%, #0b1923 100%);
+      border: 1px solid rgba(6, 188, 211, 0.36);
+      border-top: 2px solid #06bcd3;
+      box-shadow: 0 14px 34px rgba(2, 6, 23, 0.48), 0 0 0 1px rgba(6, 188, 211, 0.1);
+      color: #f1f5f9;
+      overflow: hidden;
+      animation: smPop 0.11s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    html[data-zx-theme="dark"] .sm-card {
+      background: linear-gradient(180deg, #102535 0%, #0a1720 100%);
+      border-color: rgba(103, 232, 249, 0.34);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(103, 232, 249, 0.14);
+    }
+    @keyframes smPop {
+      from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Search Header */
+    .sm-head {
+      padding: 8px 8px 7px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      background: rgba(9, 21, 29, 0.45);
+      flex-shrink: 0;
+    }
+    .sm-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .sm-search-ico {
+      position: absolute;
+      left: 9px;
+      width: 13px;
+      height: 13px;
+      stroke: #67e8f9;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    .sm-search-in {
+      width: 100%;
+      height: 29px;
+      padding: 0 36px 0 28px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .sm-search-in::placeholder { color: #94a3b8; }
+    .sm-search-in:focus {
+      border-color: #06bcd3;
+      background: rgba(6, 188, 211, 0.09);
+    }
+    .sm-clear {
+      display: none;
+      position: absolute;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .sm-clear.is-show { display: inline-flex; }
+    .sm-clear:hover { background: rgba(6, 188, 211, 0.32); color: #ffffff; }
+    .sm-esc-hint {
+      position: absolute;
+      right: 7px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 4px;
+      padding: 1px 4px;
+      pointer-events: none;
+    }
+    .sm-search-wrap.has-val .sm-esc-hint { display: none; }
+
+    /* Scrollable Module List */
+    .sm-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(103, 232, 249, 0.28) transparent;
+    }
+    .sm-list::-webkit-scrollbar { width: 6px; }
+    .sm-list::-webkit-scrollbar-track { background: transparent; }
+    .sm-list::-webkit-scrollbar-thumb {
+      background: rgba(103, 232, 249, 0.24);
+      border-radius: 999px;
+    }
+    .sm-list::-webkit-scrollbar-thumb:hover { background: rgba(103, 232, 249, 0.42); }
+
+    .sm-sec { margin-bottom: 6px; }
+    .sm-sec:last-child { margin-bottom: 2px; }
+    .sm-sec-lbl {
+      padding: 5px 8px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #7dd3fc;
+      opacity: 0.78;
+    }
+    .sm-sec + .sm-sec {
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 4px;
+    }
+
+    .sm-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 31px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+    }
+    .sm-item:hover,
+    .sm-item.is-kbd {
+      background: rgba(6, 188, 211, 0.14);
+      border-color: rgba(103, 232, 249, 0.28);
+      color: #ffffff;
+    }
+    .sm-item.is-active {
+      background: rgba(6, 188, 211, 0.2);
+      border-color: rgba(103, 232, 249, 0.46);
+      color: #ecfeff;
+    }
+    .sm-item.is-left {
+      color: #cbd5e1;
+    }
+
+    .sm-ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sm-ico svg {
+      width: 15px;
+      height: 15px;
+      stroke: #94a3b8;
+      transition: stroke 0.1s ease;
+    }
+    .sm-item:hover .sm-ico svg,
+    .sm-item.is-kbd .sm-ico svg,
+    .sm-item.is-active .sm-ico svg {
+      stroke: #67e8f9;
+    }
+
+    .sm-title {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sm-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .sm-warm {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(103, 232, 249, 0.72);
+      box-shadow: 0 0 6px rgba(6, 188, 211, 0.6);
+    }
+    .sm-badge {
+      min-width: 17px;
+      height: 16px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 188, 211, 0.22);
+      color: #67e8f9;
+      border: 1px solid rgba(103, 232, 249, 0.36);
+      font-variant-numeric: tabular-nums;
+    }
+    .sm-badge.is-amber {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.42);
+    }
+
+    .sm-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .sm-tag.is-active {
+      background: rgba(6, 188, 211, 0.24);
+      color: #67e8f9;
+      border: 1px solid rgba(103, 232, 249, 0.45);
+    }
+    .sm-tag.is-active svg {
+      width: 10px;
+      height: 10px;
+      stroke: #67e8f9;
+    }
+    .sm-tag.is-swap {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .sm-item:hover .sm-tag.is-swap,
+    .sm-item.is-kbd .sm-tag.is-swap {
+      background: rgba(6, 188, 211, 0.2);
+      color: #ecfeff;
+      border-color: rgba(103, 232, 249, 0.45);
+    }
+
+    .sm-empty {
+      padding: 28px 14px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .sm-empty strong { display: block; color: #e2e8f0; margin-bottom: 3px; font-size: 12.5px; }
+
+    .sm-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(9, 21, 29, 0.55);
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .sm-foot b { color: #cbd5e1; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="sm-frame">
+    <div class="sm-card" role="dialog" aria-label="Select Secondary Split View Module">
+      <div class="sm-head">
+        <div class="sm-search-wrap" id="sm-search-wrap">
+          <svg class="sm-search-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="sm-search" class="sm-search-in" placeholder="Jump to split module..." autocomplete="off" spellcheck="false" />
+          <span class="sm-esc-hint">Esc</span>
+          <button type="button" id="sm-clear" class="sm-clear" title="Clear filter" aria-label="Clear filter">✕</button>
+        </div>
+      </div>
+      <div class="sm-list" id="sm-list" role="listbox" aria-label="Workspace Modules"></div>
+      <div class="sm-foot">
+        <span><b>↑↓</b> Move · <b>↵</b> Open</span>
+        <span id="sm-count">24 modules</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const api = window.ONE_ZENVAREX_SPLIT_MENU;
+      const SECTIONS = [{"key": "core", "label": "Core Operations", "items": [{"key": "home", "title": "Home — Action Inbox", "keywords": "home inbox pulse dashboard overview", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"></path><polyline points=\"9 22 9 12 15 12 15 22\"></polyline></svg>", "badgeTone": "cyan"}, {"key": "registrations", "title": "Registrations & Proofs", "keywords": "registrations proofs enrollments payments students", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"></path><circle cx=\"9\" cy=\"7\" r=\"4\"></circle><path d=\"M23 21v-2a4 4 0 0 0-3-3.87\"></path><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"></path></svg>", "badgeTone": "amber"}, {"key": "attendance", "title": "Attendance & Schedules", "keywords": "attendance schedules zoom sessions qr", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"></path><circle cx=\"8.5\" cy=\"7\" r=\"4\"></circle><polyline points=\"17 11 19 13 23 9\"></polyline></svg>", "badgeTone": "cyan"}, {"key": "materials", "title": "Training Materials", "keywords": "materials files slides handouts library", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"></path><path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"></path></svg>", "badgeTone": "cyan"}, {"key": "exams", "title": "Assessments & Capstones", "keywords": "assessments exams capstones tier 2 projects quiz", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 11l3 3L22 4\"></path><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"></path></svg>", "badgeTone": "amber"}, {"key": "chat", "title": "Learner Live Chat", "keywords": "live chat inbox messages support learner", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"></path></svg>", "badgeTone": "cyan"}, {"key": "coaching", "title": "1-on-1 Coaching", "keywords": "coaching 1-on-1 booking calendar mentor", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"></rect><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line></svg>", "badgeTone": "amber"}, {"key": "certificates", "title": "Certificates & Badges", "keywords": "certificates badges openbadges pdf credentials", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"8\" r=\"7\"></circle><polyline points=\"8.21 13.89 7 23 12 20 17 23 15.79 13.88\"></polyline></svg>", "badgeTone": "cyan"}, {"key": "courses", "title": "Courses & Batches", "keywords": "courses belts batches rates settings", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"4\" y1=\"21\" x2=\"4\" y2=\"14\"></line><line x1=\"4\" y1=\"10\" x2=\"4\" y2=\"3\"></line><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"12\"></line><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"3\"></line><line x1=\"20\" y1=\"21\" x2=\"20\" y2=\"16\"></line><line x1=\"20\" y1=\"12\" x2=\"20\" y2=\"3\"></line><line x1=\"1\" y1=\"14\" x2=\"7\" y2=\"14\"></line><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"></line><line x1=\"17\" y1=\"16\" x2=\"23\" y2=\"16\"></line></svg>", "badgeTone": "cyan"}]}, {"key": "growth", "label": "Growth & Insights", "items": [{"key": "analytics", "title": "Analytics & Intelligence Hub", "keywords": "analytics revenue cashflow funnel metrics intelligence", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"20\" x2=\"18\" y2=\"10\"></line><line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"4\"></line><line x1=\"6\" y1=\"20\" x2=\"6\" y2=\"14\"></line></svg>", "badgeTone": "cyan"}, {"key": "surveys", "title": "Surveys & CSAT", "keywords": "surveys csat feedback nps evaluation", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"></polygon></svg>", "badgeTone": "cyan"}, {"key": "corporate", "title": "Corporate Portals", "keywords": "corporate portals b2b enterprise clients", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\" ry=\"2\"></rect><path d=\"M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"></path></svg>", "badgeTone": "cyan"}, {"key": "vouchers", "title": "Promos & Vouchers", "keywords": "promos vouchers coupons discounts codes", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z\"></path><line x1=\"7\" y1=\"7\" x2=\"7.01\" y2=\"7\"></line></svg>", "badgeTone": "cyan"}, {"key": "sms", "title": "SMS Blast (Semaphore)", "keywords": "sms blast text semaphore alerts", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\" ry=\"2\"></rect><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"></line></svg>", "badgeTone": "cyan"}, {"key": "newsletter", "title": "Newsletter & Campaigns", "keywords": "newsletter email campaigns broadcasts", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z\"></path><polyline points=\"22,6 12,13 2,6\"></polyline></svg>", "badgeTone": "cyan"}]}, {"key": "system", "label": "AI, Team & System", "items": [{"key": "master-schedule", "title": "Facilitator Master Schedule", "keywords": "master schedule radar swimlane substitute ics facilitator calendar", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"></rect><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line><path d=\"M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01\"></path></svg>", "badgeTone": "cyan"}, {"key": "facilitators", "title": "Facilitators & Team", "keywords": "facilitators trainers instructors team roster", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"></path><circle cx=\"12\" cy=\"7\" r=\"4\"></circle></svg>", "badgeTone": "cyan"}, {"key": "vera-studio", "title": "AI Knowledge (Vera Studio)", "keywords": "ai knowledge vera studio copilot kb prompts", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2\"></polygon></svg>", "badgeTone": "cyan"}, {"key": "automations", "title": "Automations & Lifecycle", "keywords": "automations lifecycle reminders cron workflows", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"></polygon></svg>", "badgeTone": "cyan"}, {"key": "theme-studio", "title": "Zen UI Theme Studio", "keywords": "zen ui theme studio dark mode colors branding", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13.5\" cy=\"6.5\" r=\"1.5\"></circle><circle cx=\"17.5\" cy=\"10.5\" r=\"1.5\"></circle><circle cx=\"8.5\" cy=\"7.5\" r=\"1.5\"></circle><circle cx=\"6.5\" cy=\"12.5\" r=\"1.5\"></circle><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"></path></svg>", "badgeTone": "cyan"}, {"key": "backup", "title": "Smart Backup & Vault", "keywords": "smart backup restore vault export import", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"></ellipse><path d=\"M21 12c0 1.66-4 3-9 3s-9-1.34-9-3\"></path><path d=\"M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5\"></path></svg>", "badgeTone": "cyan"}, {"key": "security", "title": "One Security & MFA", "keywords": "security mfa audit logs lockout health", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"></path><polyline points=\"9 12 11 14 15 10\"></polyline></svg>", "badgeTone": "cyan"}]}, {"key": "quick", "label": "Quick Views", "items": [{"key": "app", "title": "One Zenvarex App", "keywords": "one zenvarex app card view mobile dock", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>", "badgeTone": "cyan"}, {"key": "plugins", "title": "WordPress Plugins", "keywords": "wp plugins upload update zip wordpress", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg>", "badgeTone": "cyan"}]}];
+      const searchIn = document.getElementById("sm-search");
+      const searchWrap = document.getElementById("sm-search-wrap");
+      const clearBtn = document.getElementById("sm-clear");
+      const listEl = document.getElementById("sm-list");
+      const countEl = document.getElementById("sm-count");
+
+      let state = {
+        theme: "light",
+        activeRoute: "home",
+        splitRoute: "chat",
+        warmTabs: [],
+        badges: {}
+      };
+      let visibleButtons = [];
+      let kbdIndex = -1;
+
+      function escapeHtml(str) {
+        return String(str || "").replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[ch]);
+      }
+
+      function setKbdIndex(idx, scrollIntoView) {
+        if (!visibleButtons.length) { kbdIndex = -1; return; }
+        const clamped = ((idx % visibleButtons.length) + visibleButtons.length) % visibleButtons.length;
+        if (kbdIndex >= 0 && visibleButtons[kbdIndex]) {
+          visibleButtons[kbdIndex].classList.remove("is-kbd");
+        }
+        kbdIndex = clamped;
+        const target = visibleButtons[kbdIndex];
+        if (target) {
+          target.classList.add("is-kbd");
+          if (scrollIntoView) {
+            target.scrollIntoView({ block: "nearest" });
+          }
+        }
+      }
+
+      function renderList(scrollToActive) {
+        const q = (searchIn.value || "").trim().toLowerCase();
+        searchWrap.classList.toggle("has-val", q.length > 0);
+        clearBtn.classList.toggle("is-show", q.length > 0);
+
+        const warmSet = new Set(Array.isArray(state.warmTabs) ? state.warmTabs : []);
+        const badges = state.badges || {};
+        const parts = [];
+        let matchCount = 0;
+
+        for (const sec of SECTIONS) {
+          const filtered = sec.items.filter((it) => {
+            if (!q) return true;
+            const hay = (it.title + " " + it.key + " " + it.keywords + " " + sec.label).toLowerCase();
+            return hay.includes(q);
+          });
+          if (!filtered.length) continue;
+          matchCount += filtered.length;
+          parts.push('<div class="sm-sec"><div class="sm-sec-lbl">' + escapeHtml(sec.label) + '</div>');
+          for (const it of filtered) {
+            const isActive = it.key === state.splitRoute;
+            const isLeft = it.key === state.activeRoute && !isActive;
+            const isWarm = warmSet.has(it.key) && !isActive && !isLeft;
+            const bVal = Number(badges[it.key] || 0);
+            const cls = ["sm-item"];
+            if (isActive) cls.push("is-active");
+            if (isLeft) cls.push("is-left");
+
+            let meta = "";
+            if (bVal > 0) {
+              const bTxt = bVal > 99 ? "99+" : String(bVal);
+              meta += '<span class="sm-badge' + (it.badgeTone === "amber" ? " is-amber" : "") + '">' + bTxt + '</span>';
+            }
+            if (isWarm) {
+              meta += '<span class="sm-warm" title="Loaded in memory"></span>';
+            }
+            if (isActive) {
+              meta += '<span class="sm-tag is-active"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Active</span>';
+            } else if (isLeft) {
+              meta += '<span class="sm-tag is-swap">⇄ Swap</span>';
+            }
+
+            parts.push(
+              '<button type="button" class="' + cls.join(" ") + '" role="option" aria-selected="' + (isActive ? "true" : "false") + '" data-route="' + escapeHtml(it.key) + '">' +
+                '<span class="sm-ico" aria-hidden="true">' + it.svg + '</span>' +
+                '<span class="sm-title">' + escapeHtml(it.title) + '</span>' +
+                (meta ? '<span class="sm-meta">' + meta + '</span>' : '') +
+              '</button>'
+            );
+          }
+          parts.push('</div>');
+        }
+
+        if (!matchCount) {
+          listEl.innerHTML = '<div class="sm-empty"><strong>No matching modules</strong>Try another keyword like "chat", "schedule", or "csat".</div>';
+          visibleButtons = [];
+          kbdIndex = -1;
+          countEl.textContent = "0 matches";
+          return;
+        }
+
+        listEl.innerHTML = parts.join("");
+        visibleButtons = Array.from(listEl.querySelectorAll(".sm-item[data-route]"));
+        countEl.textContent = q ? (matchCount + " of 24") : (matchCount + " modules");
+
+        visibleButtons.forEach((btn, i) => {
+          btn.addEventListener("mouseenter", () => setKbdIndex(i, false));
+          btn.addEventListener("click", () => {
+            const rk = btn.getAttribute("data-route");
+            if (rk && api) api.select(rk);
+          });
+        });
+
+        let startIdx = 0;
+        if (!q) {
+          const activeIdx = visibleButtons.findIndex((b) => b.getAttribute("data-route") === state.splitRoute);
+          if (activeIdx >= 0) startIdx = activeIdx;
+        }
+        kbdIndex = -1;
+        setKbdIndex(startIdx, !!scrollToActive);
+      }
+
+      searchIn.addEventListener("input", () => renderList(false));
+      clearBtn.addEventListener("click", () => {
+        searchIn.value = "";
+        renderList(true);
+        searchIn.focus();
+      });
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          if (searchIn.value) {
+            searchIn.value = "";
+            renderList(true);
+          } else if (api) {
+            api.close();
+          }
+          return;
+        }
+        if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          setKbdIndex(kbdIndex + 1, true);
+          return;
+        }
+        if (ev.key === "ArrowUp") {
+          ev.preventDefault();
+          setKbdIndex(kbdIndex - 1, true);
+          return;
+        }
+        if (ev.key === "Home") {
+          ev.preventDefault();
+          setKbdIndex(0, true);
+          return;
+        }
+        if (ev.key === "End") {
+          ev.preventDefault();
+          setKbdIndex(visibleButtons.length - 1, true);
+          return;
+        }
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          const target = visibleButtons[kbdIndex] || visibleButtons[0];
+          if (target && api) {
+            const rk = target.getAttribute("data-route");
+            if (rk) api.select(rk);
+          }
+        }
+      });
+
+      if (api && typeof api.onState === "function") {
+        api.onState((next) => {
+          if (!next || typeof next !== "object") return;
+          state = Object.assign({}, state, next);
+          if (state.theme === "dark" || state.theme === "light") {
+            document.documentElement.setAttribute("data-zx-theme", state.theme);
+          }
+          if (next.justOpened) {
+            searchIn.value = "";
+            renderList(true);
+            setTimeout(() => { try { searchIn.focus(); } catch (_) {} }, 15);
+          } else {
+            renderList(false);
+          }
+        });
+        api.ready();
+      } else {
+        renderList(false);
+      }
+    })();
+  </script>
+</body>
+</html>
