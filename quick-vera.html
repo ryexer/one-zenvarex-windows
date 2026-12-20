@@ -10,18 +10,19 @@
     :root {
       --qv-card: #ffffff;
       --qv-sub: #f8fafc;
-      --qv-bdr: #dbe4ef;
-      --qv-bdr-sub: #e9eff6;
+      --qv-bdr: #dde5ef;
+      --qv-bdr-sub: #edf2f7;
       --qv-txt: #0f172a;
       --qv-txt-2: #334155;
       --qv-mut: #64748b;
       --qv-accent: #06bcd3;
-      --qv-soft-bg: rgba(6, 188, 211, 0.10);
-      --qv-soft-bdr: rgba(6, 188, 211, 0.34);
+      --qv-soft-bg: rgba(6, 188, 211, 0.085);
+      --qv-soft-bdr: rgba(6, 188, 211, 0.25);
       --qv-soft-txt: #0369a1;
-      --qv-ico-bg: #f1f5f9;
-      --qv-ico-bdr: #e2e8f0;
-      --qv-shadow: 0 12px 22px -6px rgba(12, 27, 36, 0.22), 0 3px 8px -2px rgba(12, 27, 36, 0.10);
+      --qv-ico-bg: rgba(15, 23, 42, 0.045);
+      --qv-ico-sel-bg: rgba(6, 188, 211, 0.14);
+      --qv-slug-bg: rgba(15, 23, 42, 0.045);
+      --qv-shadow: 0 12px 24px -6px rgba(12, 27, 36, 0.20), 0 3px 8px -2px rgba(12, 27, 36, 0.08);
     }
     html[data-zx-theme="dark"] {
       --qv-card: #122330;
@@ -32,12 +33,13 @@
       --qv-txt-2: #cbd5e1;
       --qv-mut: #94a3b8;
       --qv-accent: #06bcd3;
-      --qv-soft-bg: rgba(21, 189, 211, 0.14);
-      --qv-soft-bdr: rgba(103, 232, 249, 0.36);
+      --qv-soft-bg: rgba(21, 189, 211, 0.13);
+      --qv-soft-bdr: rgba(103, 232, 249, 0.30);
       --qv-soft-txt: #67e8f9;
-      --qv-ico-bg: rgba(255, 255, 255, 0.05);
-      --qv-ico-bdr: rgba(148, 163, 184, 0.16);
-      --qv-shadow: 0 14px 24px -6px rgba(0, 0, 0, 0.48), 0 3px 10px -2px rgba(0, 0, 0, 0.26);
+      --qv-ico-bg: rgba(255, 255, 255, 0.055);
+      --qv-ico-sel-bg: rgba(6, 188, 211, 0.20);
+      --qv-slug-bg: rgba(255, 255, 255, 0.06);
+      --qv-shadow: 0 14px 26px -6px rgba(0, 0, 0, 0.48), 0 3px 10px -2px rgba(0, 0, 0, 0.26);
     }
     html, body {
       margin: 0;
@@ -75,7 +77,7 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 3px;
+      height: 2.5px;
       background: linear-gradient(90deg, #15bdd3 0%, #20419a 100%);
       z-index: 6;
       pointer-events: none;
@@ -103,7 +105,7 @@
     }
     .qv-card.is-dragover .qv-drop-mask { display: flex; }
 
-    /* Unified Top Surface (Header + Search + Quiet Queue Strip) */
+    /* Unified Top Surface */
     .qv-top {
       background: var(--qv-card);
       border-bottom: 1px solid var(--qv-bdr-sub);
@@ -114,7 +116,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 13px 15px 8px;
+      padding: 13px 16px 8px;
       -webkit-app-region: drag;
     }
     .qv-hd-l {
@@ -124,19 +126,19 @@
       min-width: 0;
     }
     .qv-vav {
-      width: 30px;
-      height: 30px;
+      width: 29px;
+      height: 29px;
       border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: linear-gradient(145deg, #f0fbfe 0%, #eef2ff 100%);
-      border: 1px solid rgba(21, 189, 211, 0.34);
+      border: 1px solid rgba(21, 189, 211, 0.28);
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .qv-vav {
       background: linear-gradient(145deg, #172a44 0%, #0f1f2b 100%);
-      border-color: rgba(103, 232, 249, 0.36);
+      border-color: rgba(103, 232, 249, 0.30);
     }
     .qv-hd-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
     .qv-trow { display: flex; align-items: center; gap: 7px; }
@@ -144,7 +146,7 @@
       margin: 0;
       font-size: 14.5px;
       font-weight: 800;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--qv-txt);
       line-height: 1.1;
     }
@@ -154,31 +156,31 @@
       gap: 4px;
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 9.8px;
       font-weight: 700;
       background: #ecfdf5;
       color: #059669;
-      border: 1px solid #a7f3d0;
+      border: 1px solid rgba(16, 185, 129, 0.25);
     }
     .qv-live-pill::before {
       content: "";
-      width: 5.5px;
-      height: 5.5px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #10b981;
       display: inline-block;
     }
     html[data-zx-theme="dark"] .qv-live-pill {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(52, 211, 153, 0.36);
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.30);
       color: #6ee7b7;
     }
     .qv-sub {
-      font-size: 9.8px;
+      font-size: 9.6px;
       font-weight: 700;
       color: var(--qv-mut);
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.065em;
     }
     .qv-hd-r {
       display: flex;
@@ -191,7 +193,7 @@
       width: 27px;
       height: 27px;
       border-radius: 8px;
-      border: 1px solid var(--qv-bdr);
+      border: 1px solid transparent;
       background: transparent;
       color: var(--qv-mut);
       display: inline-flex;
@@ -202,9 +204,9 @@
       transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
     }
     .qv-xbtn:hover {
-      border-color: var(--qv-accent);
-      background: var(--qv-soft-bg);
-      color: var(--qv-soft-txt);
+      border-color: var(--qv-bdr);
+      background: var(--qv-sub);
+      color: var(--qv-txt);
     }
     .qv-pinbtn {
       display: inline-flex;
@@ -224,7 +226,7 @@
       transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
     }
     .qv-pinbtn:hover {
-      border-color: var(--qv-accent);
+      border-color: var(--qv-soft-bdr);
       color: var(--qv-soft-txt);
     }
     .qv-pinbtn.is-pinned {
@@ -233,34 +235,35 @@
       color: var(--qv-soft-txt);
     }
 
-    /* Seamless Search Bar */
+    /* Refined Command Input */
     .qv-prompt-bar {
       display: flex;
       align-items: center;
-      padding: 2px 15px 9px;
+      padding: 2px 16px 8px;
     }
     .qv-in-wrap {
       flex: 1;
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 39px;
+      height: 40px;
       padding: 0 5px 0 13px;
       border-radius: 11px;
       background: var(--qv-sub);
-      border: 1.5px solid var(--qv-bdr);
-      transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+      border: 1px solid var(--qv-bdr);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
     .qv-in-wrap:focus-within {
       background: var(--qv-card);
-      border-color: var(--qv-accent);
-      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.14);
+      border-color: rgba(6, 188, 211, 0.52);
+      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.08);
     }
     .qv-in-ico {
       color: var(--qv-mut);
       display: inline-flex;
       align-items: center;
       flex-shrink: 0;
+      opacity: 0.8;
     }
     .qv-in {
       flex: 1;
@@ -270,12 +273,12 @@
       background: transparent;
       color: var(--qv-txt);
       font-family: inherit;
-      font-size: 13.4px;
+      font-size: 13.5px;
       font-weight: 600;
       outline: none;
       user-select: text;
     }
-    .qv-in::placeholder { color: var(--qv-mut); font-weight: 500; }
+    .qv-in::placeholder { color: var(--qv-mut); font-weight: 500; opacity: 0.85; }
     .qv-send {
       width: 28px;
       height: 28px;
@@ -288,17 +291,20 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.14s ease, transform 0.1s ease;
+      transition: background-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
     }
-    .qv-send:hover { background: #089eb2; }
+    .qv-send:hover {
+      background: #089eb2;
+      box-shadow: 0 2px 6px rgba(6, 188, 211, 0.30);
+    }
     .qv-send:active { transform: scale(0.95); }
 
-    /* Live Queue Status Strip — Zero-Count Ghost Pills vs Active Amber Alerts */
+    /* Live Queue Strip — Quiet Borderless Ghost Counts vs Highlighted Active Alerts */
     .qv-queues {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 0 15px 10px;
+      gap: 4px;
+      padding: 0 16px 9px;
       overflow-x: auto;
     }
     .qv-queues::-webkit-scrollbar { height: 0; }
@@ -306,49 +312,59 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 23px;
+      height: 24px;
       padding: 0 8.5px;
       border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      border: 1px solid transparent;
       background: transparent;
       color: var(--qv-mut);
       font-family: inherit;
-      font-size: 10.8px;
+      font-size: 11px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      opacity: 0.78;
-      transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+    .qv-qpill .qv-qcnt {
+      font-weight: 700;
+      opacity: 0.72;
     }
     .qv-qpill:hover {
-      opacity: 1;
-      border-color: var(--qv-accent);
-      background: var(--qv-soft-bg);
-      color: var(--qv-soft-txt);
+      background: var(--qv-sub);
+      border-color: var(--qv-bdr);
+      color: var(--qv-txt);
     }
     .qv-qpill.is-alert {
-      opacity: 1;
       font-weight: 700;
       background: #fffbeb;
-      border-color: #fcd34d;
+      border-color: #fde68a;
       color: #b45309;
+      margin-right: 2px;
     }
+    .qv-qpill.is-alert .qv-qcnt { opacity: 1; }
     .qv-qpill.is-alert::before {
       content: "";
-      width: 6px;
-      height: 6px;
+      width: 5.5px;
+      height: 5.5px;
       border-radius: 50%;
       background: #f59e0b;
       display: inline-block;
     }
-    html[data-zx-theme="dark"] .qv-qpill {
-      border-color: rgba(148, 163, 184, 0.22);
+    .qv-qpill.is-alert:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
     }
     html[data-zx-theme="dark"] .qv-qpill.is-alert {
-      background: rgba(245, 158, 11, 0.16);
-      border-color: rgba(251, 191, 36, 0.42);
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(251, 191, 36, 0.36);
       color: #fde68a;
+    }
+    html[data-zx-theme="dark"] .qv-qpill.is-alert:hover {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.5);
     }
 
     /* Scrollable Body */
@@ -356,21 +372,21 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 9px 12px 10px;
+      padding: 8px 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       background: var(--qv-card);
     }
-    .qv-body::-webkit-scrollbar { width: 5px; }
-    .qv-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    .qv-body::-webkit-scrollbar { width: 4px; }
+    .qv-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
 
     /* Smart Context Card (Clipboard / Dropped File Triage) */
     .qv-ctx-box {
       display: none;
       flex-direction: column;
       gap: 7px;
-      margin: 0 3px;
+      margin: 0 4px 2px;
       padding: 9px 11px;
       border-radius: 11px;
       background: linear-gradient(90deg, #f0fbfd 0%, #f7fcfd 100%);
@@ -383,11 +399,11 @@
     }
     html[data-zx-theme="dark"] .qv-ctx-box {
       background: rgba(21, 189, 211, 0.11);
-      border-color: rgba(103, 232, 249, 0.3);
+      border-color: rgba(103, 232, 249, 0.28);
     }
     html[data-zx-theme="dark"] .qv-ctx-box.is-warn {
       background: rgba(245, 158, 11, 0.12);
-      border-color: rgba(251, 191, 36, 0.38);
+      border-color: rgba(251, 191, 36, 0.36);
     }
     .qv-ctx-head {
       display: flex;
@@ -396,10 +412,10 @@
       gap: 8px;
     }
     .qv-ctx-lbl {
-      font-size: 9.8px;
+      font-size: 9.6px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.065em;
       color: var(--qv-soft-txt);
     }
     .qv-ctx-box.is-warn .qv-ctx-lbl { color: #b45309; }
@@ -440,20 +456,21 @@
       color: var(--qv-soft-txt);
     }
 
-    /* Group Labels & Clean Transparent Action Rows */
+    /* Group Labels & Clean Borderless-Icon Action Rows (No Vertical Selection Bar) */
     .qv-sec-t,
     .qv-grp-lbl {
-      font-size: 9.8px;
+      font-size: 9.6px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.075em;
       color: var(--qv-mut);
-      padding: 2px 8px 0;
+      padding: 2px 10px 3px;
+      opacity: 0.85;
     }
     .qv-sec-t.is-hidden { display: none; }
     .qv-grp-lbl:not(:first-child) {
       margin-top: 6px;
-      padding-top: 8px;
+      padding-top: 9px;
       border-top: 1px solid var(--qv-bdr-sub);
     }
     .qv-list {
@@ -462,10 +479,9 @@
       gap: 2px;
     }
     .qv-item {
-      position: relative;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       width: 100%;
       padding: 7px 10px;
       border-radius: 10px;
@@ -475,21 +491,12 @@
       font-family: inherit;
       text-align: left;
       cursor: pointer;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
+      transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
     .qv-item.is-sel {
       background: var(--qv-soft-bg);
       border-color: var(--qv-soft-bdr);
-    }
-    .qv-item.is-sel::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 8px;
-      bottom: 8px;
-      width: 2.5px;
-      border-radius: 0 3px 3px 0;
-      background: var(--qv-accent);
+      box-shadow: 0 1px 2px rgba(12, 27, 36, 0.04);
     }
     .qv-ico {
       width: 28px;
@@ -499,25 +506,28 @@
       align-items: center;
       justify-content: center;
       background: var(--qv-ico-bg);
-      border: 1px solid var(--qv-ico-bdr);
       color: var(--qv-mut);
       flex-shrink: 0;
-      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      transition: background-color 0.12s ease, color 0.12s ease;
     }
     .qv-ico svg {
-      width: 14px;
-      height: 14px;
+      width: 14.5px;
+      height: 14.5px;
       display: block;
     }
     .qv-item.is-sel .qv-ico {
-      background: var(--qv-card);
-      border-color: var(--qv-soft-bdr);
+      background: var(--qv-ico-sel-bg);
       color: var(--qv-soft-txt);
     }
     .qv-item-l { min-width: 0; flex: 1; }
+    .qv-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
     .qv-item-l strong {
-      display: block;
-      font-size: 12.6px;
+      font-size: 12.8px;
       font-weight: 700;
       color: var(--qv-txt);
       line-height: 1.25;
@@ -525,8 +535,23 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .qv-item.is-sel .qv-item-l strong { color: var(--qv-txt); font-weight: 800; }
-    .qv-item-l span {
+    .qv-item.is-sel .qv-item-l strong { font-weight: 750; }
+    .qv-slug {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10.2px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--qv-slug-bg);
+      color: var(--qv-mut);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .qv-item.is-sel .qv-slug {
+      background: var(--qv-ico-sel-bg);
+      color: var(--qv-soft-txt);
+    }
+    .qv-item-sub {
       display: block;
       font-size: 11.2px;
       color: var(--qv-mut);
@@ -538,7 +563,7 @@
     .qv-row-r {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
     .qv-row-kbd {
@@ -558,13 +583,22 @@
       color: var(--qv-soft-txt);
     }
     .qv-row-ret {
-      font-size: 11px;
-      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      min-width: 22px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--qv-card);
+      border: 1px solid var(--qv-soft-bdr);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10px;
+      font-weight: 700;
       color: var(--qv-soft-txt);
       opacity: 0;
       transform: translateX(-3px);
       transition: opacity 0.12s ease, transform 0.12s ease;
-      padding: 0 2px;
     }
     .qv-item.is-sel .qv-row-ret {
       opacity: 1;
@@ -577,7 +611,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 7px 15px;
+      padding: 7px 16px;
       border-top: 1px solid var(--qv-bdr-sub);
       background: var(--qv-sub);
       font-size: 10.4px;
@@ -607,7 +641,7 @@
       color: var(--qv-txt-2);
       font-weight: 700;
     }
-    .qv-foot-sep { opacity: 0.45; }
+    .qv-foot-sep { opacity: 0.4; }
   </style>
 </head>
 <body>
@@ -622,7 +656,7 @@
         <div class="qv-hd">
           <div class="qv-hd-l">
             <span class="qv-vav" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 64 64" fill="none">
+              <svg width="18" height="18" viewBox="0 0 64 64" fill="none">
                 <defs>
                   <linearGradient id="qvL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="50%" stop-color="#0284C7"/><stop offset="100%" stop-color="#3730A3"/></linearGradient>
                   <linearGradient id="qvR" x1="56" y1="10" x2="26" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#06B6D4"/><stop offset="48%" stop-color="#0369A1"/><stop offset="100%" stop-color="#4338CA"/></linearGradient>
@@ -738,8 +772,13 @@
       const listEl = document.getElementById("qv-list");
       const profEl = document.getElementById("qv-prof");
 
+      // Distinct semantic monochrome icons — zero repeated sparkle noise
       const ICONS = {
         vera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3z"></path></svg>',
+        briefing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>',
+        audit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>',
+        triage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="13" y2="13"></line></svg>',
+        radar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><circle cx="15" cy="15" r="2"></circle></svg>',
         home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>',
         registrations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>',
         chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
@@ -755,22 +794,22 @@
       };
 
       const BASE_ITEMS = [
-        { type: "vera", ico: "vera", title: "60-Second Executive Briefing", sub: "Summarize pending proofs, unread chats, and next 48h cohort readiness", prompt: "Give me a concise 60-second executive operational briefing: pending registrations & proofs, unread learner chats, facilitator schedule conflicts, and cohorts missing Zoom or materials.", kw: "brief morning summary status pulse" },
-        { type: "vera", ico: "vera", title: "Audit Pending Payment Proofs", sub: "Review risk flags and stage safe approval actions", prompt: "Audit our pending payment proof queue — highlight safe approvals vs. high-risk or missing receipts and stage next steps.", kw: "proof receipt payment audit gcash maya" },
-        { type: "vera", ico: "vera", title: "Triage Unread Learner Live Chats", sub: "Summarize active learner threads and draft concise replies", prompt: "Summarize all unread learner live chats and draft concise replies for my approval.", kw: "chat messages reply support inbox" },
-        { type: "vera", ico: "vera", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
-        { type: "route", ico: "home", routeKey: "home", title: "/home — Action Inbox", sub: "Return to unified executive dashboard", kbd: kMod + "1", kw: "home inbox dashboard" },
-        { type: "route", ico: "registrations", routeKey: "registrations", title: "/registrations — Registrations & Proofs", sub: "Approve enrollments and verify receipts", kbd: kMod + "2", kw: "registrations proofs payments pending" },
-        { type: "route", ico: "chat", routeKey: "chat", title: "/chat — Learner Live Chat", sub: "Open real-time learner support & calls", kbd: kMod + "6", kw: "chat support messages" },
-        { type: "route", ico: "master-schedule", routeKey: "master-schedule", title: "/schedule — Master Schedule Radar", sub: "7-day concurrent facilitator timetable", kbd: kMod + "Shift+M", kw: "schedule radar facilitator timetable" },
-        { type: "route", ico: "attendance", routeKey: "attendance", title: "/attendance — Attendance & Classes", sub: "Live sessions, attendance & Zoom links", kbd: kMod + "3", kw: "attendance classes sessions" },
-        { type: "route", ico: "materials", routeKey: "materials", title: "/materials — Training Materials", sub: "Manage handouts, decks & downloads", kbd: kMod + "4", kw: "materials handouts slides files" },
-        { type: "route", ico: "analytics", routeKey: "analytics", title: "/analytics — Core Analytics", sub: "Revenue, cohorts & enrollment trends", kbd: kMod + "Shift+A", kw: "analytics revenue stats" },
-        { type: "route", ico: "coaching", routeKey: "coaching", title: "/coaching — 1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", kbd: kMod + "7", kw: "coaching 1on1 mentor" },
-        { type: "route", ico: "exams", routeKey: "exams", title: "/exams — Assessments & Capstones", sub: "Grade exams and capstone submissions", kbd: kMod + "5", kw: "exams capstones assessments" },
-        { type: "route", ico: "certificates", routeKey: "certificates", title: "/certificates — Certificates & Badges", sub: "Issue and send digital credentials", kbd: kMod + "8", kw: "certificates badges verify" },
-        { type: "route", ico: "courses", routeKey: "courses", title: "/courses — Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", kbd: kMod + "9", kw: "courses batches belts" },
-        { type: "route", ico: "automations", routeKey: "automations", title: "/automations — Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", kbd: "", kw: "automations cron reminders" }
+        { type: "vera", ico: "briefing", title: "60-Second Executive Briefing", sub: "Summarize pending proofs, unread chats, and next 48h cohort readiness", prompt: "Give me a concise 60-second executive operational briefing: pending registrations & proofs, unread learner chats, facilitator schedule conflicts, and cohorts missing Zoom or materials.", kw: "brief morning summary status pulse" },
+        { type: "vera", ico: "audit", title: "Audit Pending Payment Proofs", sub: "Review risk flags and stage safe approval actions", prompt: "Audit our pending payment proof queue — highlight safe approvals vs. high-risk or missing receipts and stage next steps.", kw: "proof receipt payment audit gcash maya" },
+        { type: "vera", ico: "triage", title: "Triage Unread Learner Live Chats", sub: "Summarize active learner threads and draft concise replies", prompt: "Summarize all unread learner live chats and draft concise replies for my approval.", kw: "chat messages reply support inbox" },
+        { type: "vera", ico: "radar", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
+        { type: "route", ico: "home", routeKey: "home", slug: "/home", title: "Action Inbox", sub: "Return to unified executive dashboard", kbd: kMod + "1", kw: "home inbox dashboard" },
+        { type: "route", ico: "registrations", routeKey: "registrations", slug: "/registrations", title: "Registrations & Proofs", sub: "Approve enrollments and verify receipts", kbd: kMod + "2", kw: "registrations proofs payments pending" },
+        { type: "route", ico: "chat", routeKey: "chat", slug: "/chat", title: "Learner Live Chat", sub: "Open real-time learner support & calls", kbd: kMod + "6", kw: "chat support messages" },
+        { type: "route", ico: "master-schedule", routeKey: "master-schedule", slug: "/schedule", title: "Master Schedule Radar", sub: "7-day concurrent facilitator timetable", kbd: kMod + "Shift+M", kw: "schedule radar facilitator timetable" },
+        { type: "route", ico: "attendance", routeKey: "attendance", slug: "/attendance", title: "Attendance & Classes", sub: "Live sessions, attendance & Zoom links", kbd: kMod + "3", kw: "attendance classes sessions" },
+        { type: "route", ico: "materials", routeKey: "materials", slug: "/materials", title: "Training Materials", sub: "Manage handouts, decks & downloads", kbd: kMod + "4", kw: "materials handouts slides files" },
+        { type: "route", ico: "analytics", routeKey: "analytics", slug: "/analytics", title: "Core Analytics", sub: "Revenue, cohorts & enrollment trends", kbd: kMod + "Shift+A", kw: "analytics revenue stats" },
+        { type: "route", ico: "coaching", routeKey: "coaching", slug: "/coaching", title: "1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", kbd: kMod + "7", kw: "coaching 1on1 mentor" },
+        { type: "route", ico: "exams", routeKey: "exams", slug: "/exams", title: "Assessments & Capstones", sub: "Grade exams and capstone submissions", kbd: kMod + "5", kw: "exams capstones assessments" },
+        { type: "route", ico: "certificates", routeKey: "certificates", slug: "/certificates", title: "Certificates & Badges", sub: "Issue and send digital credentials", kbd: kMod + "8", kw: "certificates badges verify" },
+        { type: "route", ico: "courses", routeKey: "courses", slug: "/courses", title: "Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", kbd: kMod + "9", kw: "courses batches belts" },
+        { type: "route", ico: "automations", routeKey: "automations", slug: "/automations", title: "Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", kbd: "", kw: "automations cron reminders" }
       ];
 
       let filteredItems = BASE_ITEMS.slice(0, 6);
@@ -791,7 +830,13 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "qv-qpill" + (q.cnt > 0 ? " is-alert" : "");
-          btn.textContent = q.lbl + ": " + q.cnt;
+          const lblSpan = document.createElement("span");
+          lblSpan.textContent = q.lbl;
+          const cntSpan = document.createElement("span");
+          cntSpan.className = "qv-qcnt";
+          cntSpan.textContent = String(q.cnt);
+          btn.appendChild(lblSpan);
+          btn.appendChild(cntSpan);
           btn.addEventListener("click", (ev) => {
             api.runAction({ type: "route", routeKey: q.route, split: !!ev.shiftKey });
           });
@@ -838,11 +883,14 @@
           secTitle.classList.remove("is-hidden");
           const clean = q.startsWith("/") ? q.slice(1) : q;
           const matches = BASE_ITEMS.filter((it) => {
-            return it.title.toLowerCase().includes(clean) || it.sub.toLowerCase().includes(clean) || (it.kw && it.kw.includes(clean));
+            return it.title.toLowerCase().includes(clean)
+              || (it.slug && it.slug.toLowerCase().includes(clean))
+              || it.sub.toLowerCase().includes(clean)
+              || (it.kw && it.kw.includes(clean));
           });
           if (q.startsWith("/")) {
             secTitle.textContent = "Matching Modules";
-            filteredItems = matches.slice(0, 7);
+            filteredItems = matches.filter((it) => it.type === "route").slice(0, 7);
           } else {
             secTitle.textContent = matches.length ? "Ask Vera or Jump to Module" : "Ask Vera Command AI";
             filteredItems = [
@@ -873,11 +921,21 @@
 
           const l = document.createElement("div");
           l.className = "qv-item-l";
+          const topRow = document.createElement("div");
+          topRow.className = "qv-item-top";
           const st = document.createElement("strong");
           st.textContent = it.title;
+          topRow.appendChild(st);
+          if (it.slug) {
+            const sl = document.createElement("span");
+            sl.className = "qv-slug";
+            sl.textContent = it.slug;
+            topRow.appendChild(sl);
+          }
           const sp = document.createElement("span");
+          sp.className = "qv-item-sub";
           sp.textContent = it.sub;
-          l.appendChild(st);
+          l.appendChild(topRow);
           l.appendChild(sp);
 
           const r = document.createElement("span");
