@@ -12,6 +12,7 @@ if (window.location && window.location.protocol === "file:") {
     reload: (hard) => ipcRenderer.send("zx-nav-action", hard ? "hard-reload" : "reload"),
     printPage: () => ipcRenderer.send("zx-nav-action", "print"),
     openExternalCurrent: () => ipcRenderer.send("zx-nav-action", "open-external"),
+    openVera: () => ipcRenderer.send("zx-nav-action", "open-vera"),
     toggleFullscreen: () => ipcRenderer.send("zx-nav-action", "fullscreen"),
     zoom: (dir) => ipcRenderer.send("zx-zoom", dir),
     toggleSidebar: () => ipcRenderer.send("zx-toggle-sidebar"),

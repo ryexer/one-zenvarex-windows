@@ -203,7 +203,8 @@ const CLEAN_DESKTOP_CSS = `
   .zx-cm-header-actions a[href*="page=one-zenvarex-lms"],
   .zx-cm-header-actions a[href*="page=zenvarex-"],
   .zx-cm-header-actions a[href*="zx_cm_app=1"],
-  .zx-cm-header-actions .zx-cm-hdr-nav-drop {
+  .zx-cm-header-actions .zx-cm-hdr-nav-drop,
+  .zx-cm-header-actions .zx-cm-hdr-vera-btn {
     display: none !important;
   }
   ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -231,6 +232,7 @@ let lastProofId = 0;
 let lastChatUnread = -1;
 const notifiedUpcomingKeys = new Set();
 let settingsOpen = false;
+let pendingOpenVeraTab = "";
 let cacheClearedAt = 0;
 let trayRebuildFn = null;
 const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
@@ -918,6 +920,39 @@ function applyGlobalZoom(nextFactor) {
   saveAppState();
 }
 
+function openVeraInActiveTab() {
+  if (settingsOpen) {
+    settingsOpen = false;
+    updateAllViewBounds();
+    pushShellState();
+  }
+  const entry = getActiveEntry();
+  const wc = entry && entry.view && !entry.view.webContents.isDestroyed() ? entry.view.webContents : null;
+  const curUrl = wc ? (wc.getURL() || "") : "";
+  const isLmsView = !!(isZenvarexAdminUrl(curUrl) || (isPrimarySiteUrl(curUrl) && curUrl.includes("zx_cm_app=1")));
+
+  if (!wc || !isLmsView) {
+    pendingOpenVeraTab = "home";
+    switchToTab("home");
+    const homeEntry = tabPool.get("home");
+    if (homeEntry && homeEntry.ready && homeEntry.view && !homeEntry.view.webContents.isDestroyed()) {
+      pendingOpenVeraTab = "";
+      try { homeEntry.view.webContents.focus(); } catch (_) {}
+      homeEntry.view.webContents.executeJavaScript(
+        "(function(){if(typeof window.zxOpenVera==='function'){window.zxOpenVera();return true;}var f=document.getElementById('zx-vcmd-fab')||document.getElementById('zxm-vera-fab');if(f){f.click();return true;}return false;})()",
+        true
+      ).catch(() => {});
+    }
+    return;
+  }
+
+  try { wc.focus(); } catch (_) {}
+  wc.executeJavaScript(
+    "(function(){if(typeof window.zxOpenVera==='function'){window.zxOpenVera();return true;}var f=document.getElementById('zx-vcmd-fab')||document.getElementById('zxm-vera-fab');if(f){f.click();return true;}return false;})()",
+    true
+  ).catch(() => {});
+}
+
 function toggleFullscreen() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.setFullScreen(!mainWindow.isFullScreen());
@@ -1009,6 +1044,11 @@ function attachShortcuts(wc) {
         settingsOpen = !settingsOpen;
         updateAllViewBounds();
         pushShellState();
+        return;
+      }
+      if (key === "k" && mainWindow && !mainWindow.isDestroyed() && wc === mainWindow.webContents) {
+        event.preventDefault();
+        openVeraInActiveTab();
         return;
       }
     }
@@ -1199,6 +1239,10 @@ function createTabView(tabKey, overrideUrl) {
     await syncDesktopCssForEntry(entry, false);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey) pushShellState();
+    if (pendingOpenVeraTab && pendingOpenVeraTab === tabKey && activeTab === tabKey) {
+      pendingOpenVeraTab = "";
+      setTimeout(() => openVeraInActiveTab(), 120);
+    }
   });
 
   wc.on("did-stop-loading", () => {
@@ -1834,6 +1878,10 @@ ipcMain.on("zx-open-route", (_ev, key) => handleRouteKey(key));
 ipcMain.on("zx-warm-route", (_ev, key) => warmTabInBackground(key));
 
 ipcMain.on("zx-nav-action", (_ev, act) => {
+  if (act === "open-vera") {
+    openVeraInActiveTab();
+    return;
+  }
   if (act === "fullscreen") {
     toggleFullscreen();
     return;

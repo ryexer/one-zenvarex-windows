@@ -492,6 +492,43 @@
     }
 
 
+
+    /* Pinned Titlebar Vera Command Trigger (always visible even when scrolled) */
+    .zxd-vera-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(103, 232, 249, 0.34);
+      background: linear-gradient(135deg, rgba(6, 188, 211, 0.16) 0%, rgba(32, 65, 154, 0.24) 100%);
+      color: #f0f9ff;
+      font-family: inherit;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .zxd-vera-btn svg { width: 15px; height: 15px; flex-shrink: 0; display: block; }
+    .zxd-vera-btn:hover {
+      border-color: #67e8f9;
+      background: linear-gradient(135deg, rgba(6, 188, 211, 0.28) 0%, rgba(32, 65, 154, 0.36) 100%);
+      box-shadow: 0 0 12px rgba(6, 188, 211, 0.22);
+    }
+    .zxd-vera-btn kbd {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1.5px 4px;
+      border-radius: 4px;
+      background: rgba(9, 21, 29, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #94a3b8;
+      line-height: 1;
+    }
+
     /* Titlebar Auto-Update Pill */
     .zxd-upd-pill {
       display: none;
@@ -698,7 +735,7 @@
       <div class="zxd-brand-pill">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v2.0.0</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v2.0.1</span>
       </div>
 
       <button type="button" id="btn-back" class="zxd-tbtn zxd-no-drag" title="Back (Alt+Left)" disabled>
@@ -721,6 +758,23 @@
         <span id="zxd-dl-name" class="zxd-dl-name">Saved</span>
         <button type="button" id="zxd-dl-open" class="zxd-dl-open">Show</button>
       </div>
+
+      <button type="button" id="btn-vera" class="zxd-vera-btn" title="Open Vera Command AI (Ctrl+K)">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="zxdVL" x1="8" y1="10" x2="36" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#6366F1"/></linearGradient>
+            <linearGradient id="zxdVR" x1="56" y1="10" x2="26" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient>
+            <linearGradient id="zxdVF" x1="16" y1="30" x2="48" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#67E8F9"/></linearGradient>
+            <linearGradient id="zxdVS" x1="20" y1="13" x2="44" y2="39" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F59E0B"/><stop offset="55%" stop-color="#FDE047"/><stop offset="100%" stop-color="#FEF08A"/></linearGradient>
+          </defs>
+          <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="url(#zxdVL)"/>
+          <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.2 44.6L55 12.5Z" fill="url(#zxdVR)"/>
+          <path d="M16.6 29.5C20.8 34.4 25.4 38.6 28.4 44.2C30.4 48 33.4 48.2 36.4 44.8C40.1 40.6 44.2 35.8 48.4 29.5L42.8 43.8C39.6 51.4 35.8 54.8 32 54.8C28.2 54.8 24.4 51.4 21.2 43.8L16.6 29.5Z" fill="url(#zxdVF)" fill-opacity="0.94"/>
+          <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="url(#zxdVS)"/>
+        </svg>
+        <span>Vera</span>
+        <kbd>^K</kbd>
+      </button>
 
       <button type="button" id="btn-fs" class="zxd-tbtn" title="Toggle Fullscreen (F11 / Esc to exit)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
@@ -1098,6 +1152,7 @@
       const btnBack = document.getElementById("btn-back");
       const btnFwd = document.getElementById("btn-fwd");
       const btnReload = document.getElementById("btn-reload");
+      const btnVera = document.getElementById("btn-vera");
       const btnFs = document.getElementById("btn-fs");
       const btnPrint = document.getElementById("btn-print");
       const btnExt = document.getElementById("btn-ext");
@@ -1214,6 +1269,7 @@
       btnBack.addEventListener("click", () => api.goBack());
       btnFwd.addEventListener("click", () => api.goForward());
       btnReload.addEventListener("click", (e) => api.reload(!!e.shiftKey));
+      if (btnVera) btnVera.addEventListener("click", () => api.openVera());
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
       btnExt.addEventListener("click", () => api.openExternalCurrent());
