@@ -1,6 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.5)
+# One Zenvarex — Windows Executive Desktop App (v3.2.6)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
+
+## What's New in v3.2.6 (Explicit English Spellcheck Dictionary Binding for Regional Locales)
+- **Fixed Missing Red Spellcheck Underlines on Regional Locales (`main.js`):** Explicitly enables `ses.setSpellCheckerEnabled(true)` and ensures an English Hunspell dictionary (`en-US`, falling back to `en-GB` or the first available English dictionary) is active on every workspace session and Quick-Vera—fixing silent spellcheck on Windows systems configured to regional locales like `en-PH` where Electron's default language list can resolve empty.
 
 ## What's New in v3.2.5 (Hybrid Native Spellcheck + Vera Free-Tier Grammar & Tone Polish)
 - **ZENVAREX / Lean Six Sigma Domain Dictionary (`main.js`):** Pre-seeds Chromium's native offline spellchecker dictionary across all workspace profiles and Quick-Vera with ZENVAREX & LSS terminology (`ZENVAREX`, `DMAIC`, `SIPOC`, `FMEA`, `Minitab`, `PayMongo`, `GCash`, `Taglish`, `WebRTC`, `PHT`, etc.) so valid terms never show false red underlines.

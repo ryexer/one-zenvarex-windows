@@ -3472,6 +3472,23 @@ function closeFindBar(refocusActive) {
 function seedCustomSpellDictionary(ses) {
   if (!ses || seededDictionarySessions.has(ses)) return;
   seededDictionarySessions.add(ses);
+  try {
+    if (typeof ses.setSpellCheckerEnabled === "function") {
+      ses.setSpellCheckerEnabled(true);
+    }
+    if (typeof ses.setSpellCheckerLanguages === "function") {
+      const avail = Array.isArray(ses.availableSpellCheckerLanguages) ? ses.availableSpellCheckerLanguages : [];
+      const cur = (typeof ses.getSpellCheckerLanguages === "function") ? (ses.getSpellCheckerLanguages() || []) : [];
+      const hasEn = cur.some((l) => /^en(?:[-_]|$)/i.test(String(l || "")));
+      if (!cur.length || !hasEn) {
+        const enPick = avail.includes("en-US")
+          ? "en-US"
+          : (avail.includes("en-GB") ? "en-GB" : (avail.find((l) => /^en(?:[-_]|$)/i.test(String(l || ""))) || "en-US"));
+        const nextLangs = Array.from(new Set(cur.concat([enPick]))).slice(0, 3);
+        ses.setSpellCheckerLanguages(nextLangs);
+      }
+    }
+  } catch (_) {}
   if (typeof ses.addWordToSpellCheckerDictionary !== "function") return;
   try {
     for (const w of ZX_CUSTOM_DICTIONARY_WORDS) {
