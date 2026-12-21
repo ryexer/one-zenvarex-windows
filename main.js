@@ -22,6 +22,9 @@ const {
   systemPreferences
 } = require("electron");
 
+// Allow synthesized Web Audio alert chimes to play reliably even when minimized, in system tray, or before a click
+try { app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); } catch (_) {}
+
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
 let autoUpdater = null;
 let autoUpdaterLoaded = false;
@@ -5287,10 +5290,12 @@ async function pollLmsNotifications() {
     if (lastNotifId === 0) {
       lastNotifId = latestId;
     } else if (canToast && latestId > lastNotifId && newCount > 0) {
+      playDesktopChime("alert", false);
       const n = new Notification({
         title: d.notif_title || `${newCount} New Registration(s)`,
         body: d.notif_body || "Click to review in One Zenvarex Registrations.",
-        icon: iconIco
+        icon: iconIco,
+        silent: true
       });
       n.on("click", () => {
         showAndFocusMain();
@@ -5308,10 +5313,12 @@ async function pollLmsNotifications() {
       lastProofId = latestProof;
     } else if (canToast && latestProof > lastProofId) {
       const who = d.latest_proof_who ? String(d.latest_proof_who) : "A learner";
+      playDesktopChime("alert", false);
       const n = new Notification({
         title: "New Payment Receipt Uploaded",
         body: `${who} uploaded a payment proof awaiting verification.`,
-        icon: iconIco
+        icon: iconIco,
+        silent: true
       });
       n.on("click", () => {
         showAndFocusMain();
@@ -5326,14 +5333,16 @@ async function pollLmsNotifications() {
     // 3) New Unread Learner Live Chat Message Toast
     if (lastChatUnread === -1) {
       lastChatUnread = chatUnread;
-    } else if (canToast && chatUnread > lastChatUnread) {
+    } else if (canToast && appState.liveChatAlerts !== false && chatUnread > lastChatUnread) {
       const diff = chatUnread - lastChatUnread;
       const who = d.latest_chat_who ? String(d.latest_chat_who) : "Learner Live Chat";
       const prev = d.latest_chat_preview ? String(d.latest_chat_preview) : `${diff} new unread message${diff === 1 ? "" : "s"}.`;
+      playDesktopChime("chat", false);
       const n = new Notification({
         title: `Live Chat · ${who}`,
         body: prev,
-        icon: iconIco
+        icon: iconIco,
+        silent: true
       });
       n.on("click", () => {
         showAndFocusMain();
@@ -5353,10 +5362,12 @@ async function pollLmsNotifications() {
         notifiedUpcomingKeys.add(item.key);
         const mins = Math.max(1, Number(item.starts_in_min || 15));
         const targetRoute = item.route === "coaching" ? "coaching" : "attendance";
+        playDesktopChime("reminder", false);
         const n = new Notification({
           title: `Starting in ${mins} min · ${item.title || "Upcoming Session"}`,
           body: item.subtitle || "Click to open session schedule in One Zenvarex.",
-          icon: iconIco
+          icon: iconIco,
+          silent: true
         });
         n.on("click", () => {
           showAndFocusMain();
@@ -5502,6 +5513,7 @@ function createWindow(startHidden) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
       v8CacheOptions: "bypassHeatCheck"
     }
   };
@@ -5883,24 +5895,40 @@ ipcMain.on("zx-open-popout-chat", (ev, opts) => {
 });
 
 
+
+let lastDesktopChimeAt = 0;
+function playDesktopChime(kind, force) {
+  const now = Date.now();
+  if (!force && (now - lastDesktopChimeAt) < 900) return;
+  lastDesktopChimeAt = now;
+  try {
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send("zx-play-chime", { kind: String(kind || "chat") });
+      return;
+    }
+  } catch (_) {}
+  try { shell.beep(); } catch (_) {}
+}
+
 ipcMain.on("zx-test-chat-alert", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   if (appState.desktopNotifications === false || appState.liveChatAlerts === false) {
     sendHudToast("Enable Proactive Toasts & Live Chat Alerts first");
     return;
   }
+  playDesktopChime("chat", true);
   try {
     const n = new Notification({
       title: "Live Chat Alerts Active",
-      body: "Direct & Team messages will alert you even when minimized.",
+      body: "Direct & Team messages will alert you with sound even when minimized.",
       icon: path.join(__dirname, "icon.png"),
-      silent: false
+      silent: true
     });
     n.on("click", () => openPopoutChatWindow({}));
     n.show();
-    sendHudToast("Test Live Chat alert sent");
+    sendHudToast("Test alert & chime sent");
   } catch (_) {
-    sendHudToast("OS notifications unavailable on this system");
+    sendHudToast("Chime played (OS toast blocked by Windows settings)");
   }
 });
 
@@ -5972,12 +6000,13 @@ ipcMain.on("zx-chat-notify", (ev, opts) => {
   const o = (opts && typeof opts === "object") ? opts : {};
   const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
   const body = String(o.body || "New Live Chat message").slice(0, 220);
+  playDesktopChime("chat", false);
   try {
     const n = new Notification({
       title,
       body,
       icon: path.join(__dirname, "icon.png"),
-      silent: false
+      silent: true
     });
     n.on("click", () => {
       if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {

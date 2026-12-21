@@ -2127,7 +2127,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.9</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.10</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2766,7 +2766,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.9 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.10 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3541,7 +3541,71 @@
         if (typeof api.updateShortcut === "function") api.updateShortcut({ resetAll: true });
       });
       if (setChatAlerts) setChatAlerts.addEventListener("change", () => api.updateSettings({ liveChatAlerts: !!setChatAlerts.checked }));
-      if (btnTestChatAlert) btnTestChatAlert.addEventListener("click", () => { if (typeof api.testChatAlert === "function") api.testChatAlert(); });
+
+      let zxdAudioCtx = null;
+      function getZxdAudioCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!zxdAudioCtx) zxdAudioCtx = new AC();
+        if (zxdAudioCtx.state === "suspended") {
+          zxdAudioCtx.resume().catch(() => {});
+        }
+        return zxdAudioCtx;
+      }
+      function playDesktopAlertChime(kind) {
+        try {
+          const ctx = getZxdAudioCtx();
+          if (!ctx) return;
+          const runNotes = () => {
+            const now = ctx.currentTime + 0.01;
+            const patterns = {
+              chat: [
+                { f: 880,     t: 0.00, d: 0.16, g: 0.18, type: "sine" },
+                { f: 1174.66, t: 0.10, d: 0.28, g: 0.20, type: "sine" },
+                { f: 1760,    t: 0.10, d: 0.22, g: 0.06, type: "triangle" }
+              ],
+              reminder: [
+                { f: 659.25, t: 0.00, d: 0.14, g: 0.16, type: "sine" },
+                { f: 783.99, t: 0.11, d: 0.14, g: 0.16, type: "sine" },
+                { f: 1046.5, t: 0.22, d: 0.30, g: 0.18, type: "sine" }
+              ],
+              alert: [
+                { f: 783.99, t: 0.00, d: 0.15, g: 0.18, type: "sine" },
+                { f: 1046.5, t: 0.11, d: 0.26, g: 0.20, type: "sine" }
+              ]
+            };
+            const notes = patterns[kind] || patterns.chat;
+            for (const n of notes) {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = n.type || "sine";
+              osc.frequency.setValueAtTime(n.f, now + n.t);
+              gain.gain.setValueAtTime(0.0001, now + n.t);
+              gain.gain.exponentialRampToValueAtTime(n.g, now + n.t + 0.016);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + n.t);
+              osc.stop(now + n.t + n.d + 0.02);
+            }
+          };
+          if (ctx.state === "suspended") {
+            ctx.resume().then(runNotes).catch(() => {});
+          } else {
+            runNotes();
+          }
+        } catch (_) {}
+      }
+      if (typeof api.onPlayChime === "function") {
+        api.onPlayChime((data) => {
+          playDesktopAlertChime(data && data.kind ? data.kind : "chat");
+        });
+      }
+      if (btnTestChatAlert) btnTestChatAlert.addEventListener("click", () => {
+        try { getZxdAudioCtx(); } catch (_) {}
+        if (typeof api.testChatAlert === "function") api.testChatAlert();
+      });
+
 
       setClassRem.addEventListener("change", () => api.updateSettings({ classReminders: !!setClassRem.checked }));
       setGlobalHk.addEventListener("change", () => api.updateSettings({ globalShortcutEnabled: !!setGlobalHk.checked }));

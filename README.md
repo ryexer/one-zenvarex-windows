@@ -1,4 +1,8 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.9)
+# One Zenvarex — Windows Executive Desktop App (v3.2.10)
+
+## What's New in v3.2.10 (Reliable Shell Web Audio Chime Engine — Audible Even Under Windows Focus Assist & When Minimized)
+- **Fixed Silent Desktop Notifications (`main.js`, `preload.js`, `shell.html`):** Added `--autoplay-policy=no-user-gesture-required` and `backgroundThrottling: false` on the lightweight Desktop shell host, paired with a zero-dependency Web Audio harmonic chime engine (`playDesktopAlertChime` via `zx-play-chime` IPC) that plays crisp, distinct tones for **Live Chat**, **Registrations / Proofs**, and **T-15m Class Reminders** — even when minimized in the system tray or when Windows 11 Focus Assist / Do Not Disturb quiet hours suppress native OS toast audio. Clicking **Test** under **Desktop Autonomy & Settings → Live Chat Alerts & Chime** now plays the chime immediately alongside the toast.
+- **Live Chat Poller Setting Parity (`main.js`):** Guarded the 60-second background poller's Live Chat toast with `appState.liveChatAlerts !== false` so muting Live Chat Alerts silences both real-time and background poll chat notifications cleanly.
 
 ## What's New in v3.2.9 (Centralized Live Chat Alerts Setting + Manually Editable Keyboard Shortcuts + 6 New Quick Shortcuts)
 - **Live Chat Alerts & Chime Moved to Desktop Settings (`shell.html`, `main.js`, `preload.js`):** Added a dedicated **Live Chat Alerts & Chime** toggle + **Test** button under **Desktop Autonomy & Settings → Autonomous Alerts & Shortcuts**, live-synced across all open LMS tabs and the Pop-Out Chat window (`data-zx-chat-alerts`). Pairs with LMS `v18.10.83` (which removes the redundant `Alerts ON` pill from the Live Chat module header).

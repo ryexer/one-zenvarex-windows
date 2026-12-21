@@ -128,6 +128,10 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     onTourData: (cb) => {
       ipcRenderer.removeAllListeners("zx-tour-data");
       ipcRenderer.on("zx-tour-data", (_ev, data) => cb(data));
+    },
+    onPlayChime: (cb) => {
+      ipcRenderer.removeAllListeners("zx-play-chime");
+      ipcRenderer.on("zx-play-chime", (_ev, data) => cb(data));
     }
   });
 } else {
