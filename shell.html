@@ -128,6 +128,7 @@
     }
 
     .zxd-tbtn {
+      position: relative;
       width: 30px;
       height: 28px;
       border-radius: 7px;
@@ -788,7 +789,7 @@
     }
     .zxd-set-close:hover { border-color: #06bcd3; background: #e3f7fa; color: #0369a1; }
     html[data-zx-theme="dark"] .zxd-set-close { background: #162b3b; border-color: #2b465c; color: #f1f5f9; }
-    html[data-zx-theme="dark"] .zxd-set-close:hover { border-color: #67e8f9; color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-set-close:hover { background: #1e3a4f; border-color: #67e8f9; color: #67e8f9; }
     .zxd-set-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -895,6 +896,7 @@
       color: #0369a1;
     }
     html[data-zx-theme="dark"] .zxd-set-btn { background: #162b3b; border-color: #2b465c; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxd-set-btn:hover:not(:disabled) { background: #1d3649; border-color: #67e8f9; color: #67e8f9; }
     html[data-zx-theme="dark"] .zxd-set-btn.is-active,
     html[data-zx-theme="dark"] .zxd-set-btn.is-primary {
       background: rgba(21, 189, 211, 0.22);
@@ -1100,6 +1102,7 @@
       color: #0369a1;
     }
     html[data-zx-theme="dark"] .zxd-tz-pill { background: #162b3b; border-color: #2b465c; color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-tz-pill:hover { background: #1d3649; border-color: #67e8f9; color: #67e8f9; }
     html[data-zx-theme="dark"] .zxd-tz-pill.is-pinned { background: rgba(21, 189, 211, 0.22); border-color: #67e8f9; color: #67e8f9; }
     .zxd-sec-pills {
       display: flex;
@@ -1282,7 +1285,6 @@
     }
 
     /* Topbar active state for Split View button */
-    .zxd-tbtn { position: relative; }
     .zxd-theme-sys-dot {
       display: none;
       position: absolute;
@@ -1658,9 +1660,8 @@
       stroke: #94a3b8;
       transition: transform 0.14s ease, stroke 0.12s ease;
     }
-    .zxd-split-sel-btn:hover .zxd-split-sel-chev,
-    .zxd-split-sel-btn.is-open .zxd-split-sel-chev { stroke: #67e8f9; }
-    .zxd-split-sel-btn.is-open .zxd-split-sel-chev { transform: rotate(180deg); }
+    .zxd-split-sel-btn:hover .zxd-split-sel-chev { stroke: #67e8f9; }
+    .zxd-split-sel-btn.is-open .zxd-split-sel-chev { stroke: #67e8f9; transform: rotate(180deg); }
     .zxd-split-bar.is-compact { padding: 0 7px; gap: 5px; }
     .zxd-split-bar.is-compact .zxd-split-pill { display: none; }
     .zxd-split-bar.is-compact .zxd-split-swap-lbl { display: none; }
@@ -1994,10 +1995,35 @@
       border-color: #2b465c;
       color: #cbd5e1;
     }
+    html[data-zx-theme="dark"] .zxd-tour-btn:hover {
+      background: #1e3a4f;
+      border-color: #67e8f9;
+      color: #67e8f9;
+    }
     html[data-zx-theme="dark"] .zxd-tour-btn.is-pri {
       background: #06bcd3;
       border-color: #06bcd3;
       color: #06212c;
+    }
+
+    /* Restrained Keyboard Focus Rings (visible on Tab navigation only) */
+    .zxd-tbtn:focus-visible,
+    .zxd-brand-pill:focus-visible,
+    .zxd-vera-btn:focus-visible,
+    .zxd-clock:focus-visible,
+    .zxd-nav-btn:focus-visible,
+    .zxd-set-btn:focus-visible,
+    .zxd-set-close:focus-visible,
+    .zxd-tz-pill:focus-visible,
+    .zxd-split-btn:focus-visible,
+    .zxd-tour-btn:focus-visible,
+    .zxd-tour-skip:focus-visible,
+    .zxd-tour-dot:focus-visible,
+    .zxd-wc-chip:focus-visible,
+    .zxd-wc-act-btn:focus-visible,
+    .zxd-find-btn:focus-visible {
+      outline: 2px solid #06bcd3;
+      outline-offset: 2px;
     }
 
     /* Edge-to-Edge True Fullscreen (F11) */
@@ -2016,7 +2042,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.0</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.2</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2408,7 +2434,7 @@
           <h3 class="zxd-set-card-t">Vera AI, Search &amp; Display</h3>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Open Vera Command AI</strong><span>Available from any module or titlebar</span></div><span class="zxd-hk-kbd">Ctrl+K</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Find in Current Page</strong><span>Search rosters, tables, or logs inside active tab</span></div><span class="zxd-hk-kbd">Ctrl+F</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Floating Quick-Vera Bar</strong><span>Spotlight-style AI command, clipboard &amp; file triage anywhere on Windows</span></div><span class="zxd-hk-kbd">Ctrl+Shift+V</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Floating Quick-Vera Bar</strong><span>Spotlight-style AI command, clipboard &amp; file triage anywhere on your desktop</span></div><span class="zxd-hk-kbd">Ctrl+Alt+V</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global Quick-Summon</strong><span>Focus or hide One Zenvarex from any Windows app</span></div><span class="zxd-hk-kbd">Ctrl+Shift+Space</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Zoom In / Out / Reset</strong><span>Synced across all tabs &amp; saved on restart</span></div><span class="zxd-hk-kbd">Ctrl + / - / 0</span></div>
           <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global World Clock Strip</strong><span>Compare pinned international cohort timezones live</span></div><span class="zxd-hk-kbd">Ctrl+Shift+T</span></div>
@@ -2528,7 +2554,7 @@
           <h3 class="zxd-set-card-t">AI-Native Copilot &amp; Encrypted Offline Resilience</h3>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
-              <strong>Floating Quick-Vera Launcher (Ctrl+Shift+V)</strong>
+              <strong>Floating Quick-Vera Launcher (Ctrl+Alt+V)</strong>
               <span>Summon Vera over Zoom, Excel, or Outlook with automatic clipboard ref detection &amp; drag-and-drop receipt triage</span>
             </div>
             <div class="zxd-set-seg">
@@ -2661,7 +2687,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.0 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.2 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2760,8 +2786,18 @@
         document.body.classList.add("is-macos");
         const launchLbl = document.getElementById("set-launch-lbl");
         if (launchLbl) launchLbl.textContent = "Start at macOS Login";
-        document.querySelectorAll(".zxd-kbd, .zxd-filter-kbd, .zxd-hk-kbd, #btn-vera kbd").forEach((el) => {
-          el.textContent = (el.textContent || "").replace(/Ctrl\+/g, "⌘").replace(/Ctrl /g, "⌘ ");
+        const toMacKeys = (txt) => String(txt || "")
+          .replace(/Ctrl\+(?!Tab\b)/g, "⌘")
+          .replace(/Ctrl (?=[+\-0])/g, "⌘ ")
+          .replace(/Alt\+/g, "⌥");
+        document.querySelectorAll(".zxd-kbd, .zxd-filter-kbd, .zxd-hk-kbd, #btn-vera kbd, .zxd-set-row-l strong, .zxd-set-row-l span").forEach((el) => {
+          if (el.children.length === 0 && /(?:Ctrl|Alt)[+ ]/.test(el.textContent || "")) {
+            el.textContent = toMacKeys(el.textContent);
+          }
+        });
+        document.querySelectorAll("[title]").forEach((el) => {
+          const t = el.getAttribute("title") || "";
+          if (/(?:Ctrl|Alt)[+ ]/.test(t)) el.setAttribute("title", toMacKeys(t));
         });
       }
 
@@ -3559,7 +3595,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.0");
+          const verStr = "v" + (st.version || "3.2.2");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -4215,7 +4251,7 @@
           sels: ["#btn-vera"],
           zone: "top",
           title: "Vera Command AI & Global Quick-Vera",
-          html: "Click <strong>Vera</strong> (<kbd>" + kMod + "K</kbd>) to toggle the in-app copilot, or press <kbd>" + kMod + "Shift+V</kbd> from any app to summon Pinned Floating Quick-Vera with clipboard &amp; receipt triage."
+          html: "Click <strong>Vera</strong> (<kbd>" + kMod + "K</kbd>) to toggle the in-app copilot, or press <kbd>" + (isMac ? "⌘⌥V" : "Ctrl+Alt+V") + "</kbd> from any app to summon Pinned Floating Quick-Vera with clipboard &amp; receipt triage."
         },
         {
           sels: ["#btn-split"],

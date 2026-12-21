@@ -17,7 +17,9 @@ const {
   globalShortcut,
   clipboard,
   safeStorage,
-  screen
+  screen,
+  desktopCapturer,
+  systemPreferences
 } = require("electron");
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
@@ -40,11 +42,27 @@ const path = require("path");
 const fs = require("fs");
 let _osMod = null;
 let _spawnFn = null;
-function getOsRelease() {
+let _cachedTotalRamGb = -1;
+function getOsMod() {
   if (!_osMod) {
     try { _osMod = require("os"); } catch (_) { _osMod = {}; }
   }
-  return typeof _osMod.release === "function" ? _osMod.release() : "";
+  return _osMod;
+}
+function getOsRelease() {
+  const m = getOsMod();
+  return typeof m.release === "function" ? m.release() : "";
+}
+function getSystemRamGb() {
+  if (_cachedTotalRamGb >= 0) return _cachedTotalRamGb;
+  try {
+    const m = getOsMod();
+    const bytes = typeof m.totalmem === "function" ? Number(m.totalmem()) : 0;
+    _cachedTotalRamGb = bytes > 0 ? Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10 : 8;
+  } catch (_) {
+    _cachedTotalRamGb = 8;
+  }
+  return _cachedTotalRamGb;
 }
 function getSpawn() {
   if (!_spawnFn) {
@@ -76,7 +94,19 @@ const SAFE_DEEP_LINK_PARAMS = new Set([
 ]);
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
-const MAX_WARM_TABS = 6;
+const CORE_PREWARM_QUEUE = ["registrations", "chat", "attendance", "materials"];
+function getMaxWarmTabs() {
+  const gb = getSystemRamGb();
+  if (gb >= 15.5) return 10;
+  if (gb >= 11.5) return 8;
+  return 6;
+}
+function getCorePrewarmTargetCount() {
+  const gb = getSystemRamGb();
+  if (gb >= 15.5) return 4;
+  if (gb >= 11.5) return 3;
+  return 2;
+}
 
 const ROUTES = {
   home: "https://zenvarex.com/wp-admin/admin.php?page=one-zenvarex-lms",
@@ -350,7 +380,7 @@ let updateState = {
 };
 let silentInstallLaunched = false;
 
-// Lazy LRU-capped tab pool (max MAX_WARM_TABS views kept warm in RAM)
+// Lazy RAM-adaptive LRU-capped tab pool (6 / 8 / 10 views kept warm in RAM)
 const tabPool = new Map();
 
 let liveBadges = {
@@ -913,7 +943,8 @@ function destroyTabEntry(key, entry) {
 }
 
 function pruneWarmTabsIfNeeded() {
-  if (tabPool.size <= MAX_WARM_TABS) return;
+  const maxTabs = getMaxWarmTabs();
+  if (tabPool.size <= maxTabs) return;
   const candidates = [];
   for (const [key, entry] of tabPool.entries()) {
     if (key === activeTab || key === splitTab || key === "home") continue;
@@ -921,7 +952,7 @@ function pruneWarmTabsIfNeeded() {
   }
   candidates.sort((a, b) => (a.entry.lastUsed || 0) - (b.entry.lastUsed || 0));
 
-  while (tabPool.size > MAX_WARM_TABS && candidates.length > 0) {
+  while (tabPool.size > maxTabs && candidates.length > 0) {
     const victim = candidates.shift();
     if (!victim) break;
     destroyTabEntry(victim.key, victim.entry);
@@ -1005,7 +1036,7 @@ function collectDiagnostics() {
     totalRamMb: Math.round(totalRamMb),
     processCount,
     warmTabCount: tabPool.size,
-    maxWarmTabs: MAX_WARM_TABS,
+    maxWarmTabs: getMaxWarmTabs(),
     warmTabs: warmTabsList,
     hibernatedCount,
     lastTrimAt,
@@ -1264,6 +1295,7 @@ function hideSplitTip() {
 
 function ensureSplitTipView() {
   if (splitTipView || !mainWindow || mainWindow.isDestroyed()) return splitTipView;
+  splitTipLastUsed = Date.now();
   splitTipView = new WebContentsView({
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, v8CacheOptions: "bypassHeatCheck" }
   });
@@ -1353,6 +1385,7 @@ function pushSplitMenuState(justOpened) {
 
 function ensureSplitMenuView() {
   if (splitMenuView || !mainWindow || mainWindow.isDestroyed()) return splitMenuView;
+  splitMenuLastUsed = Date.now();
   splitMenuView = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -2394,7 +2427,7 @@ function syncGlobalShortcut() {
   }
   if (appState.quickVeraHotkeyEnabled !== false) {
     try {
-      globalShortcut.register("CommandOrControl+Shift+V", () => {
+      globalShortcut.register("CommandOrControl+Alt+V", () => {
         toggleQuickVeraWindow(false);
       });
     } catch (_) {}
@@ -3120,6 +3153,7 @@ function popOutRouteWindow(routeKey) {
   const wc = pop.webContents;
   if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
   wc.setUserAgent(getEffectiveUserAgent());
+  attachPopOutShortcuts(wc);
   wc.on("dom-ready", () => {
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
     if (appState.cleanAppMode && isZenvarexAdminUrl(wc.getURL() || "")) {
@@ -3263,13 +3297,108 @@ function toggleFullscreen() {
   mainWindow.setFullScreen(!mainWindow.isFullScreen());
 }
 
+function attachPopOutShortcuts(wc) {
+  wc.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    const isMac = process.platform === "darwin";
+    const cmdOrCtrl = isMac ? (input.meta && !input.control) : (input.control && !input.meta);
+    const shift = !!input.shift;
+    const alt = !!input.alt;
+    const key = (input.key || "").toLowerCase();
+    const code = (input.code || "").toLowerCase();
+
+    // Allow holding zoom keys for continuous scaling
+    if (cmdOrCtrl && !alt) {
+      if (key === "+" || key === "=" || (shift && code === "equal") || code === "numpadadd") {
+        event.preventDefault();
+        try { wc.setZoomFactor(Math.min(1.5, Math.round(((wc.getZoomFactor() || 1.0) + 0.1) * 100) / 100)); } catch (_) {}
+        return;
+      }
+      if (!shift && (key === "-" || code === "minus" || code === "numpadsubtract")) {
+        event.preventDefault();
+        try { wc.setZoomFactor(Math.max(0.7, Math.round(((wc.getZoomFactor() || 1.0) - 0.1) * 100) / 100)); } catch (_) {}
+        return;
+      }
+      if (!shift && (key === "0" || code === "digit0" || code === "numpad0")) {
+        event.preventDefault();
+        try { wc.setZoomFactor(1.0); } catch (_) {}
+        return;
+      }
+    }
+
+    if (input.isAutoRepeat) return;
+
+    if (key === "f5" || (cmdOrCtrl && !alt && !shift && key === "r")) {
+      event.preventDefault();
+      if (!wc.isDestroyed()) wc.reload();
+      return;
+    }
+    if (cmdOrCtrl && shift && !alt && key === "r") {
+      event.preventDefault();
+      if (!wc.isDestroyed()) wc.reloadIgnoringCache();
+      return;
+    }
+    if (cmdOrCtrl && !alt && !shift && key === "p") {
+      event.preventDefault();
+      if (!wc.isDestroyed()) wc.print({ printBackground: true });
+      return;
+    }
+    if (alt && !cmdOrCtrl && !shift && key === "arrowleft" && canWcGoBack(wc)) {
+      event.preventDefault();
+      wcGoBack(wc);
+      return;
+    }
+    if (alt && !cmdOrCtrl && !shift && key === "arrowright" && canWcGoForward(wc)) {
+      event.preventDefault();
+      wcGoForward(wc);
+    }
+  });
+}
+
 function attachShortcuts(wc) {
   wc.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
-    const ctrl = input.control || input.meta;
-    const shift = input.shift;
-    const alt = input.alt;
+    const isMac = process.platform === "darwin";
+    const cmdOrCtrl = isMac ? (input.meta && !input.control) : (input.control && !input.meta);
+    const shift = !!input.shift;
+    const alt = !!input.alt;
     const key = (input.key || "").toLowerCase();
+    const code = (input.code || "").toLowerCase();
+
+    // Spotlight Tour modal lock: only Esc (close) and Shell's Arrow/Enter step keys may respond
+    if (tourOpen) {
+      if (key === "escape" && !input.isAutoRepeat) {
+        event.preventDefault();
+        finishSpotlightTour(true);
+        return;
+      }
+      if (cmdOrCtrl || alt || key === "f1" || key === "f5" || key === "f11") {
+        event.preventDefault();
+      }
+      return;
+    }
+
+    // Zoom shortcuts (handled before !shift & auto-repeat guards so Ctrl++ / Ctrl+Shift+= works on all keyboards)
+    if (cmdOrCtrl && !alt) {
+      if (key === "+" || key === "=" || (shift && code === "equal") || code === "numpadadd") {
+        event.preventDefault();
+        applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
+        return;
+      }
+      if (!shift && (key === "-" || code === "minus" || code === "numpadsubtract")) {
+        event.preventDefault();
+        applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
+        return;
+      }
+      if (!shift && (key === "0" || code === "digit0" || code === "numpad0")) {
+        event.preventDefault();
+        applyGlobalZoom(1.0);
+        return;
+      }
+    }
+
+    // Prevent key-hold flicker on all toggle & navigation shortcuts
+    if (input.isAutoRepeat) return;
 
     if (key === "f11") {
       event.preventDefault();
@@ -3288,11 +3417,6 @@ function attachShortcuts(wc) {
     }
 
     if (key === "escape") {
-      if (tourOpen) {
-        event.preventDefault();
-        finishSpotlightTour(true);
-        return;
-      }
       if (splitMenuOpen) {
         event.preventDefault();
         hideSplitMenu(true);
@@ -3337,7 +3461,16 @@ function attachShortcuts(wc) {
       }
     }
 
-    if (ctrl && !alt && !shift) {
+    // Ctrl+Tab (previous tab) uses physical Control on both Windows & macOS
+    if (input.control && !input.meta && !alt && !shift && key === "tab") {
+      if (previousTab && ROUTES[previousTab] && previousTab !== activeTab) {
+        event.preventDefault();
+        switchToTab(previousTab);
+        return;
+      }
+    }
+
+    if (cmdOrCtrl && !alt && !shift) {
       if (key === "1") { event.preventDefault(); handleRouteKey("home"); return; }
       if (key === "2") { event.preventDefault(); handleRouteKey("registrations"); return; }
       if (key === "3") { event.preventDefault(); handleRouteKey("attendance"); return; }
@@ -3374,32 +3507,10 @@ function attachShortcuts(wc) {
         if (e && !e.view.webContents.isDestroyed()) e.view.webContents.print({ printBackground: true });
         return;
       }
-      if (key === "=" || key === "+") {
-        event.preventDefault();
-        applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
-        return;
-      }
-      if (key === "-") {
-        event.preventDefault();
-        applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
-        return;
-      }
-      if (key === "0") {
-        event.preventDefault();
-        applyGlobalZoom(1.0);
-        return;
-      }
       if (key === "f") {
         event.preventDefault();
         openFindBar();
         return;
-      }
-      if (key === "tab") {
-        if (previousTab && ROUTES[previousTab] && previousTab !== activeTab) {
-          event.preventDefault();
-          switchToTab(previousTab);
-          return;
-        }
       }
       if (key === "\\") {
         event.preventDefault();
@@ -3416,14 +3527,14 @@ function attachShortcuts(wc) {
         pushShellState();
         return;
       }
-      if (key === "k" && mainWindow && !mainWindow.isDestroyed() && wc === mainWindow.webContents) {
+      if (key === "k") {
         event.preventDefault();
         openVeraInActiveTab();
         return;
       }
     }
 
-    if (ctrl && shift && !alt) {
+    if (cmdOrCtrl && shift && !alt) {
       if (key === "?" || key === "/") {
         event.preventDefault();
         resetTransientSplitUI(true);
@@ -3476,12 +3587,12 @@ function attachShortcuts(wc) {
 
     const e = getActiveEntry();
     const activeWc = e && !e.view.webContents.isDestroyed() ? e.view.webContents : null;
-    if (alt && key === "arrowleft" && canWcGoBack(activeWc)) {
+    if (alt && !cmdOrCtrl && !shift && key === "arrowleft" && canWcGoBack(activeWc)) {
       event.preventDefault();
       wcGoBack(activeWc);
       return;
     }
-    if (alt && key === "arrowright" && canWcGoForward(activeWc)) {
+    if (alt && !cmdOrCtrl && !shift && key === "arrowright" && canWcGoForward(activeWc)) {
       event.preventDefault();
       wcGoForward(activeWc);
     }
@@ -3709,7 +3820,7 @@ function createTabView(tabKey, overrideUrl) {
 
   wc.on("did-stop-loading", () => {
     entry.loading = false;
-    if (activeTab === tabKey) pushShellState();
+    if (activeTab === tabKey || splitTab === tabKey) pushShellState();
   });
 
   wc.on("did-navigate", (_ev, url) => {
@@ -3843,25 +3954,65 @@ function clearPrewarmTimers() {
   }
 }
 
-function warmTabInBackground(tabKey) {
-  if (!hasAuthenticatedSession || splitDragActive) return;
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (!tabKey || !ROUTES[tabKey] || tabKey === "verify" || tabKey === activeTab) return;
-  if (tabPool.has(tabKey)) return;
-  if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+function hasAnyTabLoading() {
+  for (const entry of tabPool.values()) {
+    if (entry && entry.loading) return true;
+  }
+  return false;
+}
+
+function warmTabInBackground(tabKey, isAutoPrewarm) {
+  if (!hasAuthenticatedSession || splitDragActive || isQuitting) return false;
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  if (!tabKey || !ROUTES[tabKey] || tabKey === "verify" || tabKey === activeTab || tabKey === splitTab) return false;
+  if (tabPool.has(tabKey)) return false;
+  if (net && typeof net.isOnline === "function" && !net.isOnline()) return false;
+  // Never evict an already-warm tab during automatic background pre-warming
+  if (isAutoPrewarm && tabPool.size >= getMaxWarmTabs()) return false;
   createTabView(tabKey);
+  return true;
 }
 
 function scheduleCorePrewarm() {
   if (hasPrewarmedCore) return;
+  if (!hasAuthenticatedSession || isQuitting) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  // If launched minimized to tray, defer pre-warming until the user actually opens the window
+  if (!mainWindow.isVisible() || mainWindow.isMinimized()) return;
   hasPrewarmedCore = true;
-  // Wait until Home settles so we never starve WordPress PHP-FPM during startup; pre-warm Registrations only (hover/mousedown covers all other tabs)
-  const t = setTimeout(() => {
-    if (tabPool.size < MAX_WARM_TABS) {
-      warmTabInBackground("registrations");
+
+  const limit = getCorePrewarmTargetCount();
+  const targets = CORE_PREWARM_QUEUE
+    .filter((k) => k !== activeTab && k !== splitTab && ROUTES[k] && !tabPool.has(k))
+    .slice(0, limit);
+  if (!targets.length) return;
+
+  const runStep = (idx, retries) => {
+    if (idx >= targets.length || isQuitting || !hasAuthenticatedSession) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (tabPool.size >= getMaxWarmTabs()) return;
+
+    // Never compete with an active user-initiated navigation or Split View drag — back off smoothly
+    if (splitDragActive || hasAnyTabLoading() || (net && typeof net.isOnline === "function" && !net.isOnline())) {
+      if (retries < 3) {
+        const retryT = setTimeout(() => runStep(idx, retries + 1), 4000);
+        prewarmTimers.push(retryT);
+      }
+      return;
     }
-  }, 6500);
-  prewarmTimers.push(t);
+
+    const key = targets[idx];
+    const started = warmTabInBackground(key, true);
+    const nextDelay = started ? 6000 : 1200;
+    if (idx + 1 < targets.length) {
+      const nextT = setTimeout(() => runStep(idx + 1, 0), nextDelay);
+      prewarmTimers.push(nextT);
+    }
+  };
+
+  // Let initial active tab settle cleanly before warming the first daily module
+  const firstT = setTimeout(() => runStep(0, 0), 4500);
+  prewarmTimers.push(firstT);
 }
 
 function switchToTab(tabKey, overrideUrl) {
@@ -3937,6 +4088,9 @@ function showAndFocusMain() {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+  if (hasAuthenticatedSession && !hasPrewarmedCore) {
+    scheduleCorePrewarm();
+  }
 }
 
 let nativeThemeBound = false;
@@ -3983,14 +4137,121 @@ function configureSession(ses) {
   );
 
   // Grant mic/camera/notifications/clipboard strictly to zenvarex.com (Vera Voice & WebRTC Live Calls)
-  ses.setPermissionRequestHandler((webContents, permission, callback) => {
-    const url = webContents ? webContents.getURL() : "";
+  ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const url = (details && details.requestingUrl) ? String(details.requestingUrl) : (webContents ? webContents.getURL() : "");
     const allowed = ["notifications", "media", "microphone", "camera", "display-capture", "clipboard-read", "clipboard-sanitized-write"];
-    if (allowed.includes(permission) && isPrimarySiteUrl(url)) {
-      return callback(true);
+    if (!allowed.includes(permission) || !isPrimarySiteUrl(url)) {
+      return callback(false);
     }
-    callback(false);
+    if (process.platform === "darwin" && systemPreferences && typeof systemPreferences.askForMediaAccess === "function") {
+      const wantsAudio = permission === "microphone" || (permission === "media" && (!details || !Array.isArray(details.mediaTypes) || details.mediaTypes.includes("audio")));
+      const wantsVideo = permission === "camera" || (permission === "media" && (!details || !Array.isArray(details.mediaTypes) || details.mediaTypes.includes("video")));
+      if (wantsAudio || wantsVideo) {
+        (async () => {
+          try {
+            let ok = true;
+            if (wantsAudio) {
+              const st = systemPreferences.getMediaAccessStatus("microphone");
+              if (st !== "granted") {
+                const granted = await systemPreferences.askForMediaAccess("microphone");
+                if (!granted) ok = false;
+              }
+            }
+            if (wantsVideo) {
+              const st = systemPreferences.getMediaAccessStatus("camera");
+              if (st !== "granted") {
+                const granted = await systemPreferences.askForMediaAccess("camera");
+                if (!granted && !wantsAudio) ok = false;
+              }
+            }
+            callback(ok);
+          } catch (_) {
+            callback(true);
+          }
+        })();
+        return;
+      }
+    }
+    callback(true);
   });
+
+  // Native Desktop Screen & Window Share Picker for WebRTC getDisplayMedia() (strictly zenvarex.com)
+  if (typeof ses.setDisplayMediaRequestHandler === "function") {
+    ses.setDisplayMediaRequestHandler(
+      async (request, callback) => {
+        const frameUrl = (request && request.frame && request.frame.url) ? String(request.frame.url) : "";
+        if (!isPrimarySiteUrl(frameUrl)) {
+          callback({});
+          return;
+        }
+        try {
+          const rawSources = await desktopCapturer.getSources({
+            types: ["screen", "window"],
+            thumbnailSize: { width: 0, height: 0 }
+          });
+          const screens = [];
+          const windows = [];
+          for (const s of (rawSources || [])) {
+            if (!s || !s.id) continue;
+            const nm = String(s.name || "").trim();
+            if (!nm || nm === "Quick Vera") continue;
+            if (String(s.id).startsWith("screen:")) screens.push(s);
+            else windows.push(s);
+          }
+          const allSources = screens.concat(windows);
+          if (!allSources.length) {
+            callback({});
+            return;
+          }
+          const grantSource = (src) => {
+            const resp = { video: src };
+            if (request && request.audioRequested && process.platform === "win32") {
+              resp.audio = "loopback";
+            }
+            callback(resp);
+          };
+          if (allSources.length === 1 || !mainWindow || mainWindow.isDestroyed()) {
+            grantSource(allSources[0]);
+            return;
+          }
+          let settled = false;
+          const finish = (src) => {
+            if (settled) return;
+            settled = true;
+            if (src) grantSource(src);
+            else callback({});
+          };
+          const menuItems = [];
+          if (screens.length) {
+            menuItems.push({ label: "Share Entire Screen", enabled: false });
+            screens.forEach((s, idx) => {
+              const lbl = (s.name && s.name.length > 42) ? (s.name.slice(0, 41) + "…") : (s.name || `Screen ${idx + 1}`);
+              menuItems.push({ label: `🖥  ${lbl}`, click: () => finish(s) });
+            });
+          }
+          if (windows.length) {
+            if (menuItems.length) menuItems.push({ type: "separator" });
+            menuItems.push({ label: "Share Application Window", enabled: false });
+            windows.slice(0, 12).forEach((w) => {
+              const lbl = w.name.length > 48 ? (w.name.slice(0, 47) + "…") : w.name;
+              menuItems.push({ label: `▢  ${lbl}`, click: () => finish(w) });
+            });
+          }
+          menuItems.push({ type: "separator" }, { label: "Cancel Screen Share", click: () => finish(null) });
+          const pickerMenu = Menu.buildFromTemplate(menuItems);
+          pickerMenu.popup({
+            window: mainWindow,
+            callback: () => {
+              setTimeout(() => finish(null), 60);
+            }
+          });
+        } catch (_) {
+          callback({});
+        }
+      },
+      { useSystemPicker: true }
+    );
+  }
 
   ses.on("will-download", (_event, item) => {
     const downloadsDir = app.getPath("downloads");
@@ -4182,7 +4443,7 @@ function createTray() {
   const rebuildTray = () => {
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
-      { label: `Quick Vera Launcher (${modLbl}Shift+V)`, click: () => toggleQuickVeraWindow(true) },
+      { label: `Quick Vera Launcher (${process.platform === "darwin" ? "⌘⌥V" : "Ctrl+Alt+V"})`, click: () => toggleQuickVeraWindow(true) },
       { label: "Take Spotlight Tour", click: () => startSpotlightTour() },
       { type: "separator" },
       { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
@@ -4314,7 +4575,7 @@ function createWindow(startHidden) {
         submenu: [
           { role: "about" },
           { type: "separator" },
-          { label: "Settings...", accelerator: "CmdOrCtrl+,", click: () => { resetTransientSplitUI(true); settingsOpen = true; shortcutsOpen = false; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
+          { label: "Settings...", accelerator: "CmdOrCtrl+,", click: () => { resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = !settingsOpen; if (settingsOpen) collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
           { label: "Check for Updates...", click: () => checkForUpdatesNow(true) },
           { type: "separator" },
           { role: "services" },
@@ -4574,8 +4835,9 @@ if (!gotLock) {
 // Hardened IPC Handlers (every channel enforces strict senderFrame origin validation)
 ipcMain.on("zx-shell-ready", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
+  lastPushedShellJson = "";
   updateAllViewBounds();
-  pushShellState();
+  flushShellStateNow();
 });
 
 ipcMain.on("zx-open-route", (ev, key) => {
