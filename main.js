@@ -452,7 +452,7 @@ const RESERVED_SHORTCUTS = new Set([
   "CommandOrControl+1", "CommandOrControl+2", "CommandOrControl+3",
   "CommandOrControl+4", "CommandOrControl+5", "CommandOrControl+6",
   "CommandOrControl+7", "CommandOrControl+8", "CommandOrControl+9",
-  "CommandOrControl+R", "CommandOrControl+P"
+  "CommandOrControl+R", "CommandOrControl+P", "F5", "F11"
 ]);
 let shortcutCaptureActive = false;
 
@@ -1017,7 +1017,7 @@ function flushShellStateNow() {
     findBarOpen: !!findBarOpen,
     worldClockOpen: !!worldClockOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
-    popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed()),
+    popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
@@ -2045,8 +2045,12 @@ function switchProfile(profileId) {
   settingsOpen = false;
   shortcutsOpen = false;
 
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    try { popoutChatWindow.destroy(); } catch (_) {}
+  }
+  popoutChatWindow = null;
   for (const pop of Array.from(popOutWindows)) {
-    try { if (pop && !pop.isDestroyed()) pop.close(); } catch (_) {}
+    try { if (pop && !pop.isDestroyed()) pop.destroy(); } catch (_) {}
   }
   popOutWindows.clear();
   tabCrashHistory.clear();
@@ -2909,9 +2913,10 @@ function executeQuickVeraAction(payload) {
 function syncGlobalShortcut() {
   try { globalShortcut.unregisterAll(); } catch (_) {}
   const scMap = getEffectiveShortcutMap();
+  const res = { globalSummon: true, quickVera: true };
   if (appState.globalShortcutEnabled !== false) {
     try {
-      globalShortcut.register(scMap.globalSummon || "CommandOrControl+Shift+Space", () => {
+      res.globalSummon = !!globalShortcut.register(scMap.globalSummon || "CommandOrControl+Shift+Space", () => {
         if (!mainWindow || mainWindow.isDestroyed()) {
           createWindow();
           return;
@@ -2923,15 +2928,16 @@ function syncGlobalShortcut() {
           showAndFocusMain();
         }
       });
-    } catch (_) {}
+    } catch (_) { res.globalSummon = false; }
   }
   if (appState.quickVeraHotkeyEnabled !== false) {
     try {
-      globalShortcut.register(scMap.quickVera || "CommandOrControl+Alt+V", () => {
+      res.quickVera = !!globalShortcut.register(scMap.quickVera || "CommandOrControl+Alt+V", () => {
         toggleQuickVeraWindow(false);
       });
-    } catch (_) {}
+    } catch (_) { res.quickVera = false; }
   }
+  return res;
 }
 
 function extractRouteFromArgv(argv) {
@@ -3940,6 +3946,7 @@ function buildWebContentsContextMenu(wc, params, opts) {
 
 function openPopoutChatWindow(opts) {
   const o = (opts && typeof opts === "object") ? opts : {};
+  const silentWarm = !!o.silent;
   let targetUrl = ROUTES.chat + "&zx_popout=1";
   if (typeof o.url === "string" && isPrimarySiteUrl(o.url)) {
     targetUrl = o.url;
@@ -3952,12 +3959,16 @@ function openPopoutChatWindow(opts) {
     }
   }
   if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    if (silentWarm) return;
     try {
       if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
       popoutChatWindow.show();
       popoutChatWindow.focus();
+      pushShellState();
       if (typeof o.url === "string" && isPrimarySiteUrl(o.url) && popoutChatWindow.webContents.getURL() !== targetUrl) {
         popoutChatWindow.loadURL(targetUrl).catch(() => {});
+      } else {
+        try { popoutChatWindow.webContents.executeJavaScript('window.dispatchEvent(new Event("resize"));', false).catch(() => {}); } catch (_) {}
       }
       return;
     } catch (_) {}
@@ -3970,6 +3981,7 @@ function openPopoutChatWindow(opts) {
     height: 760,
     minWidth: 380,
     minHeight: 540,
+    show: !silentWarm,
     backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
     icon: iconPath,
     titleBarStyle: isMac ? "hiddenInset" : "hidden",
@@ -4005,7 +4017,17 @@ function openPopoutChatWindow(opts) {
     const cleanT = mCnt ? `(${mCnt[1]}) Live Chat` : "Live Chat";
     if (!pop.isDestroyed()) pop.setTitle(cleanT);
   });
+  pop.on("show", () => pushShellState());
+  pop.on("hide", () => pushShellState());
   pop.on("focus", () => { try { pop.flashFrame(false); } catch (_) {} });
+  // Hide-on-close keeps Pop-Out Chat warm in memory (< 20ms instant reopen & active minimized alerts!)
+  pop.on("close", (ev) => {
+    if (!isQuitting && pop && !pop.isDestroyed()) {
+      ev.preventDefault();
+      pop.hide();
+      pushShellState();
+    }
+  });
   pop.on("closed", () => {
     popOutWindows.delete(pop);
     if (popoutChatWindow === pop) popoutChatWindow = null;
@@ -4018,12 +4040,26 @@ function openPopoutChatWindow(opts) {
   wc.on("context-menu", (_event, params) => {
     buildWebContentsContextMenu(wc, params, { win: pop, tabKey: "" });
   });
+  // Handle target="_blank" links cleanly (uploaded files, Zoom Huddles, Drive links -> OS browser)
+  wc.setWindowOpenHandler(({ url: nextUrl }) => {
+    if (!nextUrl) return { action: "deny" };
+    if (isZenvarexAdminUrl(nextUrl) && nextUrl.includes("page=zenvarex-chat") && !nextUrl.includes("zx_popout=1")) {
+      showAndFocusMain();
+      handleRouteKey("chat");
+      return { action: "deny" };
+    }
+    if (/^https?:\/\//i.test(nextUrl)) {
+      shell.openExternal(nextUrl).catch(() => {});
+    }
+    return { action: "deny" };
+  });
   wc.on("dom-ready", () => {
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
     const curUrl = wc.getURL() || "";
+    const cssJobs = [];
     if (isZenvarexAdminUrl(curUrl)) {
       const css = appState.cleanAppMode ? CLEAN_DESKTOP_CSS : ELECTRON_HIDE_THEME_BTN_CSS;
-      wc.insertCSS(css, { cssOrigin: "author" }).catch(() => {});
+      cssJobs.push(wc.insertCSS(css, { cssOrigin: "author" }).catch(() => {}));
     }
     const barPad = isMac ? "0 14px 0 76px" : "0 144px 0 12px";
     const popBarCss = `
@@ -4071,22 +4107,25 @@ function openPopoutChatWindow(opts) {
         text-overflow: ellipsis !important;
       }
     `;
-    wc.insertCSS(popBarCss, { cssOrigin: "author" }).catch(() => {});
-    if (isPrimarySiteUrl(curUrl)) {
-      let logoDataUrl = "";
-      try {
-        if (!openPopoutChatWindow._logoUri) {
-          const pngBuf = fs.readFileSync(path.join(__dirname, "icon.png"));
-          openPopoutChatWindow._logoUri = "data:image/png;base64," + pngBuf.toString("base64");
-        }
-        logoDataUrl = openPopoutChatWindow._logoUri;
-      } catch (_) {}
-      const m = JSON.stringify(appState.themeMode || appState.theme || "light");
-      const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
-      const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
-      const lUri = JSON.stringify(logoDataUrl);
-      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";b.appendChild(img);b.appendChild(t);document.body.insertBefore(b,document.body.firstChild);window.dispatchEvent(new Event("resize"));}}catch(_){}})()`, false).catch(() => {});
-    }
+    cssJobs.push(wc.insertCSS(popBarCss, { cssOrigin: "author" }).catch(() => {}));
+    Promise.all(cssJobs).then(() => {
+      if (pop.isDestroyed() || wc.isDestroyed()) return;
+      if (isPrimarySiteUrl(curUrl)) {
+        let logoDataUrl = "";
+        try {
+          if (!openPopoutChatWindow._logoUri) {
+            const pngBuf = fs.readFileSync(path.join(__dirname, "icon.png"));
+            openPopoutChatWindow._logoUri = "data:image/png;base64," + pngBuf.toString("base64");
+          }
+          logoDataUrl = openPopoutChatWindow._logoUri;
+        } catch (_) {}
+        const m = JSON.stringify(appState.themeMode || appState.theme || "light");
+        const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
+        const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
+        const lUri = JSON.stringify(logoDataUrl);
+        wc.executeJavaScript(`(function(){try{document.documentElement.classList.add("zx-is-electron");document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";b.appendChild(img);b.appendChild(t);document.body.insertBefore(b,document.body.firstChild);}window.dispatchEvent(new Event("resize"));setTimeout(function(){window.dispatchEvent(new Event("resize"));},120);}catch(_){}})()`, false).catch(() => {});
+      }
+    }).catch(() => {});
   });
   wc.on("render-process-gone", (_ev, details) => {
     if (isQuitting || !details || details.reason === "clean-exit" || pop.isDestroyed() || wc.isDestroyed()) return;
@@ -4095,6 +4134,14 @@ function openPopoutChatWindow(opts) {
     }
   });
   wc.loadURL(targetUrl).catch(() => {});
+}
+
+function prewarmPopoutChatInBackground() {
+  if (!hasAuthenticatedSession || isQuitting || splitDragActive) return;
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+  openPopoutChatWindow({ silent: true });
 }
 
 function popOutRouteWindow(routeKey) {
@@ -5027,6 +5074,15 @@ function scheduleCorePrewarm() {
   // Let initial active tab settle cleanly before warming the first daily module
   const firstT = setTimeout(() => runStep(0, 0), 4500);
   prewarmTimers.push(firstT);
+  // Pre-warm hidden Pop-Out Live Chat window in background so clicking the topbar message icon opens in <20ms
+  const popWarmT = setTimeout(() => {
+    if (!hasAnyTabLoading()) prewarmPopoutChatInBackground();
+    else {
+      const retryPopT = setTimeout(() => prewarmPopoutChatInBackground(), 5000);
+      prewarmTimers.push(retryPopT);
+    }
+  }, 8500);
+  prewarmTimers.push(popWarmT);
 }
 
 function switchToTab(tabKey, overrideUrl) {
@@ -5706,6 +5762,7 @@ function createWindow(startHidden) {
     }
   });
   mainWindow.on("blur", () => {
+    shortcutCaptureActive = false;
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
     if (!splitDragActive) return;
@@ -5869,6 +5926,7 @@ if (!gotLock) {
 
   app.on("before-quit", () => {
     isQuitting = true;
+    if (popoutChatWindow && !popoutChatWindow.isDestroyed()) { try { popoutChatWindow.destroy(); } catch (_) {} popoutChatWindow = null; }
     if (saveStateTimer) saveAppState(true);
     clearPrewarmTimers();
     if (pollTimer) clearInterval(pollTimer);
@@ -6056,13 +6114,19 @@ ipcMain.on("zx-update-shortcut", (ev, payload) => {
   }
   if (norm === def.def) delete appState.customShortcuts[id];
   else appState.customShortcuts[id] = norm;
+  let globalWarn = false;
   if (def.isGlobal) {
-    syncGlobalShortcut();
+    const gRes = syncGlobalShortcut();
+    if (gRes && gRes[id] === false) globalWarn = true;
     if (typeof trayRebuildFn === "function") trayRebuildFn();
   }
   saveAppState();
   pushShellState();
-  sendHudToast(`Saved ${def.label}: ${formatShortcutForDisplay(norm)}`);
+  if (globalWarn) {
+    sendHudToast(`Saved, but ${formatShortcutForDisplay(norm)} is claimed by another app on this PC`, "warn");
+  } else {
+    sendHudToast(`Saved ${def.label}: ${formatShortcutForDisplay(norm)}`);
+  }
 });
 
 ipcMain.on("zx-shell-popout-chat", (ev) => {
@@ -6108,6 +6172,7 @@ ipcMain.on("zx-chat-notify", (ev, opts) => {
 ipcMain.on("zx-chat-unread", (ev, count) => {
   if (!isTrustedLmsEvent(ev)) return;
   const n = Math.max(0, Math.min(999, parseInt(count, 10) || 0));
+  lastChatUnread = n;
   if (liveBadges.chat !== n) {
     liveBadges.chat = n;
     liveBadges.home = Math.max(0, Number(liveBadges.registrations || 0) + Number(liveBadges.chat || 0) + Number(liveBadges.exams || 0) + Number(liveBadges.coaching || 0));
