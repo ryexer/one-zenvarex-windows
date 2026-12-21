@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.8)
+# One Zenvarex — Windows Executive Desktop App (v3.2.9)
+
+## What's New in v3.2.9 (Centralized Live Chat Alerts Setting + Manually Editable Keyboard Shortcuts + 6 New Quick Shortcuts)
+- **Live Chat Alerts & Chime Moved to Desktop Settings (`shell.html`, `main.js`, `preload.js`):** Added a dedicated **Live Chat Alerts & Chime** toggle + **Test** button under **Desktop Autonomy & Settings → Autonomous Alerts & Shortcuts**, live-synced across all open LMS tabs and the Pop-Out Chat window (`data-zx-chat-alerts`). Pairs with LMS `v18.10.83` (which removes the redundant `Alerts ON` pill from the Live Chat module header).
+- **Manually Editable Keyboard Shortcuts (`shell.html`, `main.js`, `preload.js`):** Turned the Keyboard Shortcuts panel (`F1`) into a live keybinding editor — click any shortcut pill to record a custom combo (both in-app shortcuts and system-wide global hotkeys like Quick-Summon & Quick-Vera), with automatic Poka-Yoke guards blocking unmodified typing keys, reserved OS combos (`Ctrl+C/V/W/Q`), and duplicate collisions, plus per-shortcut `↺` and **Reset Defaults** buttons.
+- **Fixed `Ctrl+Shift+M` Conflict & Added 6 New Shortcuts (`main.js`):** Moved Pop-Out Live Chat to **`Ctrl+Shift+C`** (keeping **`Ctrl+Shift+M`** on Master Schedule Radar) and added **`Ctrl+Shift+S`** (Swap Split Panes), **`Ctrl+Shift+G`** (Registrations), **`Ctrl+Shift+U`** (Automations), **`Ctrl+Shift+B`** (Smart Backup), and **`Ctrl+Shift+E`** (Card App).
 
 ## What's New in v3.2.8 (Top Titlebar Message / Pop-Out Live Chat Icon + Live Unread Badge)
 - **Top Titlebar Message Icon (`shell.html`, `preload.js`, `main.js`):** Added a dedicated **Pop-Out Live Chat** message icon (`#btn-popout-chat`, shortcut `Ctrl+Shift+M`) directly in the One Zenvarex Desktop top titlebar beside Split View, with a live red unread badge (`#zxd-top-chat-badge`) and active cyan highlight while the Pop-Out Chat window is open. Pairs with LMS `v18.10.82` (which removes the redundant pop-out icon from the Live Chat module header).

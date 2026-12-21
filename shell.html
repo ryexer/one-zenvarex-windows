@@ -1252,6 +1252,54 @@
       border-color: #2b465c;
       color: #67e8f9;
     }
+    .zxd-hk-acts { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .zxd-hk-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease, color .14s ease;
+    }
+    .zxd-hk-btn:hover { border-color: #15bdd3; color: #0369a1; background: #f0fbfe; }
+    .zxd-hk-btn.is-custom { border-color: rgba(21, 189, 211, 0.55); background: #e6f9fc; color: #0369a1; }
+    .zxd-hk-btn.is-rec {
+      border-color: #15bdd3;
+      background: #06bcd3;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.28);
+    }
+    .zxd-hk-rst {
+      width: 24px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid #e2e8f0;
+      background: transparent;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .zxd-hk-rst:hover { border-color: #cbd5e1; color: #0f172a; background: #f1f5f9; }
+    html[data-zx-theme="dark"] .zxd-hk-btn { background: #162b3b; border-color: #2b465c; color: #e2e8f0; }
+    html[data-zx-theme="dark"] .zxd-hk-btn:hover, html[data-zx-theme="dark"] .zxd-hk-btn.is-custom { background: rgba(21, 189, 211, 0.18); border-color: #15bdd3; color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-hk-btn.is-rec { background: #06bcd3; border-color: #67e8f9; color: #04151f; }
+    html[data-zx-theme="dark"] .zxd-hk-rst { border-color: #2b465c; color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-hk-rst:hover { background: #1e3548; color: #ffffff; }
 
 
     /* Active Workspace Profile Pill (shown cleanly in topbar when on Facilitator or Sandbox) */
@@ -2079,7 +2127,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.8</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.9</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2124,7 +2172,7 @@
         <kbd>Ctrl+K</kbd>
       </button>
 
-      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Pop Out Live Chat Window (Ctrl+Shift+M — notifies when minimized)">
+      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Pop Out Live Chat Window (Ctrl+Shift+C — notifies when minimized)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
       </button>
@@ -2449,49 +2497,29 @@
     </button>
   </div>
 
-  <!-- Keyboard Shortcuts Cheat Sheet Overlay (F1 / Ctrl+?) -->
+  <!-- Keyboard Shortcuts & Custom Keybindings Overlay (F1 / Ctrl+Shift+/) -->
   <section id="zxd-shortcuts-panel" class="zxd-shortcuts-panel" aria-label="Keyboard Shortcuts">
     <div class="zxd-set-wrap">
       <div class="zxd-set-hdr">
         <div>
-          <h2>Keyboard Shortcuts &amp; Desktop Tips</h2>
-          <p>Quick reference for navigating modules, multitasking windows, Vera Command, and search.</p>
+          <h2>Keyboard Shortcuts &amp; Custom Keybindings</h2>
+          <p>Click any shortcut badge to record a custom key combo (Esc to cancel · conflicts are blocked automatically).</p>
         </div>
-        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" id="btn-shortcuts-tour" class="zxd-set-btn is-primary">Take Spotlight Tour</button><button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button></div>
+        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-shortcuts-reset-all" class="zxd-set-btn" title="Restore all shortcuts to defaults">Reset Defaults</button>
+          <button type="button" id="btn-shortcuts-tour" class="zxd-set-btn is-primary">Take Spotlight Tour</button>
+          <button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button>
+        </div>
       </div>
 
-      <div class="zxd-set-grid">
-        <div class="zxd-set-card">
-          <h3 class="zxd-set-card-t">Navigation &amp; Tabs</h3>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Core Modules (Home → Courses)</strong><span>Jump directly to any Core Operations tab</span></div><span class="zxd-hk-kbd">Ctrl+1 – 9</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Switch to Previous Tab</strong><span>Flip back and forth between last two modules</span></div><span class="zxd-hk-kbd">Ctrl+Tab</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>In-Window Split View</strong><span>Drag a sidebar module, Alt+Click, drag divider, or press Ctrl+\</span></div><span class="zxd-hk-kbd">Ctrl+\</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Filter Sidebar Modules</strong><span>Type to jump across all 22 modules</span></div><span class="zxd-hk-kbd">Ctrl+/</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Master Schedule / Analytics</strong><span>Direct jump to Radar or Core Analytics</span></div><span class="zxd-hk-kbd">Ctrl+Shift+M / A</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Back / Forward in Tab</strong><span>Navigate history inside active module</span></div><span class="zxd-hk-kbd">Alt+← / →</span></div>
-        </div>
+      <div id="zxd-shortcuts-grid" class="zxd-set-grid"></div>
 
-        <div class="zxd-set-card">
-          <h3 class="zxd-set-card-t">Vera AI, Search &amp; Display</h3>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Open Vera Command AI</strong><span>Available from any module or titlebar</span></div><span class="zxd-hk-kbd">Ctrl+K</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Find in Current Page</strong><span>Search rosters, tables, or logs inside active tab</span></div><span class="zxd-hk-kbd">Ctrl+F</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Floating Quick-Vera Bar</strong><span>Spotlight-style AI command, clipboard &amp; file triage anywhere on your desktop</span></div><span class="zxd-hk-kbd">Ctrl+Alt+V</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global Quick-Summon</strong><span>Focus or hide One Zenvarex from any Windows app</span></div><span class="zxd-hk-kbd">Ctrl+Shift+Space</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Zoom In / Out / Reset</strong><span>Synced across all tabs &amp; saved on restart</span></div><span class="zxd-hk-kbd">Ctrl + / - / 0</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Global World Clock Strip</strong><span>Compare pinned international cohort timezones live</span></div><span class="zxd-hk-kbd">Ctrl+Shift+T</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Switch Theme (Light / Dark)</strong><span>Syncs instantly across all 22 modules, Split View &amp; Quick-Vera</span></div><span class="zxd-hk-kbd">Ctrl+Shift+L</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Sidebar / Fullscreen / Settings</strong><span>Collapse rail, edge-to-edge mode, or settings</span></div><span class="zxd-hk-kbd">Ctrl+B · F11 · Ctrl+,</span></div>
-        </div>
-
+      <div class="zxd-set-grid" style="margin-top:14px;">
         <div class="zxd-set-card is-full">
-          <h3 class="zxd-set-card-t">Multi-Monitor &amp; Power Tips</h3>
-          <div class="zxd-set-row">
-            <div class="zxd-set-row-l">
-              <strong>Right-Click Any Sidebar Module</strong>
-              <span>Reload a tab in the background, copy its direct link, open in your browser, or <b>Pop Out in New Window</b> to dock Live Chat or Master Schedule on a second monitor.</span>
-            </div>
-            <span class="zxd-hk-kbd">Right-Click</span>
-          </div>
+          <h3 class="zxd-set-card-t">Built-In System Controls &amp; Multi-Monitor Tips</h3>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Core Modules (Home → Courses)</strong><span>Jump directly to any of the first 9 Core Operations tabs</span></div><span class="zxd-hk-kbd">Ctrl+1 – 9</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Previous Tab · Back / Forward · Zoom</strong><span>Flip recent tabs, navigate module history, or scale display</span></div><span class="zxd-hk-kbd">Ctrl+Tab · Alt+←/→ · Ctrl +/-/0</span></div>
+          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Reload · Fullscreen · Help · Right-Click Module</strong><span>Quick refresh, edge-to-edge mode, or pop out any tab to a second monitor</span></div><span class="zxd-hk-kbd">F5 · F11 · F1 · Right-Click</span></div>
         </div>
       </div>
     </div>
@@ -2549,9 +2577,19 @@
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
               <strong>Proactive Desktop Toasts</strong>
-              <span>Native Windows alerts for signups, proofs &amp; Live Chat</span>
+              <span>Master Windows alerts for signups, proofs &amp; queues</span>
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-notif" /><i></i></label>
+          </div>
+          <div class="zxd-set-row">
+            <div class="zxd-set-row-l">
+              <strong>Live Chat Alerts &amp; Chime</strong>
+              <span>Popup notifications &amp; sound for Direct &amp; Team chat (incl. minimized Pop-Out)</span>
+            </div>
+            <div class="zxd-set-seg">
+              <button type="button" class="zxd-set-btn" id="btn-test-chat-alert" title="Send a test Live Chat notification">Test</button>
+              <label class="zxd-sw" style="margin-left:4px;"><input type="checkbox" id="set-chat-alerts" /><i></i></label>
+            </div>
           </div>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
@@ -2563,7 +2601,7 @@
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
               <strong>Global Quick-Summon Hotkey</strong>
-              <span>Press Ctrl+Shift+Space from any app to focus/hide</span>
+              <span id="set-global-hk-desc">Press Ctrl+Shift+Space from any app to focus/hide</span>
             </div>
             <label class="zxd-sw"><input type="checkbox" id="set-global-hk" /><i></i></label>
           </div>
@@ -2595,7 +2633,7 @@
           <h3 class="zxd-set-card-t">AI-Native Copilot &amp; Encrypted Offline Resilience</h3>
           <div class="zxd-set-row">
             <div class="zxd-set-row-l">
-              <strong>Floating Quick-Vera Launcher (Ctrl+Alt+V)</strong>
+              <strong id="set-qv-hk-title">Floating Quick-Vera Launcher (Ctrl+Alt+V)</strong>
               <span>Summon Vera over Zoom, Excel, or Outlook with automatic clipboard ref detection &amp; drag-and-drop receipt triage</span>
             </div>
             <div class="zxd-set-seg">
@@ -2728,7 +2766,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.6 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.9 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2892,6 +2930,14 @@
       const setStartHome = document.getElementById("set-start-home");
       const setStartApp = document.getElementById("set-start-app");
       const setNotif = document.getElementById("set-notif");
+      const setChatAlerts = document.getElementById("set-chat-alerts");
+      const btnTestChatAlert = document.getElementById("btn-test-chat-alert");
+      const shortcutsGrid = document.getElementById("zxd-shortcuts-grid");
+      const btnShortcutsResetAll = document.getElementById("btn-shortcuts-reset-all");
+      const setGlobalHkDesc = document.getElementById("set-global-hk-desc");
+      const setQvHkTitle = document.getElementById("set-qv-hk-title");
+      let recordingShortcutId = "";
+      let latestShortcuts = [];
       const setClassRem = document.getElementById("set-class-rem");
       const setGlobalHk = document.getElementById("set-global-hk");
       const setQvHk = document.getElementById("set-qv-hk");
@@ -3395,6 +3441,108 @@
       setStartHome.addEventListener("click", () => api.updateSettings({ startupRoute: "home" }));
       setStartApp.addEventListener("click", () => api.updateSettings({ startupRoute: "app" }));
       setNotif.addEventListener("change", () => api.updateSettings({ desktopNotifications: !!setNotif.checked }));
+
+      function stopShortcutRecording() {
+        if (!recordingShortcutId) return;
+        recordingShortcutId = "";
+        if (typeof api.setShortcutCapture === "function") api.setShortcutCapture(false);
+        renderShortcutsEditor(latestShortcuts);
+      }
+      function keyEventToAcc(ev) {
+        const key = String(ev.key || "");
+        const code = String(ev.code || "").toLowerCase();
+        if (key === "Control" || key === "Shift" || key === "Alt" || key === "Meta") return "";
+        let tok = "";
+        if (key === " " || code === "space") tok = "Space";
+        else if (code === "slash" || key === "?" || key === "/") tok = "/";
+        else if (code === "backslash" || key === "\\") tok = "\\";
+        else if (code === "comma" || key === ",") tok = ",";
+        else if (/^F([2-9]|1[0-2])$/i.test(key)) tok = key.toUpperCase();
+        else if (/^[a-z0-9]$/i.test(key)) tok = key.toUpperCase();
+        if (!tok) return "";
+        const isFn = /^F([2-9]|1[0-2])$/.test(tok);
+        const hasCmd = !!(ev.ctrlKey || ev.metaKey);
+        const hasAlt = !!ev.altKey;
+        const hasShift = !!ev.shiftKey;
+        if (!isFn && !hasCmd && !hasAlt) return "";
+        const parts = [];
+        if (hasCmd) parts.push("CommandOrControl");
+        if (hasAlt) parts.push("Alt");
+        if (hasShift) parts.push("Shift");
+        parts.push(tok);
+        return parts.join("+");
+      }
+      function renderShortcutsEditor(list) {
+        if (!shortcutsGrid || !Array.isArray(list)) return;
+        latestShortcuts = list;
+        const groups = [
+          { key: "core",   title: "Live Chat, Vera & Multitasking" },
+          { key: "nav",    title: "Quick Module Jumps" },
+          { key: "global", title: "Global System-Wide Hotkeys" },
+          { key: "util",   title: "Window, Theme & Utilities" }
+        ];
+        const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        shortcutsGrid.innerHTML = groups.map((g) => {
+          const items = list.filter((x) => x.group === g.key);
+          if (!items.length) return "";
+          return '<div class="zxd-set-card"><h3 class="zxd-set-card-t">' + escH(g.title) + '</h3>' + items.map((sc) => {
+            const isRec = recordingShortcutId === sc.id;
+            const cls = "zxd-hk-btn" + (isRec ? " is-rec" : (sc.isCustom ? " is-custom" : ""));
+            const lbl = isRec ? "Press keys…" : sc.display;
+            const rst = sc.isCustom ? '<button type="button" class="zxd-hk-rst" data-hk-rst="' + escH(sc.id) + '" title="Reset to default">&#8634;</button>' : "";
+            return '<div class="zxd-set-row"><div class="zxd-set-row-l"><strong>' + escH(sc.label) + '</strong><span>' + escH(sc.desc) + '</span></div><div class="zxd-hk-acts"><button type="button" class="' + cls + '" data-hk-edit="' + escH(sc.id) + '" title="Click to assign a custom shortcut">' + escH(lbl) + '</button>' + rst + '</div></div>';
+          }).join("") + '</div>';
+        }).join("");
+        shortcutsGrid.querySelectorAll("[data-hk-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-hk-edit") || "";
+            if (recordingShortcutId === id) { stopShortcutRecording(); return; }
+            recordingShortcutId = id;
+            if (typeof api.setShortcutCapture === "function") api.setShortcutCapture(true);
+            renderShortcutsEditor(latestShortcuts);
+          });
+        });
+        shortcutsGrid.querySelectorAll("[data-hk-rst]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            stopShortcutRecording();
+            if (typeof api.updateShortcut === "function") api.updateShortcut({ id: btn.getAttribute("data-hk-rst"), reset: true });
+          });
+        });
+        const byId = {};
+        list.forEach((x) => { byId[x.id] = x.display; });
+        if (btnPopoutChat && byId.popoutChat) btnPopoutChat.title = "Pop Out Live Chat Window (" + byId.popoutChat + " — notifies when minimized)";
+        if (btnSplit && byId.toggleSplit) btnSplit.title = "Toggle In-Window Split View (" + byId.toggleSplit + ")";
+        if (btnVera && byId.openVera) {
+          const kbd = btnVera.querySelector("kbd");
+          if (kbd) kbd.textContent = byId.openVera;
+        }
+        if (setGlobalHkDesc && byId.globalSummon) setGlobalHkDesc.textContent = "Press " + byId.globalSummon + " from any app to focus/hide";
+        if (setQvHkTitle && byId.quickVera) setQvHkTitle.textContent = "Floating Quick-Vera Launcher (" + byId.quickVera + ")";
+      }
+      window.addEventListener("keydown", (ev) => {
+        if (!recordingShortcutId) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.key === "Escape") { stopShortcutRecording(); return; }
+        if (ev.key === "Backspace" || ev.key === "Delete") {
+          const id = recordingShortcutId;
+          stopShortcutRecording();
+          if (typeof api.updateShortcut === "function") api.updateShortcut({ id, reset: true });
+          return;
+        }
+        const acc = keyEventToAcc(ev);
+        if (!acc) return;
+        const id = recordingShortcutId;
+        stopShortcutRecording();
+        if (typeof api.updateShortcut === "function") api.updateShortcut({ id, accelerator: acc });
+      }, true);
+      if (btnShortcutsResetAll) btnShortcutsResetAll.addEventListener("click", () => {
+        stopShortcutRecording();
+        if (typeof api.updateShortcut === "function") api.updateShortcut({ resetAll: true });
+      });
+      if (setChatAlerts) setChatAlerts.addEventListener("change", () => api.updateSettings({ liveChatAlerts: !!setChatAlerts.checked }));
+      if (btnTestChatAlert) btnTestChatAlert.addEventListener("click", () => { if (typeof api.testChatAlert === "function") api.testChatAlert(); });
+
       setClassRem.addEventListener("change", () => api.updateSettings({ classReminders: !!setClassRem.checked }));
       setGlobalHk.addEventListener("change", () => api.updateSettings({ globalShortcutEnabled: !!setGlobalHk.checked }));
       if (setQvHk) setQvHk.addEventListener("change", () => api.updateSettings({ quickVeraHotkeyEnabled: !!setQvHk.checked }));
@@ -3581,6 +3729,9 @@
           setStartHidden.checked = !!st.settings.startMinimizedToTray;
           setMinTray.checked = !!st.settings.minimizeToTray;
           setNotif.checked = st.settings.desktopNotifications !== false;
+          if (setChatAlerts) setChatAlerts.checked = st.settings.liveChatAlerts !== false;
+          if (Array.isArray(st.settings.shortcuts)) renderShortcutsEditor(st.settings.shortcuts);
+          if (!st.shortcutsOpen && recordingShortcutId) stopShortcutRecording();
           setClassRem.checked = st.settings.classReminders !== false;
           setGlobalHk.checked = st.settings.globalShortcutEnabled !== false;
           if (setQvHk) setQvHk.checked = st.settings.quickVeraHotkeyEnabled !== false;

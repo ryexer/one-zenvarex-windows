@@ -413,6 +413,134 @@ let liveBadges = {
   coaching: 0
 };
 
+
+const SHORTCUT_DEFS = [
+  // Global System-Wide Hotkeys
+  { id: "globalSummon",     group: "global", label: "Global Quick-Summon",          desc: "Focus or hide One Zenvarex from any app",                    def: "CommandOrControl+Shift+Space", isGlobal: true },
+  { id: "quickVera",        group: "global", label: "Floating Quick-Vera Launcher", desc: "Spotlight-style AI command & clipboard triage anywhere",      def: "CommandOrControl+Alt+V",       isGlobal: true },
+  // Live Chat, Vera & Multitasking
+  { id: "popoutChat",       group: "core",   label: "Pop Out Live Chat Window",     desc: "Open or focus standalone Live Chat (notifies when minimized)", def: "CommandOrControl+Shift+C" },
+  { id: "openVera",         group: "core",   label: "Open Vera Command AI",         desc: "Summon Vera drawer inside the active module",                def: "CommandOrControl+K" },
+  { id: "toggleSplit",      group: "core",   label: "Toggle In-Window Split View",  desc: "Open or close side-by-side multitasking workspace",          def: "CommandOrControl+\\" },
+  { id: "swapSplit",        group: "core",   label: "Swap Split View Panes",        desc: "Flip left and right modules in Split View",                  def: "CommandOrControl+Shift+S" },
+  { id: "focusFilter",      group: "core",   label: "Filter Sidebar Modules",       desc: "Focus module quick-jump search across all 22 tabs",          def: "CommandOrControl+/" },
+  { id: "findInPage",       group: "core",   label: "Find in Current Page",         desc: "Search rosters, tables, or logs in active pane",             def: "CommandOrControl+F" },
+  // Quick Module Jumps
+  { id: "goHome",           group: "nav",    label: "Home (Action Inbox)",          desc: "Jump directly to Home Action Inbox",                         def: "CommandOrControl+Shift+H" },
+  { id: "goRegistrations",  group: "nav",    label: "Registrations & Proofs",       desc: "Jump directly to Training Registrations & Receipts",         def: "CommandOrControl+Shift+G" },
+  { id: "goMasterSchedule", group: "nav",    label: "Master Schedule Radar",        desc: "Jump directly to upcoming classes & coaching calendar",      def: "CommandOrControl+Shift+M" },
+  { id: "goAnalytics",      group: "nav",    label: "Core Analytics",               desc: "Jump directly to enrollment & revenue analytics",            def: "CommandOrControl+Shift+A" },
+  { id: "goAutomations",    group: "nav",    label: "Automations & Cron Hub",       desc: "Jump directly to autonomous lifecycle & reminders",          def: "CommandOrControl+Shift+U" },
+  { id: "goBackup",         group: "nav",    label: "Smart Backup & Vault",         desc: "Jump directly to database snapshots & health",               def: "CommandOrControl+Shift+B" },
+  { id: "goApp",            group: "nav",    label: "One Zenvarex Card App",        desc: "Jump directly to mobile-style executive card view",          def: "CommandOrControl+Shift+E" },
+  // Window, Theme & Utilities
+  { id: "worldClock",       group: "util",   label: "Global World Clock Strip",     desc: "Compare pinned international cohort timezones live",         def: "CommandOrControl+Shift+T" },
+  { id: "toggleTheme",      group: "util",   label: "Switch Theme (Light / Dark)",  desc: "Syncs globally across shell, modules, Split View & Vera",    def: "CommandOrControl+Shift+L" },
+  { id: "toggleSidebar",    group: "util",   label: "Collapse / Expand Sidebar",    desc: "Toggle compact icon-only left rail",                         def: "CommandOrControl+B" },
+  { id: "openSettings",     group: "util",   label: "Desktop Autonomy & Settings",  desc: "Open startup, alerts, zoom & diagnostics settings",          def: "CommandOrControl+," },
+  { id: "openShortcuts",    group: "util",   label: "Keyboard Shortcuts Panel",     desc: "View or customize all keyboard shortcuts",                   def: "CommandOrControl+Shift+/" },
+  { id: "hardReload",       group: "util",   label: "Hard Reload Active Pane",      desc: "Bypass cache and reload active tab or split pane",           def: "CommandOrControl+Shift+R" }
+];
+const SHORTCUT_DEF_MAP = Object.fromEntries(SHORTCUT_DEFS.map((d) => [d.id, d]));
+const RESERVED_SHORTCUTS = new Set([
+  "CommandOrControl+C", "CommandOrControl+V", "CommandOrControl+X",
+  "CommandOrControl+Z", "CommandOrControl+Y", "CommandOrControl+A",
+  "CommandOrControl+W", "CommandOrControl+Q", "Alt+F4",
+  "CommandOrControl+1", "CommandOrControl+2", "CommandOrControl+3",
+  "CommandOrControl+4", "CommandOrControl+5", "CommandOrControl+6",
+  "CommandOrControl+7", "CommandOrControl+8", "CommandOrControl+9",
+  "CommandOrControl+R", "CommandOrControl+P"
+]);
+let shortcutCaptureActive = false;
+
+function normalizeShortcutKeyToken(rawKey) {
+  const k = String(rawKey || "").trim();
+  if (!k) return "";
+  const low = k.toLowerCase();
+  if (low === " " || low === "space" || low === "spacebar") return "Space";
+  if (low === "?" || low === "/") return "/";
+  if (low === "\\") return "\\";
+  if (low === ",") return ",";
+  if (low === ".") return ".";
+  if (low === ";") return ";";
+  if (low === "[") return "[";
+  if (low === "]") return "]";
+  if (low === "-") return "-";
+  if (low === "=") return "=";
+  if (low === "`") return "`";
+  if (/^f([2-9]|1[0-2])$/.test(low)) return low.toUpperCase();
+  if (/^[a-z0-9]$/.test(low)) return low.toUpperCase();
+  return "";
+}
+
+function normalizeShortcutAccelerator(acc) {
+  if (typeof acc !== "string") return "";
+  const parts = acc.split("+").map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return "";
+  let hasCmd = false, hasAlt = false, hasShift = false, mainKey = "";
+  for (const p of parts) {
+    const low = p.toLowerCase();
+    if (low === "commandorcontrol" || low === "ctrl" || low === "control" || low === "cmd" || low === "meta" || low === "cmdorctrl") {
+      hasCmd = true;
+    } else if (low === "alt" || low === "option") {
+      hasAlt = true;
+    } else if (low === "shift") {
+      hasShift = true;
+    } else {
+      mainKey = normalizeShortcutKeyToken(p);
+    }
+  }
+  if (!mainKey) return "";
+  const isFn = /^F([2-9]|1[0-2])$/.test(mainKey);
+  if (!isFn && !hasCmd && !hasAlt) return "";
+  const out = [];
+  if (hasCmd) out.push("CommandOrControl");
+  if (hasAlt) out.push("Alt");
+  if (hasShift) out.push("Shift");
+  out.push(mainKey);
+  return out.join("+");
+}
+
+function getEffectiveShortcutMap() {
+  const custom = (appState.customShortcuts && typeof appState.customShortcuts === "object") ? appState.customShortcuts : {};
+  const map = {};
+  for (const def of SHORTCUT_DEFS) {
+    const c = normalizeShortcutAccelerator(custom[def.id] || "");
+    map[def.id] = c || def.def;
+  }
+  return map;
+}
+
+function formatShortcutForDisplay(acc) {
+  const isMac = process.platform === "darwin";
+  return String(acc || "")
+    .replace(/CommandOrControl/g, isMac ? "⌘" : "Ctrl")
+    .replace(/\bAlt\b/g, isMac ? "⌥" : "Alt")
+    .replace(/\bShift\b/g, isMac ? "⇧" : "Shift");
+}
+
+function inputToAccelerator(input) {
+  const isMac = process.platform === "darwin";
+  const cmdOrCtrl = isMac ? (input.meta && !input.control) : (input.control && !input.meta);
+  const alt = !!input.alt;
+  const shift = !!input.shift;
+  let raw = String(input.key || "");
+  if (raw === " " || String(input.code || "").toLowerCase() === "space") raw = "Space";
+  else if (String(input.code || "").toLowerCase() === "slash") raw = "/";
+  else if (String(input.code || "").toLowerCase() === "backslash") raw = "\\";
+  else if (String(input.code || "").toLowerCase() === "comma") raw = ",";
+  const mainKey = normalizeShortcutKeyToken(raw);
+  if (!mainKey) return "";
+  const isFn = /^F([2-9]|1[0-2])$/.test(mainKey);
+  if (!isFn && !cmdOrCtrl && !alt) return "";
+  const out = [];
+  if (cmdOrCtrl) out.push("CommandOrControl");
+  if (alt) out.push("Alt");
+  if (shift) out.push("Shift");
+  out.push(mainKey);
+  return out.join("+");
+}
+
 let appState = {
   width: 1380,
   height: 880,
@@ -421,7 +549,9 @@ let appState = {
   cleanAppMode: true,
   startupRoute: "home",          // "home" (Executive Home) | "app" (One Zenvarex App Card View)
   desktopNotifications: true,
+  liveChatAlerts: true,
   classReminders: true,
+  customShortcuts: {},
   minimizeToTray: false,
   launchAtLogin: false,
   startMinimizedToTray: false,
@@ -463,7 +593,17 @@ function loadAppState() {
       if (typeof parsed.cleanAppMode === "boolean") appState.cleanAppMode = parsed.cleanAppMode;
       if (parsed.startupRoute === "home" || parsed.startupRoute === "app") appState.startupRoute = parsed.startupRoute;
       if (typeof parsed.desktopNotifications === "boolean") appState.desktopNotifications = parsed.desktopNotifications;
+      if (typeof parsed.liveChatAlerts === "boolean") appState.liveChatAlerts = parsed.liveChatAlerts;
       if (typeof parsed.classReminders === "boolean") appState.classReminders = parsed.classReminders;
+      if (parsed.customShortcuts && typeof parsed.customShortcuts === "object") {
+        const cleanSc = {};
+        for (const [k, v] of Object.entries(parsed.customShortcuts)) {
+          if (!SHORTCUT_DEF_MAP[k]) continue;
+          const norm = normalizeShortcutAccelerator(v);
+          if (norm && !RESERVED_SHORTCUTS.has(norm)) cleanSc[k] = norm;
+        }
+        appState.customShortcuts = cleanSc;
+      }
       if (typeof parsed.minimizeToTray === "boolean") appState.minimizeToTray = parsed.minimizeToTray;
       if (typeof parsed.launchAtLogin === "boolean") appState.launchAtLogin = parsed.launchAtLogin;
       if (typeof parsed.startMinimizedToTray === "boolean") appState.startMinimizedToTray = parsed.startMinimizedToTray;
@@ -518,7 +658,9 @@ function flushAppStateToDisk(sync) {
       cleanAppMode: !!appState.cleanAppMode,
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
+      liveChatAlerts: appState.liveChatAlerts !== false,
       classReminders: appState.classReminders !== false,
+      customShortcuts: appState.customShortcuts || {},
       minimizeToTray: !!appState.minimizeToTray,
       launchAtLogin: !!appState.launchAtLogin,
       startMinimizedToTray: !!appState.startMinimizedToTray,
@@ -876,7 +1018,22 @@ function flushShellStateNow() {
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
+      liveChatAlerts: appState.liveChatAlerts !== false,
       classReminders: appState.classReminders !== false,
+      shortcuts: SHORTCUT_DEFS.map((d) => {
+        const eff = getEffectiveShortcutMap()[d.id];
+        return {
+          id: d.id,
+          group: d.group,
+          label: d.label,
+          desc: d.desc,
+          def: d.def,
+          accelerator: eff,
+          display: formatShortcutForDisplay(eff),
+          isCustom: eff !== d.def,
+          isGlobal: !!d.isGlobal
+        };
+      }),
       minimizeToTray: !!appState.minimizeToTray,
       launchAtLogin: !!appState.launchAtLogin,
       startMinimizedToTray: !!appState.startMinimizedToTray,
@@ -1968,6 +2125,25 @@ function resolveThemeFromMode(mode) {
   return "light";
 }
 
+
+function broadcastChatAlertsToTabs(enabled) {
+  const val = enabled ? "1" : "0";
+  const js = `(function(){try{document.documentElement.setAttribute("data-zx-chat-alerts","${val}");}catch(_){}})()`;
+  for (const [, entry] of tabPool.entries()) {
+    if (!entry || !entry.view || entry.view.webContents.isDestroyed()) continue;
+    const wc = entry.view.webContents;
+    if (isPrimarySiteUrl(wc.getURL() || "")) {
+      wc.executeJavaScript(js, false).catch(() => {});
+    }
+  }
+  for (const pop of popOutWindows) {
+    if (!pop || pop.isDestroyed() || pop.webContents.isDestroyed()) continue;
+    if (isPrimarySiteUrl(pop.webContents.getURL() || "")) {
+      pop.webContents.executeJavaScript(js, false).catch(() => {});
+    }
+  }
+}
+
 function broadcastThemeToTabs(mode, resolved, skipWebContents) {
   const safeMode = JSON.stringify(mode);
   const safeResolved = JSON.stringify(resolved);
@@ -2729,9 +2905,10 @@ function executeQuickVeraAction(payload) {
 
 function syncGlobalShortcut() {
   try { globalShortcut.unregisterAll(); } catch (_) {}
+  const scMap = getEffectiveShortcutMap();
   if (appState.globalShortcutEnabled !== false) {
     try {
-      globalShortcut.register("CommandOrControl+Shift+Space", () => {
+      globalShortcut.register(scMap.globalSummon || "CommandOrControl+Shift+Space", () => {
         if (!mainWindow || mainWindow.isDestroyed()) {
           createWindow();
           return;
@@ -2747,7 +2924,7 @@ function syncGlobalShortcut() {
   }
   if (appState.quickVeraHotkeyEnabled !== false) {
     try {
-      globalShortcut.register("CommandOrControl+Alt+V", () => {
+      globalShortcut.register(scMap.quickVera || "CommandOrControl+Alt+V", () => {
         toggleQuickVeraWindow(false);
       });
     } catch (_) {}
@@ -3828,7 +4005,8 @@ function openPopoutChatWindow(opts) {
     if (isPrimarySiteUrl(curUrl)) {
       const m = JSON.stringify(appState.themeMode || appState.theme || "light");
       const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
-      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});}catch(_){}})()`, false).catch(() => {});
+      const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
+      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");}catch(_){}})()`, false).catch(() => {});
     }
   });
   wc.on("render-process-gone", (_ev, details) => {
@@ -3886,7 +4064,8 @@ function popOutRouteWindow(routeKey) {
     if (isPrimarySiteUrl(curUrl)) {
       const m = JSON.stringify(appState.themeMode || appState.theme || "light");
       const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
-      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});}catch(_){}})()`, false).catch(() => {});
+      const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
+      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");}catch(_){}})()`, false).catch(() => {});
     }
   });
   wc.on("render-process-gone", (_ev, details) => {
@@ -4188,7 +4367,7 @@ function attachShortcuts(wc, ownerTabKey) {
         pushShellState();
         return;
       }
-      if (shortcutsOpen) {
+      if (shortcutsOpen && !shortcutCaptureActive) {
         event.preventDefault();
         shortcutsOpen = false;
         updateAllViewBounds();
@@ -4228,22 +4407,6 @@ function attachShortcuts(wc, ownerTabKey) {
       if (key === "7") { event.preventDefault(); handleRouteKey("coaching"); return; }
       if (key === "8") { event.preventDefault(); handleRouteKey("certificates"); return; }
       if (key === "9") { event.preventDefault(); handleRouteKey("courses"); return; }
-      if (key === "/") {
-        event.preventDefault();
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.focus();
-          mainWindow.webContents.send("zx-focus-filter");
-        }
-        return;
-      }
-      if (key === "b") {
-        event.preventDefault();
-        appState.sidebarCollapsed = !appState.sidebarCollapsed;
-        updateAllViewBounds();
-        pushShellState();
-        saveAppState();
-        return;
-      }
       if (key === "r") {
         event.preventDefault();
         reloadTabByKey(resolveShortcutTabKey(), false);
@@ -4255,80 +4418,75 @@ function attachShortcuts(wc, ownerTabKey) {
         if (e && !e.view.webContents.isDestroyed()) e.view.webContents.print({ printBackground: true });
         return;
       }
-      if (key === "f") {
-        event.preventDefault();
-        openFindBar(resolveShortcutTabKey());
-        return;
-      }
-      if (key === "\\") {
-        event.preventDefault();
-        handleSplitAction({ action: "toggle" });
-        return;
-      }
-      if (key === ",") {
-        event.preventDefault();
-        resetTransientSplitUI(true);
-        shortcutsOpen = false;
-        settingsOpen = !settingsOpen;
-        if (settingsOpen) collectDiagnostics();
-        updateAllViewBounds();
-        pushShellState();
-        return;
-      }
-      if (key === "k") {
-        event.preventDefault();
-        openVeraInActiveTab();
-        return;
-      }
     }
 
-    if (cmdOrCtrl && shift && !alt) {
-      if (key === "?" || key === "/") {
-        event.preventDefault();
-        resetTransientSplitUI(true);
-        settingsOpen = false;
-        shortcutsOpen = !shortcutsOpen;
-        updateAllViewBounds();
-        pushShellState();
-        return;
-      }
-      if (key === "r") {
-        event.preventDefault();
-        reloadTabByKey(resolveShortcutTabKey(), true);
-        return;
-      }
-      if (key === "h") {
-        event.preventDefault();
-        handleRouteKey("home");
-        return;
-      }
-      if (key === "m") {
-        event.preventDefault();
-        handleRouteKey("master-schedule");
-        return;
-      }
-      if (key === "a") {
-        event.preventDefault();
-        handleRouteKey("analytics");
-        return;
-      }
-      if (key === "t") {
-        event.preventDefault();
-        resetTransientSplitUI(true);
-        worldClockOpen = !worldClockOpen;
-        updateAllViewBounds();
-        pushShellState();
-        return;
-      }
-      if (key === "m") {
-        event.preventDefault();
-        openPopoutChatWindow({});
-        return;
-      }
-      if (key === "l") {
-        event.preventDefault();
-        toggleAppTheme(false);
-        return;
+    // Dynamic customizable shortcut dispatch (v3.2.9 — paused while recording a new shortcut in UI)
+    if (!shortcutCaptureActive) {
+      const pressedAcc = inputToAccelerator(input);
+      if (pressedAcc) {
+        const effMap = getEffectiveShortcutMap();
+        let matchedId = "";
+        for (const def of SHORTCUT_DEFS) {
+          if (!def.isGlobal && effMap[def.id] === pressedAcc) {
+            matchedId = def.id;
+            break;
+          }
+        }
+        if (matchedId) {
+          event.preventDefault();
+          if (matchedId === "popoutChat") { openPopoutChatWindow({}); return; }
+          if (matchedId === "openVera") { openVeraInActiveTab(); return; }
+          if (matchedId === "toggleSplit") { handleSplitAction({ action: "toggle" }); return; }
+          if (matchedId === "swapSplit") { handleSplitAction({ action: "swap" }); return; }
+          if (matchedId === "focusFilter") {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.focus();
+              mainWindow.webContents.send("zx-focus-filter");
+            }
+            return;
+          }
+          if (matchedId === "findInPage") { openFindBar(resolveShortcutTabKey()); return; }
+          if (matchedId === "goHome") { handleRouteKey("home"); return; }
+          if (matchedId === "goRegistrations") { handleRouteKey("registrations"); return; }
+          if (matchedId === "goMasterSchedule") { handleRouteKey("master-schedule"); return; }
+          if (matchedId === "goAnalytics") { handleRouteKey("analytics"); return; }
+          if (matchedId === "goAutomations") { handleRouteKey("automations"); return; }
+          if (matchedId === "goBackup") { handleRouteKey("backup"); return; }
+          if (matchedId === "goApp") { handleRouteKey("app"); return; }
+          if (matchedId === "worldClock") {
+            resetTransientSplitUI(true);
+            worldClockOpen = !worldClockOpen;
+            updateAllViewBounds();
+            pushShellState();
+            return;
+          }
+          if (matchedId === "toggleTheme") { toggleAppTheme(false); return; }
+          if (matchedId === "toggleSidebar") {
+            appState.sidebarCollapsed = !appState.sidebarCollapsed;
+            updateAllViewBounds();
+            pushShellState();
+            saveAppState();
+            return;
+          }
+          if (matchedId === "openSettings") {
+            resetTransientSplitUI(true);
+            shortcutsOpen = false;
+            settingsOpen = !settingsOpen;
+            if (settingsOpen) collectDiagnostics();
+            updateAllViewBounds();
+            pushShellState();
+            return;
+          }
+          if (matchedId === "openShortcuts") {
+            resetTransientSplitUI(true);
+            settingsOpen = false;
+            shortcutsOpen = !shortcutsOpen;
+            updateAllViewBounds();
+            pushShellState();
+            return;
+          }
+          if (matchedId === "hardReload") { reloadTabByKey(resolveShortcutTabKey(), true); return; }
+        }
       }
     }
 
@@ -4905,6 +5063,7 @@ function configureSession(ses) {
       const r = resolveThemeFromMode(m);
       applyShellTheme(r, m);
       broadcastThemeToTabs(m, r, null);
+      broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
     }
   });
 
@@ -5723,6 +5882,85 @@ ipcMain.on("zx-open-popout-chat", (ev, opts) => {
   openPopoutChatWindow(opts);
 });
 
+
+ipcMain.on("zx-test-chat-alert", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (appState.desktopNotifications === false || appState.liveChatAlerts === false) {
+    sendHudToast("Enable Proactive Toasts & Live Chat Alerts first");
+    return;
+  }
+  try {
+    const n = new Notification({
+      title: "Live Chat Alerts Active",
+      body: "Direct & Team messages will alert you even when minimized.",
+      icon: path.join(__dirname, "icon.png"),
+      silent: false
+    });
+    n.on("click", () => openPopoutChatWindow({}));
+    n.show();
+    sendHudToast("Test Live Chat alert sent");
+  } catch (_) {
+    sendHudToast("OS notifications unavailable on this system");
+  }
+});
+
+ipcMain.on("zx-shortcut-capture", (ev, active) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  shortcutCaptureActive = !!active;
+});
+
+ipcMain.on("zx-update-shortcut", (ev, payload) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (!payload || typeof payload !== "object") return;
+  if (payload.resetAll) {
+    appState.customShortcuts = {};
+    syncGlobalShortcut();
+    if (typeof trayRebuildFn === "function") trayRebuildFn();
+    saveAppState();
+    pushShellState();
+    sendHudToast("All keyboard shortcuts reset to defaults");
+    return;
+  }
+  const id = String(payload.id || "");
+  const def = SHORTCUT_DEF_MAP[id];
+  if (!def) return;
+  if (!appState.customShortcuts || typeof appState.customShortcuts !== "object") appState.customShortcuts = {};
+  if (payload.reset) {
+    delete appState.customShortcuts[id];
+    syncGlobalShortcut();
+    if (typeof trayRebuildFn === "function") trayRebuildFn();
+    saveAppState();
+    pushShellState();
+    sendHudToast(`Reset ${def.label} to ${formatShortcutForDisplay(def.def)}`);
+    return;
+  }
+  const norm = normalizeShortcutAccelerator(payload.accelerator);
+  if (!norm) {
+    sendHudToast("Use Ctrl/Alt + key (or F2–F12) for custom shortcuts");
+    return;
+  }
+  if (RESERVED_SHORTCUTS.has(norm)) {
+    sendHudToast(`${formatShortcutForDisplay(norm)} is reserved for system editing/tabs`);
+    return;
+  }
+  const effMap = getEffectiveShortcutMap();
+  for (const other of SHORTCUT_DEFS) {
+    if (other.id !== id && effMap[other.id] === norm) {
+      sendHudToast(`Conflict: ${formatShortcutForDisplay(norm)} is already used by "${other.label}"`);
+      return;
+    }
+  }
+  if (norm === def.def) delete appState.customShortcuts[id];
+  else appState.customShortcuts[id] = norm;
+  if (def.isGlobal) {
+    syncGlobalShortcut();
+    if (typeof trayRebuildFn === "function") trayRebuildFn();
+  }
+  saveAppState();
+  pushShellState();
+  sendHudToast(`Saved ${def.label}: ${formatShortcutForDisplay(norm)}`);
+});
+
 ipcMain.on("zx-shell-popout-chat", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   openPopoutChatWindow({});
@@ -5730,7 +5968,7 @@ ipcMain.on("zx-shell-popout-chat", (ev) => {
 
 ipcMain.on("zx-chat-notify", (ev, opts) => {
   if (!isTrustedLmsEvent(ev)) return;
-  if (!appState.desktopNotifications) return;
+  if (appState.desktopNotifications === false || appState.liveChatAlerts === false) return;
   const o = (opts && typeof opts === "object") ? opts : {};
   const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
   const body = String(o.body || "New Live Chat message").slice(0, 220);
@@ -5916,7 +6154,14 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
   let loginChanged = false;
   let shortcutChanged = false;
   if (patch.startupRoute === "home" || patch.startupRoute === "app") appState.startupRoute = patch.startupRoute;
-  if (typeof patch.desktopNotifications === "boolean") appState.desktopNotifications = patch.desktopNotifications;
+  if (typeof patch.desktopNotifications === "boolean") {
+    appState.desktopNotifications = patch.desktopNotifications;
+    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+  }
+  if (typeof patch.liveChatAlerts === "boolean") {
+    appState.liveChatAlerts = patch.liveChatAlerts;
+    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+  }
   if (typeof patch.classReminders === "boolean") appState.classReminders = patch.classReminders;
   if (typeof patch.minimizeToTray === "boolean") appState.minimizeToTray = patch.minimizeToTray;
   if (typeof patch.launchAtLogin === "boolean") {
