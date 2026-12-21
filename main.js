@@ -3963,14 +3963,16 @@ function openPopoutChatWindow(opts) {
     } catch (_) {}
   }
   const iconPath = getPlatformIconPath();
-  const pop = new BrowserWindow({
-    title: "Live Chat — One Zenvarex",
+  const isMac = process.platform === "darwin";
+  const popOpts = {
+    title: "Live Chat",
     width: 480,
     height: 760,
     minWidth: 380,
     minHeight: 540,
     backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
     icon: iconPath,
+    titleBarStyle: isMac ? "hiddenInset" : "hidden",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -3979,12 +3981,30 @@ function openPopoutChatWindow(opts) {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
+      backgroundThrottling: false,
       v8CacheOptions: "bypassHeatCheck"
     }
-  });
+  };
+  if (isMac) {
+    popOpts.trafficLightPosition = { x: 12, y: 14 };
+  } else {
+    popOpts.titleBarOverlay = {
+      color: "#11284b",
+      symbolColor: "#e2e8f0",
+      height: TOPBAR_HEIGHT
+    };
+  }
+  const pop = new BrowserWindow(popOpts);
   popoutChatWindow = pop;
   popOutWindows.add(pop);
   pushShellState();
+  // Lock window title strictly to "Live Chat" (or "(N) Live Chat" when unread) — strips WordPress suffix
+  pop.on("page-title-updated", (ev, rawTitle) => {
+    ev.preventDefault();
+    const mCnt = String(rawTitle || "").match(/^\((\d+\+?)\)\s*/);
+    const cleanT = mCnt ? `(${mCnt[1]}) Live Chat` : "Live Chat";
+    if (!pop.isDestroyed()) pop.setTitle(cleanT);
+  });
   pop.on("focus", () => { try { pop.flashFrame(false); } catch (_) {} });
   pop.on("closed", () => {
     popOutWindows.delete(pop);
@@ -4005,11 +4025,67 @@ function openPopoutChatWindow(opts) {
       const css = appState.cleanAppMode ? CLEAN_DESKTOP_CSS : ELECTRON_HIDE_THEME_BTN_CSS;
       wc.insertCSS(css, { cssOrigin: "author" }).catch(() => {});
     }
+    const barPad = isMac ? "0 14px 0 76px" : "0 144px 0 12px";
+    const popBarCss = `
+      html body.wp-admin #wpwrap,
+      html.zx-chat-popout body.wp-admin #wpwrap,
+      body.zxm-popout-mode {
+        padding-top: ${TOPBAR_HEIGHT}px !important;
+        box-sizing: border-box !important;
+      }
+      #zxd-popout-bar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: ${TOPBAR_HEIGHT}px !important;
+        padding: ${barPad} !important;
+        background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #11284b 100%) !important;
+        border-bottom: 1px solid rgba(6, 188, 211, 0.24) !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 9px !important;
+        box-sizing: border-box !important;
+        -webkit-app-region: drag !important;
+        user-select: none !important;
+        z-index: 2147483640 !important;
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, sans-serif !important;
+      }
+      #zxd-popout-bar .zxd-pb-logo {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 50% !important;
+        object-fit: contain !important;
+        display: block !important;
+        flex-shrink: 0 !important;
+        box-shadow: 0 2px 6px rgba(0, 179, 206, 0.32) !important;
+      }
+      #zxd-popout-bar .zxd-pb-title {
+        font-size: 13.5px !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.01em !important;
+        color: #ffffff !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+    `;
+    wc.insertCSS(popBarCss, { cssOrigin: "author" }).catch(() => {});
     if (isPrimarySiteUrl(curUrl)) {
+      let logoDataUrl = "";
+      try {
+        if (!openPopoutChatWindow._logoUri) {
+          const pngBuf = fs.readFileSync(path.join(__dirname, "icon.png"));
+          openPopoutChatWindow._logoUri = "data:image/png;base64," + pngBuf.toString("base64");
+        }
+        logoDataUrl = openPopoutChatWindow._logoUri;
+      } catch (_) {}
       const m = JSON.stringify(appState.themeMode || appState.theme || "light");
       const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
       const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
-      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");}catch(_){}})()`, false).catch(() => {});
+      const lUri = JSON.stringify(logoDataUrl);
+      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";b.appendChild(img);b.appendChild(t);document.body.insertBefore(b,document.body.firstChild);window.dispatchEvent(new Event("resize"));}}catch(_){}})()`, false).catch(() => {});
     }
   });
   wc.on("render-process-gone", (_ev, details) => {

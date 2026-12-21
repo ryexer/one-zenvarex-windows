@@ -1,4 +1,8 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.10)
+# One Zenvarex — Windows Executive Desktop App (v3.2.11)
+
+## What's New in v3.2.11 (44px Branded Pop-Out Live Chat Titlebar & Clean "Live Chat" Title)
+- **44px Branded Pop-Out Chat Top Bar (`main.js`):** Upgraded `openPopoutChatWindow()` from the narrow stock OS window frame to a matching **`44px`** frameless custom titlebar (`titleBarStyle: "hidden"` + native Windows `titleBarOverlay` / macOS `hiddenInset`) displaying the prominent **`28×28`** circular `ZENVAREX` logo beside **`Live Chat`** with the same executive navy gradient as the main Desktop app.
+- **Clean `"Live Chat"` Window Title (`main.js`):** Intercepts `page-title-updated` on the Pop-Out Chat window to strip WordPress's `— ZENVAREX ‹ ZENVAREX — WordPress` suffix completely, displaying strictly **`Live Chat`** (or **`(N) Live Chat`** when unread messages arrive).
 
 ## What's New in v3.2.10 (Reliable Shell Web Audio Chime Engine — Audible Even Under Windows Focus Assist & When Minimized)
 - **Fixed Silent Desktop Notifications (`main.js`, `preload.js`, `shell.html`):** Added `--autoplay-policy=no-user-gesture-required` and `backgroundThrottling: false` on the lightweight Desktop shell host, paired with a zero-dependency Web Audio harmonic chime engine (`playDesktopAlertChime` via `zx-play-chime` IPC) that plays crisp, distinct tones for **Live Chat**, **Registrations / Proofs**, and **T-15m Class Reminders** — even when minimized in the system tray or when Windows 11 Focus Assist / Do Not Disturb quiet hours suppress native OS toast audio. Clicking **Test** under **Desktop Autonomy & Settings → Live Chat Alerts & Chime** now plays the chime immediately alongside the toast.
