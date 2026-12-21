@@ -1390,7 +1390,9 @@
       overflow: hidden;
       pointer-events: auto;
     }
-    body.is-split-dragging .zxd-split-stage { display: block; }
+    body.is-split-dragging:not(.is-split-live-resize) .zxd-split-stage { display: block; }
+    body.is-split-live-resize .zxd-split-ghost-line,
+    body.is-split-live-resize .zxd-split-ghost-pill { display: none !important; }
     .zxd-split-snap-layer {
       position: absolute;
       inset: 0;
@@ -1406,10 +1408,10 @@
     }
     #zxd-snap-right-pane { padding-top: 34px; }
     .zxd-split-snap-pane img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: left top;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
       display: block;
     }
     .zxd-split-snap-pane img:not([src]),
@@ -2042,7 +2044,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.2</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.3</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2687,7 +2689,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.2 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.3 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3595,7 +3597,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.2");
+          const verStr = "v" + (st.version || "3.2.3");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3968,18 +3970,23 @@
         activeCaptureId = null;
       }
 
+      let resizeMoveRaf = 0;
+      let pendingResizeMove = null;
+
       function clearDragUI() {
+        if (resizeMoveRaf) { cancelAnimationFrame(resizeMoveRaf); resizeMoveRaf = 0; }
+        pendingResizeMove = null;
         releaseDragCapture();
-        document.documentElement.classList.remove("is-split-dragging", "is-split-resizing", "is-split-mod-drag");
-        document.body.classList.remove("is-split-dragging", "is-split-resizing", "is-split-mod-drag");
+        document.documentElement.classList.remove("is-split-dragging", "is-split-resizing", "is-split-live-resize", "is-split-mod-drag");
+        document.body.classList.remove("is-split-dragging", "is-split-resizing", "is-split-live-resize", "is-split-mod-drag");
         if (activeDragBtnEl) {
           activeDragBtnEl.classList.remove("is-dragging-src");
           activeDragBtnEl = null;
         }
         if (dropLeftEl) dropLeftEl.classList.remove("is-over");
         if (dropRightEl) dropRightEl.classList.remove("is-over");
-        if (snapLeftImg) snapLeftImg.removeAttribute("src");
-        if (snapRightImg) snapRightImg.removeAttribute("src");
+        if (snapLeftImg) { snapLeftImg.removeAttribute("src"); snapLeftImg.style.width = ""; }
+        if (snapRightImg) { snapRightImg.removeAttribute("src"); snapRightImg.style.width = ""; }
       }
 
       window.__zxdCancelDragFromMain = function () {
@@ -3998,11 +4005,21 @@
         };
         dragState.rect = rect;
         dragState.splitOpen = !!pv.splitOpen;
+        dragState.liveOverlay = !!pv.liveOverlay;
+        document.documentElement.classList.toggle("is-split-live-resize", !!pv.liveOverlay);
+        document.body.classList.toggle("is-split-live-resize", !!pv.liveOverlay);
         const g = positionStage(rect, !!pv.splitOpen, pv.ratio || 0.62, pv.leftWidth);
         dragState.dividerX = g ? g.dividerX : (pv.dividerX || (rect.left + rect.width * 0.5));
         dragState.hitSplitX = g ? g.hitSplitX : (dragState.dividerX + 6);
-        if (snapLeftImg) snapLeftImg.src = pv.leftImg || "";
-        if (snapRightImg) snapRightImg.src = pv.rightImg || "";
+        if (pv.liveOverlay) return;
+        if (snapLeftImg) {
+          snapLeftImg.style.width = pv.leftImgW > 0 ? (pv.leftImgW + "px") : "";
+          snapLeftImg.src = pv.leftImg || "";
+        }
+        if (snapRightImg) {
+          snapRightImg.style.width = pv.rightImgW > 0 ? (pv.rightImgW + "px") : "";
+          snapRightImg.src = pv.rightImg || "";
+        }
         if (dropLeftS && pv.leftTitle) dropLeftS.textContent = "Currently: " + pv.leftTitle;
         if (dropRightS) {
           dropRightS.textContent = pv.rightTitle ? ("Replaces: " + pv.rightTitle) : "Opens side-by-side without losing your current view";
@@ -4017,20 +4034,42 @@
         if (wasActive) api.splitAction({ action: "drag-end" });
       }
 
-      function updateResizeGhost(clientX, clientY) {
+      function updateResizeGhost(clientX, clientY, skipIpc) {
         const res = computeDraggedRatio(clientX, dragState.rect);
         dragState.lastRatio = res.ratio;
         const lp = Math.round(res.ratio * 100);
-        if (ghostLine) {
-          ghostLine.style.left = (res.dividerX + 6) + "px";
-          ghostLine.style.top = dragState.rect.top + "px";
-          ghostLine.style.height = dragState.rect.height + "px";
+        if (!dragState.liveOverlay) {
+          if (ghostLine) {
+            ghostLine.style.left = (res.dividerX + 6) + "px";
+            ghostLine.style.top = dragState.rect.top + "px";
+            ghostLine.style.height = dragState.rect.height + "px";
+          }
+          if (ghostPill) {
+            ghostPill.style.left = (res.dividerX + 6) + "px";
+            ghostPill.style.top = Math.max(dragState.rect.top + 32, Math.min(dragState.rect.top + dragState.rect.height - 32, clientY)) + "px";
+            ghostPill.textContent = lp + " / " + (100 - lp) + (res.snapped ? " · Snap" : "");
+          }
         }
-        if (ghostPill) {
-          ghostPill.style.left = (res.dividerX + 6) + "px";
-          ghostPill.style.top = Math.max(dragState.rect.top + 32, Math.min(dragState.rect.top + dragState.rect.height - 32, clientY)) + "px";
-          ghostPill.textContent = lp + " / " + (100 - lp) + (res.snapped ? " · Snap" : "");
+        if (!skipIpc) {
+          pendingResizeMove = {
+            action: "drag-move",
+            dividerX: res.dividerX,
+            clientY,
+            ratio: res.ratio,
+            snapped: !!res.snapped
+          };
+          if (!resizeMoveRaf) {
+            resizeMoveRaf = requestAnimationFrame(() => {
+              resizeMoveRaf = 0;
+              if (pendingResizeMove && dragState && dragState.mode === "resize") {
+                const msg = pendingResizeMove;
+                pendingResizeMove = null;
+                api.splitAction(msg);
+              }
+            });
+          }
         }
+        return res;
       }
 
       if (splitDivider) {
@@ -4072,10 +4111,18 @@
             lastRatio: rect.ratio
           };
           positionStage(rect, true, rect.ratio);
-          document.documentElement.classList.add("is-split-dragging", "is-split-resizing");
-          document.body.classList.add("is-split-dragging", "is-split-resizing");
-          updateResizeGhost(ev.clientX, ev.clientY);
-          api.splitAction({ action: "drag-start", mode: "resize" });
+          dragState.liveOverlay = true;
+          document.documentElement.classList.add("is-split-dragging", "is-split-resizing", "is-split-live-resize");
+          document.body.classList.add("is-split-dragging", "is-split-resizing", "is-split-live-resize");
+          const initRes = updateResizeGhost(ev.clientX, ev.clientY, true);
+          api.splitAction({
+            action: "drag-start",
+            mode: "resize",
+            dividerX: initRes.dividerX,
+            clientY: ev.clientY,
+            ratio: initRes.ratio,
+            snapped: !!initRes.snapped
+          });
         });
 
         splitDivider.addEventListener("dblclick", (ev) => {

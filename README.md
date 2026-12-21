@@ -1,6 +1,11 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.2)
+# One Zenvarex — Windows Executive Desktop App (v3.2.3)
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
+
+## What's New in v3.2.3 (Live 1:1 Split-Resize Drag-Shield & Exact Split-Pane Companion Sync)
+- **Eliminated Split-Divider Right-Pane Zoom Bug (`main.js`, `shell.html`):** Replaced hidden-webview thumbnail stretching during divider resizing with a lightweight transparent `WebContentsView` drag-shield (`splitResizeView`) positioned above both **live, razor-sharp 1:1** panes. Resizing the divider between `70/30`, `62/38`, and `50/50` now runs at 60fps with zero zooming, zero blur, and zero `capturePage()` GPU readbacks on hover or drag.
+- **1:1 Non-Zooming Module Drag-to-Split Snapshots (`main.js`, `shell.html`):** Locked sidebar module-drag preview images to their captured native CSS dimensions (`max-width: none`, `height: auto`, zero `object-fit: cover` scaling) and auto-invalidated cached thumbnails whenever a pane changes width by `> 24px`.
+- **Exact Split-Pane Class Sync (`zx-in-split` / `zx-split-left` / `zx-split-right`) & Full-Bleed Companion Hook (`main.js`):** Live-stamps split-pane classes onto active `WebContentsView`s inside `updateAllViewBounds()`, `dom-ready`, and `did-finish-load` (zero reload), keeping Live Chat's Split-Screen Companion Layout active even at `50/50` on `1600px` monitors, restoring full master-detail automatically on Swap/Close, and scoping `CLEAN_DESKTOP_CSS` margins/padding with `html:not(.zx-chat-split-companion)` for true edge-to-edge fit.
 
 ## What's New in v3.2.2 (Phase 3: RAM-Adaptive Tab Pool & Idle Staggered Pre-Warming)
 - **RAM-Adaptive Expanded Warm Tab Pool (`main.js`):** Replaced the fixed 6-tab ceiling with dynamic `getMaxWarmTabs()` scaling from system RAM (`10` warm tabs on 16GB+ PCs, `8` on 12GB+, `6` on 8GB laptops), reflected live inside Settings → Live Diagnostics (`Warm Tabs: N / 10`).

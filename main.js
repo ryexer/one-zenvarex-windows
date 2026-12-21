@@ -261,13 +261,18 @@ const CLEAN_DESKTOP_CSS = `
     padding-top: 0 !important;
     margin-top: 0 !important;
   }
-  html body.wp-admin #wpwrap #wpbody-content {
+  html:not(.zx-chat-split-companion) body.wp-admin #wpwrap #wpbody-content {
     width: 100% !important;
     padding: 14px 18px 40px 18px !important;
     float: none !important;
     box-sizing: border-box !important;
   }
-  .wrap.zx-cm-wrap, .zx-cm-wrap, .zx-cm-admin-page, .zx-cm-settings-page, .zx-home-wrap, .zx-sban-admin-wrap {
+  html:not(.zx-chat-split-companion) .wrap.zx-cm-wrap,
+  html:not(.zx-chat-split-companion) .zx-cm-wrap,
+  html:not(.zx-chat-split-companion) .zx-cm-admin-page,
+  html:not(.zx-chat-split-companion) .zx-cm-settings-page,
+  html:not(.zx-chat-split-companion) .zx-home-wrap,
+  html:not(.zx-chat-split-companion) .zx-sban-admin-wrap {
     width: 100% !important;
     max-width: min(1600px, 100%) !important;
     margin: 4px auto 28px auto !important;
@@ -314,6 +319,9 @@ let previousTab = "";
 let splitTab = "";
 let lastSplitTab = "chat";
 let splitDragActive = false;
+let splitDragMode = "";
+let splitResizeLiveShield = false;
+let splitResizeLastRatio = 0.62;
 let splitDragSeq = 0;
 
 function clampSplitRatio(val) {
@@ -702,28 +710,65 @@ function computeSplitLayout(rect) {
   };
 }
 
+function getSplitPaneRoleForKey(tabKey) {
+  const splitActive = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab] && !settingsOpen && !shortcutsOpen && !tourOpen);
+  if (!splitActive) return "none";
+  if (tabKey === splitTab) return "right";
+  if (tabKey === activeTab) return "left";
+  return "none";
+}
+
+function syncSplitPaneClass(entry, pane, force) {
+  if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
+  if (!force && entry.lastSplitPane === pane) return;
+  entry.lastSplitPane = pane;
+  const js = `(function(p){var d=document.documentElement;if(!d)return;d.classList.toggle("zx-in-split",p!=="none");d.classList.toggle("zx-split-left",p==="left");d.classList.toggle("zx-split-right",p==="right");d.setAttribute("data-zx-split-pane",p);try{window.dispatchEvent(new Event("resize"));}catch(_){}})(${JSON.stringify(pane)});`;
+  entry.view.webContents.executeJavaScript(js, true).catch(() => {});
+}
+
+function invalidateThumbIfResized(entry, newW) {
+  if (!entry || !entry.cachedThumb || !entry.thumbW) return;
+  if (Math.abs(Number(entry.thumbW) - Number(newW || 0)) > 24) {
+    entry.cachedThumb = "";
+    entry.thumbAt = 0;
+    entry.thumbW = 0;
+    entry.thumbH = 0;
+  }
+}
+
 function updateAllViewBounds() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const rect = getContentRect();
   const layout = computeSplitLayout(rect);
+  const hideForDrag = splitDragActive && !(splitDragMode === "resize" && splitResizeLiveShield);
   for (const [key, entry] of tabPool.entries()) {
     if (!entry || !entry.view) continue;
     const isLeft = (key === activeTab);
     const isRight = (layout.active && key === splitTab);
     if (isRight && layout.rightRect) {
       entry.view.setBounds(layout.rightRect);
-      entry.view.setVisible(!splitDragActive && !tourOpen && !!entry.ready);
+      invalidateThumbIfResized(entry, layout.rightRect.width);
+      entry.view.setVisible(!hideForDrag && !tourOpen && !!entry.ready);
+      if (entry.ready) syncSplitPaneClass(entry, "right", false);
     } else if (isLeft) {
       entry.view.setBounds(layout.leftRect);
-      entry.view.setVisible(!splitDragActive && !settingsOpen && !shortcutsOpen && !tourOpen && !!entry.ready);
+      invalidateThumbIfResized(entry, layout.leftRect.width);
+      entry.view.setVisible(!hideForDrag && !settingsOpen && !shortcutsOpen && !tourOpen && !!entry.ready);
+      if (entry.ready) syncSplitPaneClass(entry, layout.active ? "left" : "none", false);
     } else {
       entry.view.setBounds(rect);
       entry.view.setVisible(false);
+      if (entry.ready) syncSplitPaneClass(entry, "none", false);
     }
   }
   if (!layout.active || splitDragActive) {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(false);
+  }
+  if (!layout.active || !splitDragActive || splitDragMode !== "resize") {
+    hideSplitResizeOverlay();
+  } else if (splitResizeLiveShield && splitResizeView) {
+    try { splitResizeView.setBounds(rect); } catch (_) {}
   }
 }
 
@@ -988,6 +1033,12 @@ function trimIdleTabs(forceAllInactive) {
     splitMenuReady = false;
     splitMenuAnchor = null;
   }
+  if (splitResizeView && !(splitDragActive && splitDragMode === "resize") && (forceAllInactive || (now - splitResizeLastUsed >= helperIdleMs))) {
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(splitResizeView); } catch (_) {}
+    try { splitResizeView.webContents.close(); } catch (_) {}
+    splitResizeView = null;
+    splitResizeReady = false;
+  }
   if (trimmed > 0) {
     hibernatedCount += trimmed;
     lastTrimAt = now;
@@ -1111,19 +1162,25 @@ function exportSupportLog() {
 }
 
 async function capturePaneThumb(tabKey) {
-  if (!tabKey || !tabPool.has(tabKey)) return "";
+  if (!tabKey || !tabPool.has(tabKey)) return null;
   const entry = tabPool.get(tabKey);
-  if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return "";
+  if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return null;
   try {
+    const b = entry.view.getBounds();
     const img = await entry.view.webContents.capturePage();
-    if (!img || img.isEmpty()) return "";
+    if (!img || img.isEmpty()) return null;
     const sz = img.getSize();
-    const maxW = 860;
+    const maxW = 1280;
     const resized = sz.width > maxW ? img.resize({ width: maxW }) : img;
-    const jpg = resized.toJPEG(64);
-    return jpg && jpg.length ? ("data:image/jpeg;base64," + jpg.toString("base64")) : "";
+    const jpg = resized.toJPEG(68);
+    if (!jpg || !jpg.length) return null;
+    return {
+      url: "data:image/jpeg;base64," + jpg.toString("base64"),
+      w: b && b.width ? Math.round(b.width) : sz.width,
+      h: b && b.height ? Math.round(b.height) : sz.height
+    };
   } catch (_) {
-    return "";
+    return null;
   }
 }
 
@@ -1193,10 +1250,85 @@ function finishSpotlightTour(markDone) {
   }
 }
 
+let splitResizeView = null;
+let splitResizeReady = false;
+let splitResizeLastUsed = 0;
+
+const SPLIT_RESIZE_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';"><style>
+  *{box-sizing:border-box;user-select:none;-webkit-user-select:none;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:rgba(9,21,29,0.22);cursor:col-resize!important;font-family:"Segoe UI Variable","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;}
+  #line{position:fixed;top:0;bottom:0;left:0;width:3px;background:#06bcd3;box-shadow:0 0 14px rgba(6,188,211,0.88);transform:translate3d(-100px,0,0);will-change:transform;pointer-events:none;}
+  #pill{position:fixed;top:0;left:0;display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border-radius:999px;background:rgba(9,21,29,0.96);border:1px solid #06bcd3;color:#ecfeff;font-size:11.5px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,0.42);transform:translate3d(-200px,-200px,0) translate(-50%,-50%);will-change:transform;pointer-events:none;}
+</style></head><body><div id="line"></div><div id="pill"></div><script>
+  window.__zxdUpdateResize = function(lx, ly, lbl) {
+    var l = document.getElementById("line");
+    var p = document.getElementById("pill");
+    if (l) l.style.transform = "translate3d(" + Math.round(lx - 1) + "px,0,0)";
+    if (p) {
+      p.style.transform = "translate3d(" + Math.round(lx) + "px," + Math.round(ly) + "px,0) translate(-50%,-50%)";
+      if (typeof lbl === "string") p.textContent = lbl;
+    }
+  };
+</script></body></html>`;
+
+function hideSplitResizeOverlay() {
+  splitResizeLiveShield = false;
+  if (splitResizeView) {
+    try { splitResizeView.setVisible(false); } catch (_) {}
+  }
+}
+
+function ensureSplitResizeView() {
+  if (splitResizeView || !mainWindow || mainWindow.isDestroyed()) return splitResizeView;
+  splitResizeLastUsed = Date.now();
+  splitResizeView = new WebContentsView({
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, v8CacheOptions: "bypassHeatCheck" }
+  });
+  splitResizeView.setBackgroundColor("#00000000");
+  splitResizeView.setVisible(false);
+  splitResizeView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  splitResizeView.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  splitResizeView.webContents.on("input-event", (_ev, input) => {
+    if (!splitDragActive || splitDragMode !== "resize") return;
+    if (input && input.type === "mouseUp") {
+      const committed = clampSplitRatio(splitResizeLastRatio || appState.splitRatio || 0.62);
+      endSplitDrag(true);
+      handleSplitAction({ action: "ratio", ratio: committed });
+    } else if (input && input.type === "keyDown" && input.key === "Escape") {
+      endSplitDrag(true);
+    }
+  });
+  splitResizeView.webContents.once("did-finish-load", () => {
+    splitResizeReady = true;
+  });
+  mainWindow.contentView.addChildView(splitResizeView);
+  splitResizeView.webContents.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(SPLIT_RESIZE_HTML)).catch(() => {});
+  return splitResizeView;
+}
+
+function updateSplitResizeOverlay(dividerX, clientY, ratio, snapped) {
+  if (!splitResizeView || !splitResizeReady || !splitResizeLiveShield) return;
+  const rect = getContentRect();
+  const r = clampSplitRatio(isFinite(Number(ratio)) ? Number(ratio) : (appState.splitRatio || 0.62));
+  splitResizeLastRatio = r;
+  const lp = Math.round(r * 100);
+  const lbl = `${lp} / ${100 - lp}${snapped ? " · Snap" : ""}`;
+  const rawDx = isFinite(Number(dividerX)) ? Number(dividerX) : computeSplitPaneGeometry(rect, r).dividerX;
+  const lx = Math.max(0, Math.min(rect.width, (rawDx + Math.round(SPLIT_DIVIDER_WIDTH / 2)) - rect.x));
+  const rawCy = isFinite(Number(clientY)) ? Number(clientY) : (rect.y + Math.round(rect.height / 2));
+  const ly = Math.max(32, Math.min(rect.height - 32, rawCy - rect.y));
+  splitResizeView.webContents.executeJavaScript(
+    `window.__zxdUpdateResize && window.__zxdUpdateResize(${Math.round(lx)},${Math.round(ly)},${JSON.stringify(lbl)});`,
+    true
+  ).catch(() => {});
+}
+
 function endSplitDrag(notifyShell) {
   splitDragSeq++;
   const wasActive = splitDragActive;
   splitDragActive = false;
+  splitDragMode = "";
+  hideSplitResizeOverlay();
   if (wasActive) {
     updateAllViewBounds();
     if (notifyShell && mainWindow && !mainWindow.isDestroyed()) {
@@ -1212,14 +1344,18 @@ function refreshTabThumb(tabKey, minAgeMs) {
   if (!entry || !entry.ready || !entry.view || entry.view.webContents.isDestroyed()) return;
   if (entry.thumbBusy) return;
   const cooldown = typeof minAgeMs === "number" ? minAgeMs : 60000;
-  if (entry.cachedThumb && Date.now() - Number(entry.thumbAt || 0) < cooldown) return;
+  const curB = entry.view.getBounds();
+  const sizeMismatch = entry.thumbW && curB && Math.abs(entry.thumbW - curB.width) > 24;
+  if (entry.cachedThumb && !sizeMismatch && Date.now() - Number(entry.thumbAt || 0) < cooldown) return;
   entry.thumbBusy = true;
   capturePaneThumb(tabKey)
-    .then((img) => {
-      if (img && tabPool.has(tabKey)) {
+    .then((snap) => {
+      if (snap && snap.url && tabPool.has(tabKey)) {
         const cur = tabPool.get(tabKey);
         if (cur) {
-          cur.cachedThumb = img;
+          cur.cachedThumb = snap.url;
+          cur.thumbW = snap.w || 0;
+          cur.thumbH = snap.h || 0;
           cur.thumbAt = Date.now();
         }
       }
@@ -1233,9 +1369,10 @@ function refreshTabThumb(tabKey, minAgeMs) {
     });
 }
 
-function startSplitDrag(mode, routeKey) {
+function startSplitDrag(mode, routeKey, initPayload) {
   if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen || tourOpen) return;
   ++splitDragSeq;
+  const normMode = mode === "resize" ? "resize" : "module";
   const leftKey = activeTab;
   const rightKey = (splitTab && splitTab !== activeTab && ROUTES[splitTab]) ? splitTab : "";
   const rect = getContentRect();
@@ -1243,17 +1380,66 @@ function startSplitDrag(mode, routeKey) {
   const leftEntry = tabPool.get(leftKey);
   const rightEntry = rightKey ? tabPool.get(rightKey) : null;
 
-  // Hide native WebContentsViews IMMEDIATELY (0ms) so they never intercept pointer events or reset the grabbing cursor
   splitDragActive = true;
+  splitDragMode = normMode;
+
+  // v3.2.3: For divider resize, keep both live WebContentsViews razor-sharp at 1:1 scale behind a transparent drag-shield overlay
+  if (normMode === "resize") {
+    ensureSplitResizeView();
+    if (splitResizeView && splitResizeReady && rightKey) {
+      splitResizeLiveShield = true;
+      splitResizeLastRatio = geom.ratio;
+      splitResizeLastUsed = Date.now();
+      updateAllViewBounds();
+      try { mainWindow.contentView.addChildView(splitResizeView); } catch (_) {}
+      splitResizeView.setBounds(rect);
+      splitResizeView.setVisible(true);
+      const initDx = (initPayload && isFinite(Number(initPayload.dividerX))) ? Number(initPayload.dividerX) : geom.dividerX;
+      const initCy = (initPayload && isFinite(Number(initPayload.clientY))) ? Number(initPayload.clientY) : (rect.y + Math.round(rect.height / 2));
+      const initRatio = (initPayload && isFinite(Number(initPayload.ratio))) ? Number(initPayload.ratio) : geom.ratio;
+      updateSplitResizeOverlay(initDx, initCy, initRatio, !!(initPayload && initPayload.snapped));
+      try {
+        mainWindow.webContents.send("zx-shell-state", {
+          dragPreviewOnly: {
+            mode: "resize",
+            liveOverlay: true,
+            routeKey: "",
+            leftImg: "",
+            rightImg: "",
+            leftImgW: 0,
+            rightImgW: 0,
+            leftTitle: ROUTE_TITLES[leftKey] || leftKey,
+            rightTitle: rightKey ? (ROUTE_TITLES[rightKey] || rightKey) : "",
+            ratio: geom.ratio,
+            splitOpen: !!rightKey,
+            leftWidth: geom.leftW,
+            rightWidth: geom.rightW,
+            dividerX: geom.dividerX,
+            contentLeft: rect.x,
+            contentTop: rect.y,
+            contentWidth: rect.width,
+            contentHeight: rect.height
+          }
+        });
+      } catch (_) {}
+      return;
+    }
+  }
+
+  // Module drag-to-split (or resize fallback before overlay warms): hide native WebContentsViews with 1:1 non-zooming snapshots
+  splitResizeLiveShield = false;
   updateAllViewBounds();
   try { mainWindow.webContents.focus(); } catch (_) {}
   try {
     mainWindow.webContents.send("zx-shell-state", {
       dragPreviewOnly: {
-        mode: mode === "resize" ? "resize" : "module",
+        mode: normMode,
+        liveOverlay: false,
         routeKey: routeKey || "",
         leftImg: (leftEntry && leftEntry.cachedThumb) ? leftEntry.cachedThumb : "",
         rightImg: (rightEntry && rightEntry.cachedThumb) ? rightEntry.cachedThumb : "",
+        leftImgW: (leftEntry && leftEntry.thumbW) ? leftEntry.thumbW : 0,
+        rightImgW: (rightEntry && rightEntry.thumbW) ? rightEntry.thumbW : 0,
         leftTitle: ROUTE_TITLES[leftKey] || leftKey,
         rightTitle: rightKey ? (ROUTE_TITLES[rightKey] || rightKey) : "",
         ratio: geom.ratio,
@@ -1472,8 +1658,7 @@ function handleSplitAction(payload) {
   if (act === "hover-divider") {
     if (payload.hovering && !splitMenuOpen) {
       showSplitTip();
-      refreshTabThumb(activeTab, 60000);
-      if (splitTab && splitTab !== activeTab) refreshTabThumb(splitTab, 60000);
+      ensureSplitResizeView();
     } else {
       hideSplitTip();
     }
@@ -1482,7 +1667,13 @@ function handleSplitAction(payload) {
   if (act === "drag-start") {
     hideSplitTip();
     hideSplitMenu(true);
-    startSplitDrag(payload.mode, reqRoute);
+    startSplitDrag(payload.mode, reqRoute, payload);
+    return;
+  }
+  if (act === "drag-move") {
+    if (splitDragActive && splitDragMode === "resize" && splitResizeLiveShield) {
+      updateSplitResizeOverlay(payload.dividerX, payload.clientY, payload.ratio, !!payload.snapped);
+    }
     return;
   }
   if (act === "drag-end") {
@@ -1512,7 +1703,9 @@ function handleSplitAction(payload) {
   }
 
   splitDragActive = false;
+  splitDragMode = "";
   splitDragSeq++;
+  hideSplitResizeOverlay();
   hideSplitTip();
   hideSplitMenu(false);
 
@@ -1599,6 +1792,7 @@ function handleSplitAction(payload) {
   splitTab = target;
   lastSplitTab = target;
 
+  ensureSplitResizeView();
   if (!tabPool.has(target)) {
     updateAllViewBounds();
     pushShellState();
@@ -3679,6 +3873,9 @@ function createTabView(tabKey, overrideUrl) {
   if (splitMenuView) {
     try { mainWindow.contentView.addChildView(splitMenuView); } catch (_) {}
   }
+  if (splitResizeView) {
+    try { mainWindow.contentView.addChildView(splitResizeView); } catch (_) {}
+  }
 
   const entry = {
     key: tabKey,
@@ -3694,8 +3891,11 @@ function createTabView(tabKey, overrideUrl) {
     cssInFlightUrl: "",
     cssInFlightClean: false,
     cachedThumb: "",
+    thumbW: 0,
+    thumbH: 0,
     thumbAt: 0,
     thumbBusy: false,
+    lastSplitPane: "",
     lastUrl: targetUrl,
     lastUsed: Date.now(),
     revealTimer: null
@@ -3773,7 +3973,9 @@ function createTabView(tabKey, overrideUrl) {
     entry.cssInjectedUrl = "";
     entry.themeHideCssKey = null;
     entry.themeHideUrl = "";
+    entry.lastSplitPane = "";
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
+    syncSplitPaneClass(entry, getSplitPaneRoleForKey(tabKey), true);
     syncDesktopCssForEntry(entry, true)
       .catch(() => {})
       .finally(() => {
@@ -3804,6 +4006,7 @@ function createTabView(tabKey, overrideUrl) {
       }
     }
     await syncDesktopCssForEntry(entry, false);
+    syncSplitPaneClass(entry, getSplitPaneRoleForKey(tabKey), true);
     if (!entry.ready) revealTabIfActive(tabKey);
     else if (activeTab === tabKey || splitTab === tabKey) pushShellState();
     // Thumbnails are captured lazily on sidebar/divider hover to avoid post-load GPU readback stalls
@@ -4018,7 +4221,9 @@ function scheduleCorePrewarm() {
 function switchToTab(tabKey, overrideUrl) {
   if (!ROUTES[tabKey] || tabKey === "verify") return;
   splitDragActive = false;
+  splitDragMode = "";
   splitDragSeq++;
+  hideSplitResizeOverlay();
   hideSplitTip();
   hideSplitMenu(false);
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
@@ -4700,6 +4905,12 @@ function createWindow(startHidden) {
       try { splitTipView.webContents.close(); } catch (_) {}
       splitTipView = null;
       splitTipReady = false;
+    }
+    if (splitResizeView) {
+      try { splitResizeView.webContents.close(); } catch (_) {}
+      splitResizeView = null;
+      splitResizeReady = false;
+      splitResizeLiveShield = false;
     }
     clearPrewarmTimers();
     tabPool.clear();
