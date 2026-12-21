@@ -872,6 +872,7 @@ function flushShellStateNow() {
     findBarOpen: !!findBarOpen,
     worldClockOpen: !!worldClockOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
+    popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed()),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
@@ -3803,10 +3804,12 @@ function openPopoutChatWindow(opts) {
   });
   popoutChatWindow = pop;
   popOutWindows.add(pop);
+  pushShellState();
   pop.on("focus", () => { try { pop.flashFrame(false); } catch (_) {} });
   pop.on("closed", () => {
     popOutWindows.delete(pop);
     if (popoutChatWindow === pop) popoutChatWindow = null;
+    pushShellState();
   });
   const wc = pop.webContents;
   if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
@@ -4315,6 +4318,11 @@ function attachShortcuts(wc, ownerTabKey) {
         worldClockOpen = !worldClockOpen;
         updateAllViewBounds();
         pushShellState();
+        return;
+      }
+      if (key === "m") {
+        event.preventDefault();
+        openPopoutChatWindow({});
         return;
       }
       if (key === "l") {
@@ -5713,6 +5721,11 @@ ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
 ipcMain.on("zx-open-popout-chat", (ev, opts) => {
   if (!isTrustedLmsEvent(ev)) return;
   openPopoutChatWindow(opts);
+});
+
+ipcMain.on("zx-shell-popout-chat", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  openPopoutChatWindow({});
 });
 
 ipcMain.on("zx-chat-notify", (ev, opts) => {

@@ -150,6 +150,30 @@
     .zxd-tbtn:disabled { opacity: 0.34; cursor: default; }
     .zxd-tbtn.is-spinning svg { animation: zxdSpin .75s linear infinite; }
     @keyframes zxdSpin { to { transform: rotate(360deg); } }
+    .zxd-tbtn.is-active {
+      background: rgba(6, 188, 211, 0.22);
+      border-color: rgba(103, 232, 249, 0.45);
+      color: #67e8f9;
+    }
+    .zxd-top-chat-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3.5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 14px;
+      text-align: center;
+      box-shadow: 0 0 0 1.5px #0f213d;
+      display: none;
+      pointer-events: none;
+    }
+    .zxd-top-chat-badge.is-show { display: inline-block; }
 
     .zxd-page-crumb {
       margin-left: 6px;
@@ -2055,7 +2079,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.7</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.8</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2100,6 +2124,10 @@
         <kbd>Ctrl+K</kbd>
       </button>
 
+      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Pop Out Live Chat Window (Ctrl+Shift+M — notifies when minimized)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
+      </button>
       <button type="button" id="btn-split" class="zxd-tbtn" title="Toggle In-Window Split View (Ctrl+\)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
       </button>
@@ -2819,6 +2847,8 @@
       const btnFwd = document.getElementById("btn-fwd");
       const btnReload = document.getElementById("btn-reload");
       const btnVera = document.getElementById("btn-vera");
+      const btnPopoutChat = document.getElementById("btn-popout-chat");
+      const topChatBadge = document.getElementById("zxd-top-chat-badge");
       const btnSplit = document.getElementById("btn-split");
       const profPill = document.getElementById("zxd-prof-pill");
       const splitDivider = document.getElementById("zxd-split-divider");
@@ -3317,6 +3347,7 @@
       if (btnDiagHib) btnDiagHib.addEventListener("click", () => api.hibernateTabs());
       if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
       if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
+      if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
       btnExt.addEventListener("click", () => api.openExternalCurrent());
@@ -3438,6 +3469,16 @@
         document.body.classList.toggle("is-split-visible", !!sp.visible);
         document.body.classList.toggle("is-split-menu-open", splitMenuIsOpen);
         if (btnSplit) btnSplit.classList.toggle("is-active", !!sp.open);
+        if (btnPopoutChat) {
+          const popOpen = !!st.popoutChatOpen;
+          btnPopoutChat.classList.toggle("is-active", popOpen);
+          btnPopoutChat.setAttribute("aria-pressed", popOpen ? "true" : "false");
+        }
+        if (topChatBadge) {
+          const cUnr = Number((st.badges && st.badges.chat) || 0);
+          topChatBadge.textContent = cUnr > 99 ? "99+" : (cUnr > 0 ? String(cUnr) : "");
+          topChatBadge.classList.toggle("is-show", cUnr > 0);
+        }
         if (splitSel) {
           splitSel.classList.toggle("is-open", splitMenuIsOpen);
           splitSel.setAttribute("aria-expanded", splitMenuIsOpen ? "true" : "false");

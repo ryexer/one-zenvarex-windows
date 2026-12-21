@@ -1,7 +1,7 @@
 {
   "name": "one-zenvarex",
   "productName": "One Zenvarex",
-  "version": "3.2.7",
+  "version": "3.2.8",
   "description": "One Zenvarex \u2014 Cross-Platform Windows & macOS Executive Desktop App for One Zenvarex LMS (v18.10+) on Electron 45 with Global Titlebar Theme Switcher (Ctrl+Shift+L), Interactive Spotlight Tour, Pinned Floating Quick-Vera, Split View Drag-and-Drop, Encrypted Offline Snapshot (safeStorage), Multi-Profile Workspaces, World Clock & Silent Patching",
   "author": "ZENVAREX Business Consultancy Services",
   "main": "main.js",

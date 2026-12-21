@@ -65,6 +65,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     openExternalCurrent: () => ipcRenderer.send("zx-nav-action", "open-external"),
     openVera: () => ipcRenderer.send("zx-nav-action", "open-vera"),
     openQuickVera: () => ipcRenderer.send("zx-open-quick-vera"),
+    openPopoutChat: () => ipcRenderer.send("zx-shell-popout-chat"),
     toggleFullscreen: () => ipcRenderer.send("zx-nav-action", "fullscreen"),
     zoom: (dir) => ipcRenderer.send("zx-zoom", dir),
     toggleSidebar: () => ipcRenderer.send("zx-toggle-sidebar"),

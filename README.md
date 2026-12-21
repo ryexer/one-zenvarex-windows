@@ -1,4 +1,7 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.7)
+# One Zenvarex — Windows Executive Desktop App (v3.2.8)
+
+## What's New in v3.2.8 (Top Titlebar Message / Pop-Out Live Chat Icon + Live Unread Badge)
+- **Top Titlebar Message Icon (`shell.html`, `preload.js`, `main.js`):** Added a dedicated **Pop-Out Live Chat** message icon (`#btn-popout-chat`, shortcut `Ctrl+Shift+M`) directly in the One Zenvarex Desktop top titlebar beside Split View, with a live red unread badge (`#zxd-top-chat-badge`) and active cyan highlight while the Pop-Out Chat window is open. Pairs with LMS `v18.10.82` (which removes the redundant pop-out icon from the Live Chat module header).
 
 ## What's New in v3.2.7 (Unified Circular Brand & System Tray Icons + Native Pop-Out Chat & Minimized Alerts)
 - **Circular Brand & System Tray Icons (`icon.png`, `icon.ico`, `shell.html`, `main.js`):** Replaced the legacy square `icon.png` and `icon.ico` with the exact circular `ZENVAREX` logo (transparent corners, 512×512 PNG + 7-size multi-DPI Windows ICO `16/24/32/48/64/128/256px`). Updated `createTray()` on Windows to use the native multi-DPI circular `icon.ico` and cleaned `.zxd-brand-pill img` in `shell.html` so both the top-left titlebar logo and bottom-right Windows System Tray icon render identically crisp and circular.
