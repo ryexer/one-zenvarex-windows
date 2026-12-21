@@ -326,6 +326,7 @@ let splitDragSeq = 0;
 let focusedSplitPane = "left";
 let findTargetTab = "";
 const popOutWindows = new Set();
+let popoutChatWindow = null;
 const tabCrashHistory = new Map();
 const seededDictionarySessions = new WeakSet();
 const ZX_CUSTOM_DICTIONARY_WORDS = [
@@ -3755,6 +3756,87 @@ function buildWebContentsContextMenu(wc, params, opts) {
   }
 }
 
+
+function openPopoutChatWindow(opts) {
+  const o = (opts && typeof opts === "object") ? opts : {};
+  let targetUrl = ROUTES.chat + "&zx_popout=1";
+  if (typeof o.url === "string" && isPrimarySiteUrl(o.url)) {
+    targetUrl = o.url;
+  } else {
+    if (o.mode && ["direct", "batches", "team"].includes(String(o.mode))) {
+      targetUrl += "&zx_cmode=" + encodeURIComponent(String(o.mode));
+    }
+    if (Number(o.regId || 0) > 0) {
+      targetUrl += "&reg_id=" + encodeURIComponent(String(Number(o.regId)));
+    }
+  }
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    try {
+      if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
+      popoutChatWindow.show();
+      popoutChatWindow.focus();
+      if (typeof o.url === "string" && isPrimarySiteUrl(o.url) && popoutChatWindow.webContents.getURL() !== targetUrl) {
+        popoutChatWindow.loadURL(targetUrl).catch(() => {});
+      }
+      return;
+    } catch (_) {}
+  }
+  const iconPath = getPlatformIconPath();
+  const pop = new BrowserWindow({
+    title: "Live Chat — One Zenvarex",
+    width: 480,
+    height: 760,
+    minWidth: 380,
+    minHeight: 540,
+    backgroundColor: appState.theme === "dark" ? "#0c1b24" : "#f4f7fa",
+    icon: iconPath,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      session: getActiveSession(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+      v8CacheOptions: "bypassHeatCheck"
+    }
+  });
+  popoutChatWindow = pop;
+  popOutWindows.add(pop);
+  pop.on("focus", () => { try { pop.flashFrame(false); } catch (_) {} });
+  pop.on("closed", () => {
+    popOutWindows.delete(pop);
+    if (popoutChatWindow === pop) popoutChatWindow = null;
+  });
+  const wc = pop.webContents;
+  if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
+  wc.setUserAgent(getEffectiveUserAgent());
+  attachPopOutShortcuts(wc);
+  wc.on("context-menu", (_event, params) => {
+    buildWebContentsContextMenu(wc, params, { win: pop, tabKey: "" });
+  });
+  wc.on("dom-ready", () => {
+    try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
+    const curUrl = wc.getURL() || "";
+    if (isZenvarexAdminUrl(curUrl)) {
+      const css = appState.cleanAppMode ? CLEAN_DESKTOP_CSS : ELECTRON_HIDE_THEME_BTN_CSS;
+      wc.insertCSS(css, { cssOrigin: "author" }).catch(() => {});
+    }
+    if (isPrimarySiteUrl(curUrl)) {
+      const m = JSON.stringify(appState.themeMode || appState.theme || "light");
+      const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
+      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});}catch(_){}})()`, false).catch(() => {});
+    }
+  });
+  wc.on("render-process-gone", (_ev, details) => {
+    if (isQuitting || !details || details.reason === "clean-exit" || pop.isDestroyed() || wc.isDestroyed()) return;
+    if (canAutoRecoverCrash("pop:chat")) {
+      wc.loadURL(wc.getURL() || targetUrl).catch(() => {});
+    }
+  });
+  wc.loadURL(targetUrl).catch(() => {});
+}
+
 function popOutRouteWindow(routeKey) {
   const url = ROUTES[routeKey];
   if (!url || routeKey === "verify") return;
@@ -5127,11 +5209,18 @@ function restartNotificationPoller() {
 function createTray() {
   const pngPath = path.join(__dirname, "icon.png");
   const icoPath = path.join(__dirname, "icon.ico");
-  let img = nativeImage.createFromPath(fs.existsSync(pngPath) ? pngPath : icoPath);
-  if (!img.isEmpty() && process.platform === "darwin") {
-    img = img.resize({ width: 18, height: 18 });
+  let trayIcon = icoPath;
+  if (process.platform === "win32" && fs.existsSync(icoPath)) {
+    // Native multi-DPI Windows ICO (16/24/32/48px circular RGBA frames) renders razor-sharp circular edges in the system tray.
+    trayIcon = icoPath;
+  } else {
+    let img = nativeImage.createFromPath(fs.existsSync(pngPath) ? pngPath : icoPath);
+    if (!img.isEmpty()) {
+      if (process.platform === "darwin") img = img.resize({ width: 18, height: 18 });
+      trayIcon = img;
+    }
   }
-  tray = new Tray(img.isEmpty() ? icoPath : img);
+  tray = new Tray(trayIcon);
   tray.setToolTip("One Zenvarex — Executive Desktop");
   const modLbl = process.platform === "darwin" ? "⌘" : "Ctrl+";
 
@@ -5144,6 +5233,7 @@ function createTray() {
       { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
       { label: "Registrations & Proofs", click: () => { showAndFocusMain(); handleRouteKey("registrations"); } },
       { label: "Live Chat", click: () => { showAndFocusMain(); handleRouteKey("chat"); } },
+      { label: "Pop Out Live Chat", click: () => openPopoutChatWindow({}) },
       { label: "Analytics", click: () => { showAndFocusMain(); handleRouteKey("analytics"); } },
       { label: "Master Schedule", click: () => { showAndFocusMain(); handleRouteKey("master-schedule"); } },
       { label: "One Zenvarex App (Card View)", click: () => { showAndFocusMain(); handleRouteKey("app"); } },
@@ -5617,6 +5707,57 @@ ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
   }
   pushShellState();
   saveAppState();
+});
+
+
+ipcMain.on("zx-open-popout-chat", (ev, opts) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  openPopoutChatWindow(opts);
+});
+
+ipcMain.on("zx-chat-notify", (ev, opts) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  if (!appState.desktopNotifications) return;
+  const o = (opts && typeof opts === "object") ? opts : {};
+  const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
+  const body = String(o.body || "New Live Chat message").slice(0, 220);
+  try {
+    const n = new Notification({
+      title,
+      body,
+      icon: path.join(__dirname, "icon.png"),
+      silent: false
+    });
+    n.on("click", () => {
+      if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+        if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
+        popoutChatWindow.show();
+        popoutChatWindow.focus();
+      } else {
+        showAndFocusMain();
+        handleRouteKey("chat");
+      }
+    });
+    n.show();
+  } catch (_) {}
+  try {
+    if (popoutChatWindow && !popoutChatWindow.isDestroyed() && (popoutChatWindow.isMinimized() || !popoutChatWindow.isFocused())) {
+      popoutChatWindow.flashFrame(true);
+    } else if (mainWindow && !mainWindow.isDestroyed() && (mainWindow.isMinimized() || !mainWindow.isFocused())) {
+      mainWindow.flashFrame(true);
+    }
+  } catch (_) {}
+});
+
+ipcMain.on("zx-chat-unread", (ev, count) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  const n = Math.max(0, Math.min(999, parseInt(count, 10) || 0));
+  if (liveBadges.chat !== n) {
+    liveBadges.chat = n;
+    liveBadges.home = Math.max(0, Number(liveBadges.registrations || 0) + Number(liveBadges.chat || 0) + Number(liveBadges.exams || 0) + Number(liveBadges.coaching || 0));
+    updateTaskbarAndTrayBadges();
+    pushShellState();
+  }
 });
 
 ipcMain.on("zx-theme-sync", (ev, payload) => {

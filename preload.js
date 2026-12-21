@@ -130,7 +130,16 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
   // Minimal read-only desktop flag + live Zen UI theme, Vera drawer & encrypted Home snapshot sync for LMS pages
   contextBridge.exposeInMainWorld("OneZenvarexDesktop", {
     isDesktop: true,
-    platform: process.platform
+    platform: process.platform,
+    openPopoutChat: (opts) => {
+      try { ipcRenderer.send("zx-open-popout-chat", opts && typeof opts === "object" ? opts : {}); } catch (_) {}
+    },
+    notifyChat: (opts) => {
+      try { ipcRenderer.send("zx-chat-notify", opts && typeof opts === "object" ? opts : {}); } catch (_) {}
+    },
+    setUnreadCount: (count) => {
+      try { ipcRenderer.send("zx-chat-unread", Number(count || 0)); } catch (_) {}
+    }
   });
 
   const reportTheme = () => {

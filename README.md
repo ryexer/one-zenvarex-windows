@@ -1,4 +1,8 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.6)
+# One Zenvarex — Windows Executive Desktop App (v3.2.7)
+
+## What's New in v3.2.7 (Unified Circular Brand & System Tray Icons + Native Pop-Out Chat & Minimized Alerts)
+- **Circular Brand & System Tray Icons (`icon.png`, `icon.ico`, `shell.html`, `main.js`):** Replaced the legacy square `icon.png` and `icon.ico` with the exact circular `ZENVAREX` logo (transparent corners, 512×512 PNG + 7-size multi-DPI Windows ICO `16/24/32/48/64/128/256px`). Updated `createTray()` on Windows to use the native multi-DPI circular `icon.ico` and cleaned `.zxd-brand-pill img` in `shell.html` so both the top-left titlebar logo and bottom-right Windows System Tray icon render identically crisp and circular.
+- **Native Pop-Out Live Chat Window & Minimized Notification Bridge (`main.js`, `preload.js`):** Wired `window.OneZenvarexDesktop.openPopoutChat()`, `notifyChat()`, and `setUnreadCount()` for LMS `v18.10.78+`, opening a reusable standalone `480×760` Pop-Out Chat `BrowserWindow`, native OS click-to-focus notifications with taskbar flashing (`flashFrame`) when minimized, live taskbar/tray unread badges, and a **Pop Out Live Chat** system-tray shortcut.
 
 Native Windows 10/11 Executive Desktop Shell for **ZENVAREX Course Manager (`v18.10+`)** featuring a draggable Windows 11 custom title bar, collapsible left navigation rail covering all 22 LMS modules, Home-first startup, live unread badges, and quota-free GitHub Releases CI/CD.
 

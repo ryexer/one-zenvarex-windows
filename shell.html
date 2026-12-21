@@ -96,20 +96,20 @@
     }
     .zxd-brand-pill:active { transform: scale(0.985); }
     .zxd-brand-pill img {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      object-fit: cover;
-      background: #06bcd3;
-      border: 1.5px solid rgba(103, 232, 249, 0.44);
-      box-shadow: 0 2px 6px rgba(6, 188, 211, 0.24);
+      object-fit: contain;
+      background: transparent;
+      border: none;
+      box-shadow: 0 2px 6px rgba(0, 179, 206, 0.28);
       display: block;
       flex-shrink: 0;
-      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .zxd-brand-pill:hover img {
-      border-color: #67e8f9;
-      box-shadow: 0 0 10px rgba(6, 188, 211, 0.36);
+      transform: scale(1.04);
+      box-shadow: 0 0 10px rgba(0, 179, 206, 0.44);
     }
     .zxd-brand-name {
       font-size: 13px;
@@ -2055,7 +2055,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.6</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.7</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
