@@ -323,6 +323,19 @@ let splitDragMode = "";
 let splitResizeLiveShield = false;
 let splitResizeLastRatio = 0.62;
 let splitDragSeq = 0;
+let focusedSplitPane = "left";
+let findTargetTab = "";
+const popOutWindows = new Set();
+const tabCrashHistory = new Map();
+const seededDictionarySessions = new WeakSet();
+const ZX_CUSTOM_DICTIONARY_WORDS = [
+  "ZENVAREX", "Zenvarex", "DMAIC", "DMADV", "SIPOC", "FMEA", "Kaizen", "Kanban",
+  "Heijunka", "Gemba", "Ishikawa", "Minitab", "PayMongo", "GCash", "Maya",
+  "Taglish", "WebRTC", "PHT", "LMS", "KPI", "CSAT", "NPS", "COGS", "Capstone",
+  "Facilitators", "Enrollees", "OneZenvarex"
+];
+let lmsAjaxNonceCache = { nonce: "", ajaxUrl: "", fetchedAt: 0, profileId: "" };
+let veraProofreadBusy = false;
 
 function clampSplitRatio(val) {
   const n = Number(val);
@@ -421,6 +434,8 @@ let appState = {
   worldClockZones: DEFAULT_WORLD_CLOCK_ZONES.slice(),
   activeProfile: "primary",
   splitRatio: 0.62,
+  splitTab: "",
+  lastSplitTab: "chat",
   idleTabTrimEnabled: true,
   idleTabTrimMinutes: 30,
   updateChannel: "stable",
@@ -464,6 +479,13 @@ function loadAppState() {
       }
       if (typeof parsed.activeProfile === "string" && Object.prototype.hasOwnProperty.call(PROFILES, parsed.activeProfile)) appState.activeProfile = parsed.activeProfile;
       if (typeof parsed.splitRatio === "number" && isFinite(parsed.splitRatio)) appState.splitRatio = clampSplitRatio(parsed.splitRatio);
+      if (typeof parsed.lastSplitTab === "string" && ROUTES[parsed.lastSplitTab] && parsed.lastSplitTab !== "verify") {
+        appState.lastSplitTab = parsed.lastSplitTab;
+        lastSplitTab = parsed.lastSplitTab;
+      }
+      if (typeof parsed.splitTab === "string") {
+        appState.splitTab = (parsed.splitTab && ROUTES[parsed.splitTab] && parsed.splitTab !== "verify") ? parsed.splitTab : "";
+      }
       if (typeof parsed.idleTabTrimEnabled === "boolean") appState.idleTabTrimEnabled = parsed.idleTabTrimEnabled;
       if (typeof parsed.idleTabTrimMinutes === "number" && [15, 30, 60].includes(parsed.idleTabTrimMinutes)) appState.idleTabTrimMinutes = parsed.idleTabTrimMinutes;
       if (parsed.updateChannel === "stable" || parsed.updateChannel === "beta") appState.updateChannel = parsed.updateChannel;
@@ -505,6 +527,8 @@ function flushAppStateToDisk(sync) {
       worldClockZones: Array.isArray(appState.worldClockZones) && appState.worldClockZones.length ? appState.worldClockZones : DEFAULT_WORLD_CLOCK_ZONES.slice(),
       activeProfile: Object.prototype.hasOwnProperty.call(PROFILES, appState.activeProfile) ? appState.activeProfile : "primary",
       splitRatio: appState.splitRatio || 0.62,
+      splitTab: (splitTab && ROUTES[splitTab] && splitTab !== "verify") ? splitTab : "",
+      lastSplitTab: (lastSplitTab && ROUTES[lastSplitTab] && lastSplitTab !== "verify") ? lastSplitTab : "chat",
       idleTabTrimEnabled: appState.idleTabTrimEnabled !== false,
       idleTabTrimMinutes: [15, 30, 60].includes(appState.idleTabTrimMinutes) ? appState.idleTabTrimMinutes : 30,
       quickVeraHotkeyEnabled: appState.quickVeraHotkeyEnabled !== false,
@@ -776,6 +800,35 @@ function getActiveEntry() {
   return tabPool.get(activeTab) || null;
 }
 
+function setFocusedSplitPane(pane) {
+  const splitOpen = !!(splitTab && splitTab !== activeTab && ROUTES[splitTab]);
+  const next = (pane === "right" && splitOpen) ? "right" : "left";
+  if (focusedSplitPane !== next) {
+    focusedSplitPane = next;
+    pushShellState();
+  }
+}
+
+function getFocusedTabKey() {
+  if (focusedSplitPane === "right" && splitTab && splitTab !== activeTab && ROUTES[splitTab] && tabPool.has(splitTab)) {
+    return splitTab;
+  }
+  return activeTab;
+}
+
+
+function canAutoRecoverCrash(crashKey) {
+  const now = Date.now();
+  const prev = (tabCrashHistory.get(crashKey) || []).filter((ts) => (now - ts) < 60000);
+  if (prev.length >= 2) {
+    tabCrashHistory.set(crashKey, prev);
+    return false;
+  }
+  prev.push(now);
+  tabCrashHistory.set(crashKey, prev);
+  return true;
+}
+
 let shellStateQueued = false;
 let lastPushedShellJson = "";
 
@@ -856,6 +909,7 @@ function flushShellStateNow() {
         open: !!(splitTab && splitTab !== activeTab),
         visible: !!layout.active,
         menuOpen: !!(layout.active && splitMenuOpen),
+        focusedPane: (layout.active && focusedSplitPane === "right") ? "right" : "left",
         routeKey: splitTab || "",
         title: splitTab ? (ROUTE_TITLES[splitTab] || splitTab) : "",
         activeTitle: ROUTE_TITLES[activeTab] || activeTab,
@@ -1711,9 +1765,13 @@ function handleSplitAction(payload) {
 
   if (act === "close") {
     if (splitTab) {
+      if (findBarOpen && findTargetTab === splitTab) closeFindBar(false);
       splitTab = "";
+      appState.splitTab = "";
+      focusedSplitPane = "left";
       updateAllViewBounds();
       pushShellState();
+      saveAppState();
       sendHudToast("Closed Split View");
     }
     return;
@@ -1725,12 +1783,16 @@ function handleSplitAction(payload) {
       activeTab = splitTab;
       splitTab = oldActive;
       lastSplitTab = splitTab;
+      appState.splitTab = splitTab;
+      appState.lastSplitTab = lastSplitTab;
+      focusedSplitPane = (focusedSplitPane === "right") ? "left" : "right";
       const le = tabPool.get(activeTab);
       const re = tabPool.get(splitTab);
       if (le) le.lastUsed = Date.now();
       if (re) re.lastUsed = Date.now();
       updateAllViewBounds();
       pushShellState();
+      saveAppState();
       sendHudToast("Swapped Split View panes");
     }
     return;
@@ -1751,22 +1813,20 @@ function handleSplitAction(payload) {
 
   if (act === "reload") {
     if (splitTab && tabPool.has(splitTab)) {
-      const se = tabPool.get(splitTab);
-      if (se && se.view && !se.view.webContents.isDestroyed()) {
-        se.loading = true;
-        if (!se.hasLoadedOnce) armRevealGuard(splitTab);
-        else pushShellState();
-        se.view.webContents.reload();
-        sendHudToast(`Reloading ${ROUTE_TITLES[splitTab] || splitTab}...`);
-      }
+      reloadTabByKey(splitTab, !!payload.hard);
+      sendHudToast(`Reloading ${ROUTE_TITLES[splitTab] || splitTab}...`);
     }
     return;
   }
 
   if (act === "toggle" && splitTab && !reqRoute) {
+    if (findBarOpen && findTargetTab === splitTab) closeFindBar(false);
     splitTab = "";
+    appState.splitTab = "";
+    focusedSplitPane = "left";
     updateAllViewBounds();
     pushShellState();
+    saveAppState();
     sendHudToast("Closed Split View");
     return;
   }
@@ -1791,6 +1851,9 @@ function handleSplitAction(payload) {
   shortcutsOpen = false;
   splitTab = target;
   lastSplitTab = target;
+  appState.splitTab = target;
+  appState.lastSplitTab = target;
+  focusedSplitPane = "right";
 
   ensureSplitResizeView();
   if (!tabPool.has(target)) {
@@ -1803,6 +1866,7 @@ function handleSplitAction(payload) {
     updateAllViewBounds();
     pushShellState();
   }
+  saveAppState();
   sendHudToast(`Split View: ${ROUTE_TITLES[target] || target}`);
 }
 
@@ -1814,9 +1878,17 @@ function switchProfile(profileId) {
   resetTransientSplitUI(false);
   if (findBarOpen) closeFindBar(false);
   splitTab = "";
+  appState.splitTab = "";
+  focusedSplitPane = "left";
   settingsOpen = false;
   shortcutsOpen = false;
 
+  for (const pop of Array.from(popOutWindows)) {
+    try { if (pop && !pop.isDestroyed()) pop.close(); } catch (_) {}
+  }
+  popOutWindows.clear();
+  tabCrashHistory.clear();
+  lmsAjaxNonceCache = { nonce: "", ajaxUrl: "", fetchedAt: 0, profileId: "" };
   for (const [k, entry] of Array.from(tabPool.entries())) {
     destroyTabEntry(k, entry);
   }
@@ -1924,6 +1996,16 @@ function broadcastThemeToTabs(mode, resolved, skipWebContents) {
       }
     } catch (_) {}
   }
+  for (const pop of popOutWindows) {
+    if (!pop || pop.isDestroyed() || !pop.webContents || pop.webContents.isDestroyed()) continue;
+    if (skipWebContents && pop.webContents === skipWebContents) continue;
+    try {
+      const u = pop.webContents.getURL() || "";
+      if (isPrimarySiteUrl(u)) {
+        pop.webContents.executeJavaScript(syncJs, false).catch(() => {});
+      }
+    } catch (_) {}
+  }
 }
 
 function applyShellTheme(next, modeOverride) {
@@ -1941,6 +2023,11 @@ function applyShellTheme(next, modeOverride) {
   for (const entry of tabPool.values()) {
     if (entry && entry.view) {
       try { entry.view.setBackgroundColor(bg); } catch (_) {}
+    }
+  }
+  for (const pop of popOutWindows) {
+    if (pop && !pop.isDestroyed()) {
+      try { pop.setBackgroundColor(bg); } catch (_) {}
     }
   }
   if (quickVeraWindow && !quickVeraWindow.isDestroyed() && quickVeraWindow.isVisible()) {
@@ -2287,7 +2374,7 @@ async function analyzeClipboardForTriage() {
     const clipVal = await Promise.resolve(clipboard.readText());
     if (typeof clipVal !== "string") return null;
     const raw = clipVal.replace(/\r?\n+/g, " ").trim();
-    if (!raw || raw.length < 3 || raw.length > 180) return null;
+    if (!raw || raw.length < 3 || raw.length > 2000) return null;
     if (/^\[object\s+[A-Za-z]+\]$/.test(raw)) return null;
 
     const refMatch = raw.match(/\b((?:ZX|ZEN|REG|INV|ORD|REF)[-_][A-Z0-9-]{3,28})\b/i);
@@ -2332,12 +2419,29 @@ async function analyzeClipboardForTriage() {
     }
 
     if (!/^https?:\/\//i.test(raw) && raw.length <= 56 && /[A-Za-z]{2,}/.test(raw)) {
+      const quickActs = [
+        { label: "Search in Registrations", payload: { type: "search-reg", query: raw } },
+        { label: "Ask Vera about Selection", payload: { type: "vera", prompt: `Look up "${raw}" across ZENVAREX registrations, cohorts, and recent learner activity.` } }
+      ];
+      if (raw.length >= 12 && /\s/.test(raw)) {
+        quickActs.push({ label: "Fix Grammar (Vera · Free)", payload: { type: "proofread-clip", mode: "grammar", text: clipVal.trim().slice(0, 2000) } });
+      }
       return {
         badge: "Clipboard · Quick Triage",
         title: raw,
+        actions: quickActs
+      };
+    }
+
+    const fullTrim = clipVal.trim();
+    if (!/^https?:\/\//i.test(raw) && fullTrim.length >= 16 && fullTrim.length <= 2000 && /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(raw)) {
+      const preview = raw.length > 96 ? (raw.slice(0, 93) + "...") : raw;
+      return {
+        badge: "Clipboard · Draft Text Detected",
+        title: preview,
         actions: [
-          { label: "Search in Registrations", payload: { type: "search-reg", query: raw } },
-          { label: "Ask Vera about Selection", payload: { type: "vera", prompt: `Look up "${raw}" across ZENVAREX registrations, cohorts, and recent learner activity.` } }
+          { label: "Fix Grammar (Vera · Free)", payload: { type: "proofread-clip", mode: "grammar", text: fullTrim } },
+          { label: "Polish Tone (Vera · Free)", payload: { type: "proofread-clip", mode: "polish", text: fullTrim } }
         ]
       };
     }
@@ -2442,8 +2546,13 @@ function createQuickVeraWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: true,
       v8CacheOptions: "bypassHeatCheck"
     }
+  });
+  seedCustomSpellDictionary(quickVeraWindow.webContents.session);
+  quickVeraWindow.webContents.on("context-menu", (_ev, params) => {
+    buildWebContentsContextMenu(quickVeraWindow.webContents, params, { win: quickVeraWindow, isQuickVera: true });
   });
   quickVeraWindow.setAlwaysOnTop(true, "floating");
   // Stay open while pinned (default) so Quick-Vera never auto-exits when dragging files or referencing other apps
@@ -2589,6 +2698,21 @@ function executeQuickVeraAction(payload) {
       switchToTab("registrations", targetUrl);
     }
     sendHudToast(`Searching Registrations: ${q}`);
+    return;
+  }
+  if (t === "proofread-clip" && typeof payload.text === "string") {
+    const mode = payload.mode === "polish" ? "polish" : "grammar";
+    sendHudToast(mode === "polish" ? "Vera is polishing clipboard text (Free API)..." : "Vera is checking clipboard grammar (Free API)...");
+    callVeraProofread(payload.text, mode).then((res) => {
+      if (res && res.ok && res.text) {
+        copyTextToClipboard(res.text);
+        sendHudToast(res.changed ? "Copied Vera-corrected text to clipboard" : "No changes needed — clipboard text is clean");
+      } else {
+        sendHudToast((res && res.error) || "Vera proofread unavailable", "warn");
+      }
+    }).catch(() => {
+      sendHudToast("Vera proofread failed", "warn");
+    });
     return;
   }
   if (t === "reveal-file" && typeof payload.filePath === "string") {
@@ -2824,6 +2948,11 @@ function isTrustedLmsEvent(ev) {
     if (ev.senderFrame && ev.senderFrame.parent) return false;
     for (const entry of tabPool.values()) {
       if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
+        return true;
+      }
+    }
+    for (const pop of popOutWindows) {
+      if (pop && !pop.isDestroyed() && pop.webContents && !pop.webContents.isDestroyed() && pop.webContents === ev.sender) {
         return true;
       }
     }
@@ -3286,44 +3415,334 @@ function sendHudToast(text, tone) {
   } catch (_) {}
 }
 
-function openFindBar() {
+function openFindBar(targetTabKey) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   resetTransientSplitUI(true);
   if (settingsOpen || shortcutsOpen) {
     settingsOpen = false;
     shortcutsOpen = false;
   }
+  const nextTarget = (targetTabKey && (targetTabKey === activeTab || targetTabKey === splitTab) && tabPool.has(targetTabKey))
+    ? targetTabKey
+    : getFocusedTabKey();
+  if (findTargetTab && findTargetTab !== nextTarget) {
+    const prevEntry = tabPool.get(findTargetTab);
+    if (prevEntry && prevEntry.view && !prevEntry.view.webContents.isDestroyed()) {
+      try { prevEntry.view.webContents.stopFindInPage("clearSelection"); } catch (_) {}
+    }
+  }
+  findTargetTab = nextTarget;
   findBarOpen = true;
   updateAllViewBounds();
   pushShellState();
   mainWindow.webContents.focus();
-  mainWindow.webContents.send("zx-find-state", { open: true, focus: true, query: findQuery });
+  mainWindow.webContents.send("zx-find-state", {
+    open: true,
+    focus: true,
+    query: findQuery,
+    targetTitle: ROUTE_TITLES[findTargetTab] || ""
+  });
 }
 
 function closeFindBar(refocusActive) {
-  const entry = getActiveEntry();
-  if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
-    try { entry.view.webContents.stopFindInPage("clearSelection"); } catch (_) {}
+  const keysToClear = Array.from(new Set([findTargetTab, activeTab, splitTab].filter(Boolean)));
+  for (const k of keysToClear) {
+    const e = tabPool.get(k);
+    if (e && e.view && !e.view.webContents.isDestroyed()) {
+      try { e.view.webContents.stopFindInPage("clearSelection"); } catch (_) {}
+    }
   }
+  const focusEntry = tabPool.get(findTargetTab || activeTab) || getActiveEntry();
   const wasOpen = findBarOpen;
   findBarOpen = false;
   findQuery = "";
+  findTargetTab = "";
   if (wasOpen) {
     updateAllViewBounds();
     pushShellState();
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("zx-find-state", { open: false, activeMatch: 0, totalMatches: 0 });
+      mainWindow.webContents.send("zx-find-state", { open: false, activeMatch: 0, totalMatches: 0, targetTitle: "" });
     }
-    if (refocusActive && entry && entry.view && !entry.view.webContents.isDestroyed()) {
-      try { entry.view.webContents.focus(); } catch (_) {}
+    if (refocusActive && focusEntry && focusEntry.view && !focusEntry.view.webContents.isDestroyed()) {
+      try { focusEntry.view.webContents.focus(); } catch (_) {}
     }
+  }
+}
+
+function seedCustomSpellDictionary(ses) {
+  if (!ses || seededDictionarySessions.has(ses)) return;
+  seededDictionarySessions.add(ses);
+  if (typeof ses.addWordToSpellCheckerDictionary !== "function") return;
+  try {
+    for (const w of ZX_CUSTOM_DICTIONARY_WORDS) {
+      ses.addWordToSpellCheckerDictionary(w);
+    }
+  } catch (_) {}
+}
+
+async function fetchLmsAjaxNonce(forceRefresh) {
+  const profId = appState.activeProfile || "primary";
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    lmsAjaxNonceCache.nonce &&
+    lmsAjaxNonceCache.ajaxUrl &&
+    lmsAjaxNonceCache.profileId === profId &&
+    (now - lmsAjaxNonceCache.fetchedAt) < 90 * 60 * 1000
+  ) {
+    return { ok: true, nonce: lmsAjaxNonceCache.nonce, ajaxUrl: lmsAjaxNonceCache.ajaxUrl };
+  }
+  try {
+    if (net && typeof net.isOnline === "function" && !net.isOnline()) {
+      return { ok: false, error: "You appear to be offline — Vera proofread requires internet." };
+    }
+    const ses = getActiveSession();
+    const res = await ses.fetch(`https://${PRIMARY_HOST}/?zx_cm_vera_nonce=1`, {
+      credentials: "include",
+      headers: {
+        "X-ZX-Desktop-Client": "1",
+        "User-Agent": getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`
+      }
+    });
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, error: "Sign in to One Zenvarex first to use Vera proofreading." };
+    }
+    if (!res.ok) {
+      return { ok: false, error: "Update LMS plugin to v18.10.65+ to enable Vera proofreading." };
+    }
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok || !data.nonce || !data.ajax_url || !isPrimarySiteUrl(String(data.ajax_url))) {
+      return { ok: false, error: "Could not authenticate Vera proofreading session." };
+    }
+    lmsAjaxNonceCache = {
+      nonce: String(data.nonce),
+      ajaxUrl: String(data.ajax_url),
+      fetchedAt: Date.now(),
+      profileId: profId
+    };
+    return { ok: true, nonce: lmsAjaxNonceCache.nonce, ajaxUrl: lmsAjaxNonceCache.ajaxUrl };
+  } catch (_) {
+    return { ok: false, error: "Could not reach Zenvarex LMS for Vera proofreading." };
+  }
+}
+
+async function callVeraProofread(text, mode) {
+  const cleanMode = mode === "polish" ? "polish" : "grammar";
+  const raw = String(text || "").replace(/\r\n?/g, "\n").trim();
+  if (raw.length < 2) {
+    return { ok: false, error: "Select or type a phrase first." };
+  }
+  if (veraProofreadBusy) {
+    return { ok: false, error: "Vera is already proofreading — please wait a second." };
+  }
+  veraProofreadBusy = true;
+  try {
+    const clipped = raw.slice(0, 2000);
+    const ses = getActiveSession();
+    const ua = getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const auth = await fetchLmsAjaxNonce(attempt > 0);
+      if (!auth.ok) return { ok: false, error: auth.error };
+      const body = new URLSearchParams({
+        action: "zx_cm_vera_proofread",
+        nonce: auth.nonce,
+        mode: cleanMode,
+        text: clipped
+      }).toString();
+      const res = await ses.fetch(auth.ajaxUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": ua
+        },
+        body
+      });
+      const txtBody = await res.text().catch(() => "");
+      if ((res.status === 403 || txtBody === "-1" || txtBody === "0") && attempt === 0) {
+        lmsAjaxNonceCache.nonce = "";
+        continue;
+      }
+      let json = null;
+      try { json = JSON.parse(txtBody); } catch (_) {}
+      if (!json || typeof json !== "object") {
+        return { ok: false, error: "Unexpected response from Vera proofread endpoint." };
+      }
+      if (!json.success || !json.data || typeof json.data.text !== "string") {
+        const msg = (json.data && json.data.message) ? String(json.data.message) : "Vera proofread failed.";
+        return { ok: false, error: msg };
+      }
+      return {
+        ok: true,
+        text: json.data.text,
+        changed: !!json.data.changed,
+        model: String(json.data.model || ""),
+        tier: String(json.data.tier || "free")
+      };
+    }
+    return { ok: false, error: "Session expired — reload tab and try again." };
+  } catch (_) {
+    return { ok: false, error: "Vera proofread request failed." };
+  } finally {
+    veraProofreadBusy = false;
+  }
+}
+
+async function runVeraProofreadOnWebContents(wc, params, mode) {
+  if (!wc || wc.isDestroyed()) return;
+  const cleanMode = mode === "polish" ? "polish" : "grammar";
+  const isEditable = !!(params && params.isEditable);
+  const selected = (params && typeof params.selectionText === "string") ? params.selectionText : "";
+  const hasSelection = selected.trim().length >= 2;
+
+  let targetText = hasSelection ? selected : "";
+  let replaceWholeField = false;
+
+  if (isEditable && !hasSelection) {
+    try {
+      const fieldInfo = await wc.executeJavaScript(`(function(){
+        var el = document.activeElement;
+        if (!el) return null;
+        var tag = (el.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA" || (tag === "INPUT" && !/^(password|hidden|file|checkbox|radio|number|date|time|color)$/i.test(el.type || "text"))) {
+          return { text: String(el.value || ""), kind: "input" };
+        }
+        if (el.isContentEditable) {
+          return { text: String(el.innerText || ""), kind: "ce" };
+        }
+        return null;
+      })()`, true);
+      if (fieldInfo && typeof fieldInfo.text === "string" && fieldInfo.text.trim().length >= 2) {
+        targetText = fieldInfo.text;
+        replaceWholeField = true;
+      }
+    } catch (_) {}
+  }
+
+  if (!targetText || targetText.trim().length < 2) {
+    sendHudToast("Highlight text or type in a reply box first");
+    return;
+  }
+
+  sendHudToast(cleanMode === "polish" ? "Vera is polishing tone (Free API)..." : "Vera is checking grammar (Free API)...");
+  const res = await callVeraProofread(targetText, cleanMode);
+  if (!res || !res.ok || !res.text) {
+    sendHudToast((res && res.error) || "Vera proofread unavailable", "warn");
+    return;
+  }
+
+  if (!res.changed) {
+    sendHudToast("Already clean — no grammar changes needed");
+    return;
+  }
+
+  if (isEditable && !wc.isDestroyed()) {
+    try {
+      if (replaceWholeField) {
+        await wc.executeJavaScript(`(function(){
+          var el = document.activeElement;
+          if (!el) return false;
+          el.focus();
+          if (typeof el.select === "function") { el.select(); return true; }
+          if (el.isContentEditable) {
+            var r = document.createRange();
+            r.selectNodeContents(el);
+            var s = window.getSelection();
+            s.removeAllRanges();
+            s.addRange(r);
+            return true;
+          }
+          return false;
+        })()`, true);
+      }
+      wc.focus();
+      await wc.insertText(res.text);
+      sendHudToast(cleanMode === "polish" ? "Polished with Vera · Ctrl+Z to undo" : "Grammar fixed by Vera · Ctrl+Z to undo");
+      return;
+    } catch (_) {}
+  }
+
+  copyTextToClipboard(res.text);
+  sendHudToast("Copied Vera-corrected text to clipboard");
+}
+
+function buildWebContentsContextMenu(wc, params, opts) {
+  if (!wc || wc.isDestroyed()) return;
+  const o = opts || {};
+  const targetWin = (o.win && !o.win.isDestroyed()) ? o.win : mainWindow;
+  if (!targetWin || targetWin.isDestroyed()) return;
+  const items = [];
+  if (params && params.misspelledWord) {
+    const sug = Array.isArray(params.dictionarySuggestions) ? params.dictionarySuggestions.slice(0, 5) : [];
+    if (sug.length > 0) {
+      for (const word of sug) {
+        items.push({
+          label: word,
+          click: () => { try { if (!wc.isDestroyed()) wc.replaceMisspelling(word); } catch (_) {} }
+        });
+      }
+    } else {
+      items.push({ label: "No spelling suggestions", enabled: false });
+    }
+    items.push({
+      label: `Add "${params.misspelledWord.slice(0, 32)}" to Dictionary`,
+      click: () => { try { if (!wc.isDestroyed() && wc.session) wc.session.addWordToSpellCheckerDictionary(params.misspelledWord); } catch (_) {} }
+    });
+    items.push({ type: "separator" });
+  }
+  const hasSelText = !!(params && typeof params.selectionText === "string" && params.selectionText.trim().length >= 2);
+  if ((params && params.isEditable) || hasSelText) {
+    items.push(
+      {
+        label: "Fix Grammar & Spelling (Vera · Free)",
+        enabled: !veraProofreadBusy,
+        click: () => { runVeraProofreadOnWebContents(wc, params, "grammar").catch(() => {}); }
+      },
+      {
+        label: "Polish Executive Tone (Vera · Free)",
+        enabled: !veraProofreadBusy,
+        click: () => { runVeraProofreadOnWebContents(wc, params, "polish").catch(() => {}); }
+      },
+      { type: "separator" }
+    );
+  }
+  if (params && params.isEditable) {
+    items.push({ role: "undo" }, { role: "redo" }, { type: "separator" });
+    items.push({ role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" });
+  } else if (params && params.selectionText) {
+    items.push({ role: "copy" });
+  }
+  if (params && params.linkURL && /^https?:\/\//i.test(params.linkURL)) {
+    if (items.length) items.push({ type: "separator" });
+    items.push(
+      { label: "Open Link in Default Browser", click: () => shell.openExternal(params.linkURL) },
+      { label: "Copy Link Address", click: () => { copyTextToClipboard(params.linkURL); sendHudToast("Copied link address"); } }
+    );
+  }
+  if (!o.isQuickVera) {
+    if (items.length) items.push({ type: "separator" });
+    const refreshLabel = o.tabKey ? `Refresh ${ROUTE_TITLES[o.tabKey] || "Tab"}` : "Refresh Window";
+    items.push(
+      {
+        label: refreshLabel,
+        click: () => {
+          if (o.tabKey) reloadTabByKey(o.tabKey, false);
+          else if (!wc.isDestroyed()) wc.reload();
+        }
+      },
+      { label: "Print / Save as PDF", click: () => { if (!wc.isDestroyed()) wc.print({ printBackground: true }); } }
+    );
+  }
+  if (items.length) {
+    Menu.buildFromTemplate(items).popup({ window: targetWin });
   }
 }
 
 function popOutRouteWindow(routeKey) {
   const url = ROUTES[routeKey];
   if (!url || routeKey === "verify") return;
-  const title = (ROUTE_TITLES[routeKey] || "One Zenvarex") + " — One Zenvarex";
+  const routeTitle = ROUTE_TITLES[routeKey] || "One Zenvarex";
+  const title = routeTitle + " — One Zenvarex";
   const iconPath = getPlatformIconPath();
   const pop = new BrowserWindow({
     title,
@@ -3344,14 +3763,36 @@ function popOutRouteWindow(routeKey) {
       v8CacheOptions: "bypassHeatCheck"
     }
   });
+  popOutWindows.add(pop);
+  pop.on("closed", () => {
+    popOutWindows.delete(pop);
+  });
   const wc = pop.webContents;
   if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
   wc.setUserAgent(getEffectiveUserAgent());
   attachPopOutShortcuts(wc);
+  wc.on("context-menu", (_event, params) => {
+    buildWebContentsContextMenu(wc, params, { win: pop, tabKey: "" });
+  });
   wc.on("dom-ready", () => {
     try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
-    if (appState.cleanAppMode && isZenvarexAdminUrl(wc.getURL() || "")) {
-      wc.insertCSS(CLEAN_DESKTOP_CSS, { cssOrigin: "author" }).catch(() => {});
+    const curUrl = wc.getURL() || "";
+    if (isZenvarexAdminUrl(curUrl)) {
+      const css = appState.cleanAppMode ? CLEAN_DESKTOP_CSS : ELECTRON_HIDE_THEME_BTN_CSS;
+      wc.insertCSS(css, { cssOrigin: "author" }).catch(() => {});
+    }
+    if (isPrimarySiteUrl(curUrl)) {
+      const m = JSON.stringify(appState.themeMode || appState.theme || "light");
+      const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
+      wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});}catch(_){}})()`, false).catch(() => {});
+    }
+  });
+  wc.on("render-process-gone", (_ev, details) => {
+    if (isQuitting || !details || details.reason === "clean-exit" || pop.isDestroyed() || wc.isDestroyed()) return;
+    if (canAutoRecoverCrash("pop:" + routeKey)) {
+      const targetUrl = wc.getURL() || url;
+      wc.loadURL(targetUrl).catch(() => {});
+      sendHudToast(`Recovered ${routeTitle} window`);
     }
   });
   wc.setWindowOpenHandler(({ url: nextUrl }) => {
@@ -3360,11 +3801,11 @@ function popOutRouteWindow(routeKey) {
       wc.loadURL(nextUrl).catch(() => {});
       return { action: "deny" };
     }
-    shell.openExternal(nextUrl);
+    if (/^https?:\/\//i.test(nextUrl)) shell.openExternal(nextUrl);
     return { action: "deny" };
   });
   wc.loadURL(url).catch(() => {});
-  sendHudToast(`Popped out ${ROUTE_TITLES[routeKey] || routeKey}`);
+  sendHudToast(`Popped out ${routeTitle}`);
 }
 
 function showSidebarContextMenu(routeKey) {
@@ -3413,6 +3854,11 @@ function applyGlobalZoom(nextFactor) {
   for (const entry of tabPool.values()) {
     if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
       try { entry.view.webContents.setZoomFactor(clamped); } catch (_) {}
+    }
+  }
+  for (const pop of popOutWindows) {
+    if (pop && !pop.isDestroyed() && pop.webContents && !pop.webContents.isDestroyed()) {
+      try { pop.webContents.setZoomFactor(clamped); } catch (_) {}
     }
   }
   pushShellState();
@@ -3549,7 +3995,13 @@ function attachPopOutShortcuts(wc) {
   });
 }
 
-function attachShortcuts(wc) {
+function attachShortcuts(wc, ownerTabKey) {
+  const resolveShortcutTabKey = () => {
+    if (ownerTabKey && (ownerTabKey === activeTab || ownerTabKey === splitTab) && tabPool.has(ownerTabKey)) {
+      return ownerTabKey;
+    }
+    return getFocusedTabKey();
+  };
   wc.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
     const isMac = process.platform === "darwin";
@@ -3692,18 +4144,18 @@ function attachShortcuts(wc) {
       }
       if (key === "r") {
         event.preventDefault();
-        reloadActiveTab(false);
+        reloadTabByKey(resolveShortcutTabKey(), false);
         return;
       }
       if (key === "p") {
         event.preventDefault();
-        const e = getActiveEntry();
+        const e = tabPool.get(resolveShortcutTabKey()) || getActiveEntry();
         if (e && !e.view.webContents.isDestroyed()) e.view.webContents.print({ printBackground: true });
         return;
       }
       if (key === "f") {
         event.preventDefault();
-        openFindBar();
+        openFindBar(resolveShortcutTabKey());
         return;
       }
       if (key === "\\") {
@@ -3740,7 +4192,7 @@ function attachShortcuts(wc) {
       }
       if (key === "r") {
         event.preventDefault();
-        reloadActiveTab(true);
+        reloadTabByKey(resolveShortcutTabKey(), true);
         return;
       }
       if (key === "h") {
@@ -3775,11 +4227,11 @@ function attachShortcuts(wc) {
 
     if (key === "f5") {
       event.preventDefault();
-      reloadActiveTab(false);
+      reloadTabByKey(resolveShortcutTabKey(), false);
       return;
     }
 
-    const e = getActiveEntry();
+    const e = tabPool.get(resolveShortcutTabKey()) || getActiveEntry();
     const activeWc = e && !e.view.webContents.isDestroyed() ? e.view.webContents : null;
     if (alt && !cmdOrCtrl && !shift && key === "arrowleft" && canWcGoBack(activeWc)) {
       event.preventDefault();
@@ -3807,17 +4259,22 @@ function armRevealGuard(tabKey) {
   }
 }
 
-function reloadActiveTab(hard) {
-  const entry = getActiveEntry();
-  if (!entry || entry.view.webContents.isDestroyed()) return;
+function reloadTabByKey(tabKey, hard) {
+  const targetKey = tabKey || activeTab;
+  const entry = tabPool.get(targetKey);
+  if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
   entry.loading = true;
   if (hard || !entry.hasLoadedOnce) {
-    armRevealGuard(activeTab);
+    armRevealGuard(targetKey);
   } else {
     pushShellState();
   }
   if (hard) entry.view.webContents.reloadIgnoringCache();
   else entry.view.webContents.reload();
+}
+
+function reloadActiveTab(hard) {
+  reloadTabByKey(activeTab, hard);
 }
 
 function revealTabIfActive(tabKey) {
@@ -3906,47 +4363,57 @@ function createTabView(tabKey, overrideUrl) {
   const wc = view.webContents;
   if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
   wc.setUserAgent(getEffectiveUserAgent());
-  attachShortcuts(wc);
+  attachShortcuts(wc, tabKey);
+  const markPaneFocused = () => {
+    if (tabKey === splitTab && splitTab !== activeTab) setFocusedSplitPane("right");
+    else if (tabKey === activeTab) setFocusedSplitPane("left");
+  };
   wc.on("focus", () => {
+    markPaneFocused();
     if (splitMenuOpen) hideSplitMenu(true);
   });
   wc.on("input-event", (_ev, input) => {
-    if (splitMenuOpen && input && input.type === "mouseDown") {
-      hideSplitMenu(true);
+    if (input && input.type === "mouseDown") {
+      markPaneFocused();
+      if (splitMenuOpen) hideSplitMenu(true);
     }
   });
   armRevealGuard(tabKey);
 
   wc.on("context-menu", (_event, params) => {
-    const items = [];
-    if (params.isEditable) {
-      items.push({ role: "undo" }, { role: "redo" }, { type: "separator" });
-      items.push({ role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" });
-    } else if (params.selectionText) {
-      items.push({ role: "copy" });
-    }
-    if (params.linkURL) {
-      if (items.length) items.push({ type: "separator" });
-      items.push({
-        label: "Open Link in Default Browser",
-        click: () => shell.openExternal(params.linkURL)
-      });
-    }
-    if (items.length) items.push({ type: "separator" });
-    items.push(
-      { label: "Refresh Current Tab", click: () => reloadActiveTab(false) },
-      { label: "Print / Save as PDF", click: () => wc.print({ printBackground: true }) }
-    );
-    Menu.buildFromTemplate(items).popup({ window: mainWindow });
+    markPaneFocused();
+    buildWebContentsContextMenu(wc, params, { win: mainWindow, tabKey });
   });
 
   wc.on("found-in-page", (_ev, result) => {
-    if (activeTab === tabKey && mainWindow && !mainWindow.isDestroyed()) {
+    const expectedKey = findTargetTab || activeTab;
+    if (expectedKey === tabKey && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("zx-find-state", {
         open: findBarOpen,
         activeMatch: result ? Number(result.activeMatchOrdinal || 0) : 0,
-        totalMatches: result ? Number(result.matches || 0) : 0
+        totalMatches: result ? Number(result.matches || 0) : 0,
+        targetTitle: ROUTE_TITLES[expectedKey] || ""
       });
+    }
+  });
+
+  wc.on("render-process-gone", (_ev, details) => {
+    if (isQuitting || !details || details.reason === "clean-exit") return;
+    if (tabPool.get(tabKey) !== entry) return;
+    const savedUrl = (entry.lastUrl && /^https?:\/\//i.test(entry.lastUrl)) ? entry.lastUrl : undefined;
+    destroyTabEntry(tabKey, entry);
+    if (tabKey === activeTab || tabKey === splitTab) {
+      const lbl = ROUTE_TITLES[tabKey] || tabKey;
+      if (canAutoRecoverCrash(tabKey)) {
+        createTabView(tabKey, savedUrl);
+        updateAllViewBounds();
+        pushShellState();
+        sendHudToast(`Recovered ${lbl} after renderer restart`);
+      } else {
+        updateAllViewBounds();
+        pushShellState();
+        sendHudToast(`${lbl} stopped unexpectedly — click Reload to retry`);
+      }
     }
   });
 
@@ -4232,6 +4699,10 @@ function switchToTab(tabKey, overrideUrl) {
     activeTab = tabKey;
     splitTab = oldActive;
     lastSplitTab = splitTab;
+    appState.splitTab = splitTab;
+    appState.lastSplitTab = lastSplitTab;
+    focusedSplitPane = "left";
+    saveAppState();
     if (findBarOpen) closeFindBar(false);
     settingsOpen = false;
     shortcutsOpen = false;
@@ -4254,6 +4725,7 @@ function switchToTab(tabKey, overrideUrl) {
   settingsOpen = false;
   shortcutsOpen = false;
   activeTab = tabKey;
+  focusedSplitPane = "left";
 
   if (!tabPool.has(tabKey)) {
     updateAllViewBounds();
@@ -4315,6 +4787,7 @@ function configureSession(ses) {
   }
   if (configuredSessions.has(ses)) return;
   configuredSessions.add(ses);
+  seedCustomSpellDictionary(ses);
 
   // Live Dark/Light/System theme sync between LMS pages and Electron shell (zero white flash on tab switch)
   ses.cookies.on("changed", (_event, cookie, _cause, removed) => {
@@ -4809,7 +5282,7 @@ function createWindow(startHidden) {
       {
         label: "View",
         submenu: [
-          { label: "Reload Active Tab", accelerator: "CmdOrCtrl+R", click: () => reloadActiveTab(false) },
+          { label: "Reload Focused Pane", accelerator: "CmdOrCtrl+R", click: () => reloadTabByKey(getFocusedTabKey(), false) },
           { label: "Toggle Split View", accelerator: "CmdOrCtrl+\\", click: () => handleSplitAction({ action: "toggle" }) },
           { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => { resetTransientSplitUI(true); worldClockOpen = !worldClockOpen; updateAllViewBounds(); pushShellState(); } },
           { type: "separator" },
@@ -4932,10 +5405,23 @@ function createWindow(startHidden) {
     }
   });
 
-  // Start initial active tab in parallel with shell.html for faster cold paint
+  // Restore persisted Split View workspace cleanly if valid and distinct from activeTab
+  if (appState.splitTab && ROUTES[appState.splitTab] && appState.splitTab !== "verify" && appState.splitTab !== activeTab) {
+    splitTab = appState.splitTab;
+    lastSplitTab = splitTab;
+  } else {
+    splitTab = "";
+  }
+  focusedSplitPane = "left";
+
+  // Start initial active tab (and persisted Split View pane) in parallel with shell.html for faster cold paint
   const initialDeep = pendingDeepLinkUrl ? parseDeepLinkUrl(pendingDeepLinkUrl) : null;
   const initialOverride = (initialDeep && initialDeep.action === "route" && initialDeep.overrideUrl) ? initialDeep.overrideUrl : undefined;
   createTabView(activeTab, initialOverride);
+  if (splitTab) {
+    ensureSplitResizeView();
+    createTabView(splitTab);
+  }
   if (initialDeep && initialDeep.action !== "route") {
     const deferredUrl = pendingDeepLinkUrl;
     setTimeout(() => handleDeepLink(deferredUrl), 450);
@@ -5231,13 +5717,15 @@ ipcMain.on("zx-find-in-page", (ev, payload) => {
   const forward = payload && payload.forward === false ? false : true;
   const findNext = !!(payload && payload.findNext);
   findQuery = q;
-  const entry = getActiveEntry();
+  const targetKey = (findTargetTab && tabPool.has(findTargetTab)) ? findTargetTab : getFocusedTabKey();
+  findTargetTab = targetKey;
+  const entry = tabPool.get(targetKey) || getActiveEntry();
   if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
   const wc = entry.view.webContents;
   if (!q) {
     try { wc.stopFindInPage("clearSelection"); } catch (_) {}
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("zx-find-state", { open: findBarOpen, activeMatch: 0, totalMatches: 0 });
+      mainWindow.webContents.send("zx-find-state", { open: findBarOpen, activeMatch: 0, totalMatches: 0, targetTitle: ROUTE_TITLES[targetKey] || "" });
     }
     return;
   }
@@ -5426,6 +5914,13 @@ ipcMain.on("zx-qv-run", (ev, payload) => {
 ipcMain.on("zx-qv-clear-files", (ev) => {
   if (!isTrustedQuickVeraEvent(ev)) return;
   stagedFileTriage = null;
+});
+
+ipcMain.handle("zx-qv-proofread", async (ev, payload) => {
+  if (!isTrustedQuickVeraEvent(ev)) return { ok: false, error: "Unauthorized." };
+  const text = payload && typeof payload.text === "string" ? payload.text : "";
+  const mode = payload && payload.mode === "polish" ? "polish" : "grammar";
+  return await callVeraProofread(text, mode);
 });
 
 ipcMain.on("zx-triage-files", (ev, files) => {

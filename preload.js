@@ -37,6 +37,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
       if (meta.length) ipcRenderer.send("zx-triage-files", meta);
     },
     clearFiles: () => ipcRenderer.send("zx-qv-clear-files"),
+    proofread: (text, mode) => ipcRenderer.invoke("zx-qv-proofread", { text: String(text || ""), mode: mode === "polish" ? "polish" : "grammar" }),
     onInit: (cb) => {
       ipcRenderer.removeAllListeners("zx-qv-init");
       ipcRenderer.on("zx-qv-init", (_ev, data) => cb(data));

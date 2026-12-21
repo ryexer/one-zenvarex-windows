@@ -51,7 +51,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 0 144px 0 12px;
-      background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #142f5c 100%);
+      background: linear-gradient(90deg, #09151d 0%, #0e2136 55%, #11284b 100%);
       border-bottom: 1px solid rgba(6, 188, 211, 0.22);
       -webkit-app-region: drag;
       z-index: 30;
@@ -1559,11 +1559,22 @@
       z-index: 24;
       padding: 0 10px;
       background: linear-gradient(90deg, #0d1f2d 0%, #112840 100%);
+      border-top: 1px solid rgba(6, 188, 211, 0.28);
       border-left: 1px solid rgba(6, 188, 211, 0.22);
       border-bottom: 1px solid rgba(6, 188, 211, 0.26);
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .zxd-split-bar.is-focused {
+      border-top-color: rgba(6, 188, 211, 0.62);
+      border-bottom-color: rgba(6, 188, 211, 0.52);
+      box-shadow: inset 0 1px 0 rgba(103, 232, 249, 0.26);
+    }
+    .zxd-split-bar.is-focused .zxd-split-sel-btn {
+      border-color: rgba(103, 232, 249, 0.45);
+      background: rgba(6, 188, 211, 0.13);
     }
     body.is-split-visible .zxd-split-bar { display: flex; }
     .zxd-split-l {
@@ -2044,7 +2055,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.3</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.5</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2689,7 +2700,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.3 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.5 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -3470,6 +3481,7 @@
           splitBar.style.top = sp.headerTop + "px";
           splitBar.style.width = sp.headerWidth + "px";
           splitBar.classList.toggle("is-compact", Number(sp.headerWidth || 0) < 430);
+          splitBar.classList.toggle("is-focused", sp.focusedPane === "right");
           if (sp.routeKey) {
             if (splitSelTxt) splitSelTxt.textContent = sp.title || sp.routeKey;
             if (splitSelIco && splitSelIco.dataset.routeKey !== sp.routeKey) {
@@ -3597,7 +3609,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.3");
+          const verStr = "v" + (st.version || "3.2.5");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -3769,6 +3781,9 @@
         api.onFindState((fs) => {
           if (!fs) return;
           document.body.classList.toggle("is-find-open", !!fs.open);
+          if (findIn && typeof fs.targetTitle === "string") {
+            findIn.placeholder = fs.targetTitle ? ("Find in " + fs.targetTitle + "...") : "Find in page...";
+          }
           if (fs.open && fs.focus && findIn) {
             if (typeof fs.query === "string" && fs.query && !findIn.value) findIn.value = fs.query;
             setTimeout(() => { findIn.focus(); findIn.select(); }, 20);

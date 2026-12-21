@@ -298,6 +298,34 @@
       box-shadow: 0 2px 6px rgba(6, 188, 211, 0.30);
     }
     .qv-send:active { transform: scale(0.95); }
+    .qv-polish {
+      display: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--qv-bdr);
+      background: var(--qv-card);
+      color: var(--qv-accent-txt);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .qv-polish.is-show { display: inline-flex; }
+    .qv-polish:hover:not(:disabled) {
+      border-color: var(--qv-accent);
+      background: var(--qv-soft);
+    }
+    .qv-polish:disabled { opacity: 0.55; cursor: wait; }
+    .qv-polish-note {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--qv-accent-txt);
+      display: none;
+    }
+    .qv-polish-note.is-show { display: inline; }
+    .qv-polish-note.is-warn { color: #d97706; }
 
     /* Live Queue Strip — Quiet Borderless Ghost Counts vs Highlighted Active Alerts */
     .qv-queues {
@@ -694,7 +722,10 @@
             <span class="qv-in-ico" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </span>
-            <input type="text" id="qv-in" class="qv-in" placeholder="Ask Vera anything, type /module to jump, or drop a file..." autocomplete="off" />
+            <input type="text" id="qv-in" class="qv-in" spellcheck="true" placeholder="Ask Vera anything, type /module to jump, or drop a file..." autocomplete="off" />
+            <button type="button" id="qv-polish" class="qv-polish" title="Fix Grammar &amp; Spelling with Vera ($0 Free) — Shift+Click to Polish Tone" aria-label="Fix grammar with Vera">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M5 3v4M3 5h4M19 17v4M17 19h4"></path></svg>
+            </button>
             <button type="button" id="qv-send" class="qv-send" title="Run in Vera Command AI (Enter)" aria-label="Send">
               <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
             </button>
@@ -735,6 +766,7 @@
           <span><kbd>Esc</kbd> Close</span>
         </div>
         <div class="qv-foot-r">
+          <span id="qv-polish-note" class="qv-polish-note" aria-live="polite"></span>
           <span id="qv-prof" class="qv-foot-prof">Primary (Admin)</span>
           <span class="qv-foot-sep" aria-hidden="true">·</span>
           <span>Drop receipt or CSV</span>
@@ -753,7 +785,25 @@
 
       const card = document.getElementById("qv-card");
       const inp = document.getElementById("qv-in");
+      const polishBtn = document.getElementById("qv-polish");
+      const polishNote = document.getElementById("qv-polish-note");
       const sendBtn = document.getElementById("qv-send");
+      let polishNoteTimer = null;
+      function showPolishNote(txt, isWarn) {
+        if (!polishNote) return;
+        clearTimeout(polishNoteTimer);
+        polishNote.textContent = txt || "";
+        polishNote.classList.toggle("is-warn", !!isWarn);
+        polishNote.classList.toggle("is-show", !!txt);
+        if (txt) {
+          polishNoteTimer = setTimeout(() => { polishNote.classList.remove("is-show"); }, 3200);
+        }
+      }
+      function syncPolishVisibility() {
+        if (!polishBtn || !inp) return;
+        const v = inp.value.trim();
+        polishBtn.classList.toggle("is-show", v.length >= 4 && !v.startsWith("/"));
+      }
       const pinBtn = document.getElementById("qv-pin");
       const pinLbl = document.getElementById("qv-pin-lbl");
       const closeBtn = document.getElementById("qv-close");
@@ -1048,8 +1098,37 @@
 
       inp.addEventListener("input", () => {
         selIdx = 0;
+        syncPolishVisibility();
         renderList();
       });
+
+      if (polishBtn && typeof api.proofread === "function") {
+        polishBtn.addEventListener("click", async (ev) => {
+          const raw = inp.value.trim();
+          if (raw.length < 2) return;
+          const mode = ev.shiftKey ? "polish" : "grammar";
+          polishBtn.disabled = true;
+          showPolishNote(mode === "polish" ? "Polishing..." : "Checking...", false);
+          try {
+            const res = await api.proofread(raw, mode);
+            if (res && res.ok && typeof res.text === "string" && res.text) {
+              inp.focus();
+              inp.select();
+              try { document.execCommand("insertText", false, res.text); } catch (_) { inp.value = res.text; }
+              if (inp.value !== res.text) inp.value = res.text;
+              syncPolishVisibility();
+              showPolishNote(res.changed ? (mode === "polish" ? "Polished (Free)" : "Fixed (Free)") : "Already clean", false);
+            } else {
+              showPolishNote((res && res.error) ? res.error.slice(0, 42) : "Unavailable", true);
+            }
+          } catch (_) {
+            showPolishNote("Check failed", true);
+          } finally {
+            polishBtn.disabled = false;
+            inp.focus();
+          }
+        });
+      }
 
       sendBtn.addEventListener("click", () => {
         const txt = inp.value.trim();
@@ -1117,9 +1196,11 @@
         if (data.resetInput) {
           inp.value = "";
           selIdx = 0;
+          syncPolishVisibility();
           renderList();
           setTimeout(() => { inp.focus(); inp.select(); }, 20);
         } else {
+          syncPolishVisibility();
           renderList();
         }
       });
