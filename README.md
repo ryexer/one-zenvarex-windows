@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.17)
+# One Zenvarex — Windows Executive Desktop App (v3.2.18)
+
+## What's New in v3.2.18 (Toggleable Pop-Out Live Chat, Keyboard Shortcut Icon & Zero-Scrollbar Pop-Out Lock)
+- **True Toggle for Message Icon & `Ctrl+Shift+C` (`main.js`, `shell.html`):** Clicking the topbar message icon (`#btn-popout-chat`) or pressing `Ctrl+Shift+C` now toggles Pop-Out Live Chat open and hidden cleanly (keeping the window pre-warmed in memory for instant reopen and live alerts), and restores the window automatically if it was minimized.
+- **Improved Keyboard Shortcuts Topbar Icon (`shell.html`):** Replaced the generic `?` help circle on `#btn-shortcuts` with a crisp `15×15` **Keyboard** SVG icon matching the topbar stroke style, synced with live custom shortcut tooltips and `aria-pressed` state.
+- **Zero Outer Scrollbar in Pop-Out Live Chat (`main.js`):** Locked outer document overflow (`height: 100vh; overflow: hidden`) inside `popBarCss` so the Pop-Out Chat window never displays a stray vertical scrollbar track along its right edge.
 
 ## What's New in v3.2.17 (World Clock Reliability Fix, Morning/Night Indicators & Canada — Toronto Hub)
 - **Updated Global Cohort Timezones (`main.js`, `shell.html`):** Removed `Singapore (SGT)`, `Chicago (CT)`, and `UTC (UTC)` from the Primary Topbar Clock selector and Pinned World Clock Hubs, and added **Canada — Toronto (`America/Toronto` · `Toronto, CA (ET)`)** with automatic cleanup for previously saved settings.

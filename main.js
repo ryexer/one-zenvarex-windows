@@ -1026,7 +1026,7 @@ function flushShellStateNow() {
     worldClockOpen: !!worldClockOpen,
     chatAlertOpen: !!chatAlertOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
-    popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()),
+    popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
       desktopNotifications: appState.desktopNotifications !== false,
@@ -4025,6 +4025,8 @@ function openPopoutChatWindow(opts) {
   });
   pop.on("show", () => pushShellState());
   pop.on("hide", () => pushShellState());
+  pop.on("minimize", () => pushShellState());
+  pop.on("restore", () => pushShellState());
   pop.on("focus", () => { try { pop.flashFrame(false); } catch (_) {} });
   // Hide-on-close keeps Pop-Out Chat warm in memory (< 20ms instant reopen & active minimized alerts!)
   pop.on("close", (ev) => {
@@ -4069,11 +4071,23 @@ function openPopoutChatWindow(opts) {
     }
     const barPad = isMac ? "0 14px 0 76px" : "0 144px 0 12px";
     const popBarCss = `
+      html.zx-chat-popout,
+      html.zx-chat-popout body {
+        height: 100% !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+      }
       html body.wp-admin #wpwrap,
       html.zx-chat-popout body.wp-admin #wpwrap,
       body.zxm-popout-mode {
         padding-top: ${TOPBAR_HEIGHT}px !important;
         box-sizing: border-box !important;
+      }
+      html.zx-chat-popout body.wp-admin #wpwrap {
+        height: 100vh !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
       }
       #zxd-popout-bar {
         position: fixed !important;
@@ -4571,7 +4585,7 @@ function attachShortcuts(wc, ownerTabKey) {
         }
         if (matchedId) {
           event.preventDefault();
-          if (matchedId === "popoutChat") { openPopoutChatWindow({}); return; }
+          if (matchedId === "popoutChat") { togglePopoutChatWindow(); return; }
           if (matchedId === "openVera") { openVeraInActiveTab(); return; }
           if (matchedId === "toggleSplit") { handleSplitAction({ action: "toggle" }); return; }
           if (matchedId === "swapSplit") { handleSplitAction({ action: "swap" }); return; }
@@ -6206,9 +6220,18 @@ ipcMain.on("zx-update-shortcut", (ev, payload) => {
   }
 });
 
+function togglePopoutChatWindow() {
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()) {
+    try { popoutChatWindow.hide(); } catch (_) {}
+    pushShellState();
+    return;
+  }
+  openPopoutChatWindow({});
+}
+
 ipcMain.on("zx-shell-popout-chat", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  openPopoutChatWindow({});
+  togglePopoutChatWindow();
 });
 
 ipcMain.on("zx-chat-notify", (ev, opts) => {

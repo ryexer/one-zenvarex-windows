@@ -2514,7 +2514,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.17</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.18</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2559,7 +2559,7 @@
         <kbd>Ctrl+K</kbd>
       </button>
 
-      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Pop Out Live Chat Window (Ctrl+Shift+C — notifies when minimized)">
+      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Toggle Pop-Out Live Chat (Ctrl+Shift+C — click again to hide)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
       </button>
@@ -2569,8 +2569,8 @@
       <button type="button" id="btn-fs" class="zxd-tbtn" title="Toggle Fullscreen (F11 / Esc to exit)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
       </button>
-      <button type="button" id="btn-shortcuts" class="zxd-tbtn" title="Keyboard Shortcuts (F1 / Ctrl+?)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      <button type="button" id="btn-shortcuts" class="zxd-tbtn" aria-label="Keyboard Shortcuts" aria-pressed="false" title="Keyboard Shortcuts (F1 / Ctrl+Shift+/)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="6" y1="9" x2="6.01" y2="9"></line><line x1="10" y1="9" x2="10.01" y2="9"></line><line x1="14" y1="9" x2="14.01" y2="9"></line><line x1="18" y1="9" x2="18.01" y2="9"></line><line x1="6" y1="12.5" x2="6.01" y2="12.5"></line><line x1="10" y1="12.5" x2="10.01" y2="12.5"></line><line x1="14" y1="12.5" x2="14.01" y2="12.5"></line><line x1="18" y1="12.5" x2="18.01" y2="12.5"></line><line x1="8" y1="16" x2="16" y2="16"></line></svg>
       </button>
       <button type="button" id="btn-theme" class="zxd-tbtn" aria-label="Switch Light or Dark Mode" title="Appearance: Light — click to switch (Ctrl+Shift+L · Shift+Click for System)">
         <svg id="zxd-theme-ico-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"></circle><line x1="12" y1="2" x2="12" y2="4.5"></line><line x1="12" y1="19.5" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4.5" y2="12"></line><line x1="19.5" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line></svg>
@@ -3212,7 +3212,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.2.17 · Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.2.18 · Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4139,7 +4139,8 @@
         });
         const byId = {};
         list.forEach((x) => { byId[x.id] = x.display; });
-        if (btnPopoutChat && byId.popoutChat) btnPopoutChat.title = "Pop Out Live Chat Window (" + byId.popoutChat + " — notifies when minimized)";
+        if (btnPopoutChat && byId.popoutChat) btnPopoutChat.title = "Toggle Pop-Out Live Chat (" + byId.popoutChat + " — click again to hide)";
+        if (btnShortcuts && byId.openShortcuts) btnShortcuts.title = "Keyboard Shortcuts (F1 / " + byId.openShortcuts + ")";
         if (btnSplit && byId.toggleSplit) btnSplit.title = "Toggle In-Window Split View (" + byId.toggleSplit + ")";
         if (btnVera && byId.openVera) {
           const kbd = btnVera.querySelector("kbd");
@@ -4541,7 +4542,7 @@
           clockWrap.setAttribute("aria-expanded", wcVis ? "true" : "false");
         }
         btnSettings.classList.toggle("is-active", !!st.settingsOpen);
-        if (btnShortcuts) btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen);
+        if (btnShortcuts) { btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen); btnShortcuts.setAttribute("aria-pressed", st.shortcutsOpen ? "true" : "false"); }
         if (btnVera) {
           const vOpen = !!st.veraOpen;
           btnVera.classList.toggle("is-open", vOpen);
@@ -4626,7 +4627,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.17");
+          const verStr = "v" + (st.version || "3.2.18");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
