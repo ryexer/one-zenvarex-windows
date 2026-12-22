@@ -78,6 +78,7 @@ const PRIMARY_HOST = "zenvarex.com";
 const TOPBAR_HEIGHT = 44;
 const FIND_BAR_HEIGHT = 38;
 const WORLD_CLOCK_BAR_HEIGHT = 46;
+const CHAT_ALERT_BAR_HEIGHT = 44;
 const SPLIT_HEADER_HEIGHT = 34;
 const SPLIT_DIVIDER_WIDTH = 12;
 const PROFILES = {
@@ -362,6 +363,11 @@ let updateTimer = null;
 let lastNotifId = 0;
 let lastProofId = 0;
 let lastChatUnread = -1;
+let chatAlertOpen = false;
+let chatAlertTimer = null;
+let chatAlertHovered = false;
+let lastChatAlertSig = "";
+let lastChatAlertAt = 0;
 const notifiedUpcomingKeys = new Set();
 let settingsOpen = false;
 let shortcutsOpen = false;
@@ -808,7 +814,8 @@ function hasExtraQueryParams(urlString, targetKey) {
 function getContentRect() {
   const clockH = worldClockOpen ? WORLD_CLOCK_BAR_HEIGHT : 0;
   const findH = findBarOpen ? FIND_BAR_HEIGHT : 0;
-  const extraTop = clockH + findH;
+  const alertH = (chatAlertOpen && !settingsOpen && !shortcutsOpen && !tourOpen) ? CHAT_ALERT_BAR_HEIGHT : 0;
+  const extraTop = clockH + findH + alertH;
   if (!mainWindow || mainWindow.isDestroyed()) {
     return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT + extraTop, width: 1000, height: 700 };
   }
@@ -1016,6 +1023,7 @@ function flushShellStateNow() {
     tourOpen: !!tourOpen,
     findBarOpen: !!findBarOpen,
     worldClockOpen: !!worldClockOpen,
+    chatAlertOpen: !!chatAlertOpen,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
     popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()),
     settings: {
@@ -5469,18 +5477,11 @@ async function pollLmsNotifications() {
       const diff = chatUnread - lastChatUnread;
       const who = d.latest_chat_who ? String(d.latest_chat_who) : "Learner Live Chat";
       const prev = d.latest_chat_preview ? String(d.latest_chat_preview) : `${diff} new unread message${diff === 1 ? "" : "s"}.`;
-      playDesktopChime("chat", false);
-      const n = new Notification({
+      dispatchDesktopChatNotification({
         title: `Live Chat · ${who}`,
         body: prev,
-        icon: iconIco,
-        silent: true
+        kind: "chat"
       });
-      n.on("click", () => {
-        showAndFocusMain();
-        switchToTab("chat");
-      });
-      n.show();
       lastChatUnread = chatUnread;
     } else {
       lastChatUnread = chatUnread;
@@ -6021,26 +6022,125 @@ function playDesktopChime(kind, force) {
   try { shell.beep(); } catch (_) {}
 }
 
+function dismissChatAlertStrip() {
+  if (chatAlertTimer) {
+    clearTimeout(chatAlertTimer);
+    chatAlertTimer = null;
+  }
+  chatAlertHovered = false;
+  if (!chatAlertOpen) return;
+  chatAlertOpen = false;
+  updateAllViewBounds();
+  pushShellState();
+}
+
+function scheduleChatAlertDismiss(ms) {
+  if (chatAlertTimer) clearTimeout(chatAlertTimer);
+  chatAlertTimer = setTimeout(() => {
+    if (!chatAlertHovered) dismissChatAlertStrip();
+  }, Math.max(2500, Number(ms || 7800)));
+}
+
+function showChatAlertStrip(payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!mainWindow.isVisible() || mainWindow.isMinimized()) return;
+  chatAlertOpen = true;
+  chatAlertHovered = false;
+  try {
+    mainWindow.webContents.send("zx-chat-alert-strip", {
+      title: String(payload.title || "Live Chat — One Zenvarex").slice(0, 120),
+      body: String(payload.body || "New Live Chat message").slice(0, 220),
+      kind: String(payload.kind || "chat")
+    });
+  } catch (_) {}
+  updateAllViewBounds();
+  pushShellState();
+  scheduleChatAlertDismiss(payload.kind === "call" ? 14000 : 7800);
+}
+
+function focusLiveChatFromNotification() {
+  dismissChatAlertStrip();
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
+    popoutChatWindow.show();
+    popoutChatWindow.focus();
+  } else {
+    openPopoutChatWindow({});
+  }
+}
+
+function dispatchDesktopChatNotification(opts) {
+  const o = (opts && typeof opts === "object") ? opts : {};
+  if (appState.desktopNotifications === false || appState.liveChatAlerts === false) return { ok: false, disabled: true };
+  const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
+  const body = String(o.body || "New Live Chat message").slice(0, 220);
+  const kind = (o.kind === "call") ? "call" : "chat";
+  const sig = kind + "|" + title + "|" + body;
+  const now = Date.now();
+  if (!o.force && sig === lastChatAlertSig && (now - lastChatAlertAt) < 2500) {
+    return { ok: true, deduped: true };
+  }
+  lastChatAlertSig = sig;
+  lastChatAlertAt = now;
+
+  playDesktopChime(kind, !!o.force);
+
+  // Tier 2 In-App Alert Strip inside main window (always visible even under Windows Focus Assist!)
+  const inChatAlready = (activeTab === "chat" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused() && !settingsOpen && !shortcutsOpen);
+  if (o.force || !inChatAlready) {
+    showChatAlertStrip({ title, body, kind });
+  }
+
+  let osToastOk = false;
+  try {
+    const n = new Notification({
+      title,
+      body,
+      icon: path.join(__dirname, "icon.png"),
+      silent: true
+    });
+    n.on("click", () => focusLiveChatFromNotification());
+    n.show();
+    osToastOk = true;
+  } catch (_) {}
+
+  try {
+    if (popoutChatWindow && !popoutChatWindow.isDestroyed() && (popoutChatWindow.isMinimized() || !popoutChatWindow.isFocused())) {
+      popoutChatWindow.flashFrame(true);
+    } else if (mainWindow && !mainWindow.isDestroyed() && (mainWindow.isMinimized() || !mainWindow.isFocused())) {
+      mainWindow.flashFrame(true);
+    }
+  } catch (_) {}
+
+  return { ok: true, osToastOk };
+}
+
+ipcMain.on("zx-chat-alert-dismiss", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  dismissChatAlertStrip();
+});
+
+ipcMain.on("zx-chat-alert-hover", (ev, hovered) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  chatAlertHovered = !!hovered;
+  if (!chatAlertHovered && chatAlertOpen) {
+    scheduleChatAlertDismiss(3200);
+  }
+});
+
 ipcMain.on("zx-test-chat-alert", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   if (appState.desktopNotifications === false || appState.liveChatAlerts === false) {
     sendHudToast("Enable Proactive Toasts & Live Chat Alerts first");
     return;
   }
-  playDesktopChime("chat", true);
-  try {
-    const n = new Notification({
-      title: "Live Chat Alerts Active",
-      body: "Direct & Team messages will alert you with sound even when minimized.",
-      icon: path.join(__dirname, "icon.png"),
-      silent: true
-    });
-    n.on("click", () => openPopoutChatWindow({}));
-    n.show();
-    sendHudToast("Test alert & chime sent");
-  } catch (_) {
-    sendHudToast("Chime played (OS toast blocked by Windows settings)");
-  }
+  const r = dispatchDesktopChatNotification({
+    title: "Live Chat Alerts Active",
+    body: "Direct & Team messages will alert you with sound and in-app banner even under Focus Assist.",
+    kind: "chat",
+    force: true
+  });
+  sendHudToast(r.osToastOk ? "Test alert, banner & chime sent" : "In-app banner & chime played (OS toast blocked by Windows)");
 });
 
 ipcMain.on("zx-shortcut-capture", (ev, active) => {
@@ -6113,37 +6213,12 @@ ipcMain.on("zx-shell-popout-chat", (ev) => {
 
 ipcMain.on("zx-chat-notify", (ev, opts) => {
   if (!isTrustedLmsEvent(ev)) return;
-  if (appState.desktopNotifications === false || appState.liveChatAlerts === false) return;
   const o = (opts && typeof opts === "object") ? opts : {};
-  const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
-  const body = String(o.body || "New Live Chat message").slice(0, 220);
-  playDesktopChime("chat", false);
-  try {
-    const n = new Notification({
-      title,
-      body,
-      icon: path.join(__dirname, "icon.png"),
-      silent: true
-    });
-    n.on("click", () => {
-      if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
-        if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
-        popoutChatWindow.show();
-        popoutChatWindow.focus();
-      } else {
-        showAndFocusMain();
-        handleRouteKey("chat");
-      }
-    });
-    n.show();
-  } catch (_) {}
-  try {
-    if (popoutChatWindow && !popoutChatWindow.isDestroyed() && (popoutChatWindow.isMinimized() || !popoutChatWindow.isFocused())) {
-      popoutChatWindow.flashFrame(true);
-    } else if (mainWindow && !mainWindow.isDestroyed() && (mainWindow.isMinimized() || !mainWindow.isFocused())) {
-      mainWindow.flashFrame(true);
-    }
-  } catch (_) {}
+  dispatchDesktopChatNotification({
+    title: o.title || "Live Chat — One Zenvarex",
+    body: o.body || "New Live Chat message",
+    kind: o.kind || "chat"
+  });
 });
 
 ipcMain.on("zx-chat-unread", (ev, count) => {

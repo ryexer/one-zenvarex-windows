@@ -130,6 +130,12 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     onPlayChime: (cb) => {
       ipcRenderer.removeAllListeners("zx-play-chime");
       ipcRenderer.on("zx-play-chime", (_ev, data) => cb(data));
+    },
+    dismissChatAlert: () => ipcRenderer.send("zx-chat-alert-dismiss"),
+    setChatAlertHover: (hovered) => ipcRenderer.send("zx-chat-alert-hover", !!hovered),
+    onChatAlert: (cb) => {
+      ipcRenderer.removeAllListeners("zx-chat-alert-strip");
+      ipcRenderer.on("zx-chat-alert-strip", (_ev, data) => cb(data));
     }
   });
 } else {

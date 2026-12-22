@@ -1444,6 +1444,114 @@
       gap: 6px;
     }
     body.is-find-open:not(.is-settings-open):not(.is-shortcuts-open) .zxd-find-bar { display: flex; }
+
+    /* Docked 44px In-App Live Chat Alert Strip (Visible Above WebContentsView Even Under Windows Focus Assist · v3.2.16) */
+    .zxd-chat-alert-bar {
+      display: none;
+      position: fixed;
+      top: var(--zx-topbar-h);
+      left: var(--zx-side-w);
+      right: 0;
+      height: 44px;
+      z-index: 30;
+      padding: 0 14px;
+      background: linear-gradient(90deg, #0d2a3d 0%, #10324a 55%, #163a5f 100%);
+      border-bottom: 1px solid rgba(103, 232, 249, 0.36);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-sizing: border-box;
+      animation: zxdAlertSlide 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes zxdAlertSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    body.is-chat-alert-open:not(.is-settings-open):not(.is-shortcuts-open):not(.is-tour-open) .zxd-chat-alert-bar { display: flex; }
+    body.is-fullscreen .zxd-chat-alert-bar { top: 0; left: 0; }
+    body.is-wclock-open .zxd-chat-alert-bar { top: calc(var(--zx-topbar-h) + 46px); }
+    body.is-fullscreen.is-wclock-open .zxd-chat-alert-bar { top: 46px; }
+    body.is-find-open .zxd-chat-alert-bar { top: calc(var(--zx-topbar-h) + 38px); }
+    body.is-fullscreen.is-find-open .zxd-chat-alert-bar { top: 38px; }
+    body.is-wclock-open.is-find-open .zxd-chat-alert-bar { top: calc(var(--zx-topbar-h) + 84px); }
+    body.is-fullscreen.is-wclock-open.is-find-open .zxd-chat-alert-bar { top: 84px; }
+    .zxd-chat-alert-bar.is-call {
+      background: linear-gradient(90deg, #1b2848 0%, #2a2154 55%, #3b1d45 100%);
+      border-bottom-color: rgba(251, 191, 36, 0.55);
+    }
+    .zxd-ca-l { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .zxd-ca-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: #22d3ee; box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.28);
+    }
+    .zxd-chat-alert-bar.is-call .zxd-ca-dot {
+      background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35);
+    }
+    .zxd-ca-title { font-size: 12.2px; font-weight: 800; color: #f8fafc; white-space: nowrap; flex-shrink: 0; }
+    .zxd-ca-sep { color: rgba(148, 163, 184, 0.55); font-size: 12px; flex-shrink: 0; }
+    .zxd-ca-body { font-size: 12px; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .zxd-ca-r { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .zxd-ca-open {
+      height: 27px; padding: 0 11px; border-radius: 7px;
+      border: 1px solid rgba(103, 232, 249, 0.55);
+      background: rgba(6, 188, 211, 0.22); color: #e0f9ff;
+      font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .zxd-ca-open:hover { background: rgba(6, 188, 211, 0.38); border-color: #67e8f9; color: #ffffff; }
+    .zxd-ca-x {
+      width: 26px; height: 26px; border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(255, 255, 255, 0.06); color: #cbd5e1;
+      font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0;
+    }
+    .zxd-ca-x:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+
+    /* Unified Desktop Shell ZXDialog Modal (Matches LMS ZXDialog · v3.2.16) */
+    .zxdlg-ov {
+      position: fixed; inset: 0; z-index: 9999;
+      display: none; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(12, 27, 36, 0.62); backdrop-filter: blur(5px);
+    }
+    .zxdlg-ov.is-open { display: flex; }
+    @keyframes zxdlgPop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes zxdlgNudge { 0% { transform: scale(1); } 35% { transform: scale(1.016); box-shadow: 0 24px 64px rgba(12,27,36,.4), 0 0 0 3px rgba(6,188,211,.32); } 100% { transform: scale(1); } }
+    .zxdlg-card {
+      width: 100%; max-width: 430px; background: #ffffff; color: #0f172a;
+      border: 1px solid #dbe4ef; border-radius: 18px; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(12, 27, 36, 0.34); animation: zxdlgPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .zxdlg-card.is-nudge { animation: zxdlgNudge 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+    .zxdlg-bar { height: 4px; background: linear-gradient(90deg, #15bdd3 0%, #20419a 100%); }
+    .zxdlg-card.is-warn .zxdlg-bar { background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%); }
+    .zxdlg-card.is-danger .zxdlg-bar { background: linear-gradient(90deg, #f43f5e 0%, #e11d48 100%); }
+    .zxdlg-body { padding: 18px 20px 16px; }
+    .zxdlg-top { display: flex; align-items: flex-start; gap: 12px; }
+    .zxdlg-ico {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #e6f9fc; border: 1px solid #bae6fd; color: #0369a1;
+    }
+    .zxdlg-card.is-warn .zxdlg-ico { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+    .zxdlg-card.is-danger .zxdlg-ico { background: #fff1f2; border-color: #fecdd3; color: #e11d48; }
+    .zxdlg-kicker { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: #0369a1; margin-bottom: 2px; }
+    .zxdlg-card.is-warn .zxdlg-kicker { color: #b45309; }
+    .zxdlg-card.is-danger .zxdlg-kicker { color: #be123c; }
+    .zxdlg-title { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.28; color: #0f172a; }
+    .zxdlg-msg { margin: 12px 0 0; font-size: 13.2px; line-height: 1.52; color: #334155; }
+    .zxdlg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 18px 15px; border-top: 1px solid #eef2f7; background: #f8fafc; }
+    .zxdlg-btn { height: 38px; min-width: 90px; padding: 0 15px; border-radius: 10px; font-family: inherit; font-size: 12.8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .zxdlg-btn.is-cancel { background: #ffffff; border: 1.5px solid #cbd5e1; color: #334155; }
+    .zxdlg-btn.is-cancel:hover { background: #f1f5f9; color: #0f172a; }
+    .zxdlg-btn.is-info { background: #e6f9fc; border: 1.5px solid #15bdd3; color: #0369a1; }
+    .zxdlg-btn.is-warn { background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; }
+    .zxdlg-btn.is-danger { background: #fff1f2; border: 1.5px solid #e11d48; color: #be123c; }
+    html[data-zx-theme="dark"] .zxdlg-card { background: #122330; border-color: #263f52; color: #f8fafc; }
+    html[data-zx-theme="dark"] .zxdlg-title { color: #f8fafc; }
+    html[data-zx-theme="dark"] .zxdlg-msg { color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxdlg-foot { background: #0f1f2b; border-top-color: #22384a; }
+    html[data-zx-theme="dark"] .zxdlg-btn.is-cancel { background: #162b3b; border-color: #2b475d; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxdlg-btn.is-warn { background: rgba(245, 158, 11, 0.2); border-color: #fbbf24; color: #fde68a; }
+    html[data-zx-theme="dark"] .zxdlg-btn.is-danger { background: rgba(244, 63, 94, 0.2); border-color: #fb7185; color: #fecdd3; }
+
     body.is-fullscreen .zxd-find-bar { top: 0; left: 0; }
     .zxd-find-in {
       width: 240px;
@@ -2391,7 +2499,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.15</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.16</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2741,6 +2849,41 @@
   </div>
 
   <!-- Native In-App Find-in-Page Bar (Ctrl+F) -->
+  <!-- Docked 44px In-App Live Chat Alert Strip (Tier 2 Non-Blocking Alert · v3.2.16) -->
+  <div id="zxd-chat-alert-bar" class="zxd-chat-alert-bar" role="status" aria-live="polite">
+    <div class="zxd-ca-l">
+      <span class="zxd-ca-dot" aria-hidden="true"></span>
+      <strong id="zxd-ca-title" class="zxd-ca-title">Live Chat</strong>
+      <span class="zxd-ca-sep" aria-hidden="true">&middot;</span>
+      <span id="zxd-ca-body" class="zxd-ca-body">New Live Chat message</span>
+    </div>
+    <div class="zxd-ca-r">
+      <button type="button" id="zxd-ca-open" class="zxd-ca-open">Open Chat</button>
+      <button type="button" id="zxd-ca-x" class="zxd-ca-x" aria-label="Dismiss notification">&times;</button>
+    </div>
+  </div>
+
+  <!-- Unified Desktop Shell ZXDialog Modal (Tier 1 Blocking Confirmations · v3.2.16) -->
+  <div id="zxd-dialog-ov" class="zxdlg-ov" role="alertdialog" aria-modal="true" aria-labelledby="zxd-dlg-title" aria-describedby="zxd-dlg-msg">
+    <div id="zxd-dlg-card" class="zxdlg-card">
+      <div class="zxdlg-bar" aria-hidden="true"></div>
+      <div class="zxdlg-body">
+        <div class="zxdlg-top">
+          <span id="zxd-dlg-ico" class="zxdlg-ico" aria-hidden="true"></span>
+          <div style="min-width:0;flex:1;">
+            <span id="zxd-dlg-kicker" class="zxdlg-kicker">Confirm Action</span>
+            <h3 id="zxd-dlg-title" class="zxdlg-title">Are you sure?</h3>
+          </div>
+        </div>
+        <p id="zxd-dlg-msg" class="zxdlg-msg"></p>
+      </div>
+      <div class="zxdlg-foot">
+        <button type="button" id="zxd-dlg-cancel" class="zxdlg-btn is-cancel">Cancel</button>
+        <button type="button" id="zxd-dlg-ok" class="zxdlg-btn is-info">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div id="zxd-find-bar" class="zxd-find-bar" role="search" aria-label="Find in current page">
     <input type="text" id="zxd-find-in" class="zxd-find-in" placeholder="Find in page..." autocomplete="off" />
     <span id="zxd-find-count" class="zxd-find-count"></span>
@@ -3056,7 +3199,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.2.15 · Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.2.16 · Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -3999,9 +4142,90 @@
         stopShortcutRecording();
         if (typeof api.updateShortcut === "function") api.updateShortcut({ id, accelerator: acc });
       }, true);
+      const chatAlertBar = document.getElementById("zxd-chat-alert-bar");
+      const chatAlertTitle = document.getElementById("zxd-ca-title");
+      const chatAlertBody = document.getElementById("zxd-ca-body");
+      const chatAlertOpenBtn = document.getElementById("zxd-ca-open");
+      const chatAlertCloseBtn = document.getElementById("zxd-ca-x");
+      if (chatAlertOpenBtn) chatAlertOpenBtn.addEventListener("click", () => {
+        if (typeof api.dismissChatAlert === "function") api.dismissChatAlert();
+        if (typeof api.openPopoutChat === "function") api.openPopoutChat();
+      });
+      if (chatAlertCloseBtn) chatAlertCloseBtn.addEventListener("click", () => {
+        if (typeof api.dismissChatAlert === "function") api.dismissChatAlert();
+      });
+      if (chatAlertBar) {
+        chatAlertBar.addEventListener("mouseenter", () => { if (typeof api.setChatAlertHover === "function") api.setChatAlertHover(true); });
+        chatAlertBar.addEventListener("mouseleave", () => { if (typeof api.setChatAlertHover === "function") api.setChatAlertHover(false); });
+      }
+      if (typeof api.onChatAlert === "function") {
+        api.onChatAlert((data) => {
+          if (!data || !chatAlertBar) return;
+          if (chatAlertTitle) chatAlertTitle.textContent = data.title || "Live Chat";
+          if (chatAlertBody) chatAlertBody.textContent = data.body || "New Live Chat message";
+          chatAlertBar.classList.toggle("is-call", data.kind === "call");
+          if (chatAlertOpenBtn) chatAlertOpenBtn.textContent = data.kind === "call" ? "Answer Call" : "Open Chat";
+        });
+      }
+
+      const dlgOv = document.getElementById("zxd-dialog-ov");
+      const dlgCard = document.getElementById("zxd-dlg-card");
+      const dlgIco = document.getElementById("zxd-dlg-ico");
+      const dlgKicker = document.getElementById("zxd-dlg-kicker");
+      const dlgTitle = document.getElementById("zxd-dlg-title");
+      const dlgMsg = document.getElementById("zxd-dlg-msg");
+      const dlgCancel = document.getElementById("zxd-dlg-cancel");
+      const dlgOk = document.getElementById("zxd-dlg-ok");
+      let dlgResolver = null;
+      const DLG_ICONS = {
+        info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',
+        warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+        danger: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>'
+      };
+      function closeShellDialog(ans) {
+        if (dlgOv) dlgOv.classList.remove("is-open");
+        const fn = dlgResolver;
+        dlgResolver = null;
+        if (typeof fn === "function") fn(!!ans);
+      }
+      function confirmShellDialog(opts) {
+        const o = opts || {};
+        const tone = (o.tone === "danger" || o.tone === "warn") ? o.tone : "info";
+        if (dlgCard) dlgCard.className = "zxdlg-card is-" + tone;
+        if (dlgIco) dlgIco.innerHTML = DLG_ICONS[tone] || DLG_ICONS.info;
+        if (dlgKicker) dlgKicker.textContent = o.kicker || "Confirm Action";
+        if (dlgTitle) dlgTitle.textContent = o.title || "Are you sure?";
+        if (dlgMsg) dlgMsg.textContent = o.message || "";
+        if (dlgCancel) dlgCancel.textContent = o.cancelText || "Cancel";
+        if (dlgOk) {
+          dlgOk.className = "zxdlg-btn is-" + tone;
+          dlgOk.textContent = o.confirmText || "Confirm";
+        }
+        if (dlgOv) dlgOv.classList.add("is-open");
+        setTimeout(() => { if (tone === "danger" && dlgCancel) dlgCancel.focus(); else if (dlgOk) dlgOk.focus(); }, 30);
+        return new Promise((resolve) => { dlgResolver = resolve; });
+      }
+      if (dlgCancel) dlgCancel.addEventListener("click", () => closeShellDialog(false));
+      if (dlgOk) dlgOk.addEventListener("click", () => closeShellDialog(true));
+      if (dlgOv) {
+        dlgOv.addEventListener("click", (ev) => {
+          if (ev.target !== dlgOv || !dlgCard) return;
+          dlgCard.classList.remove("is-nudge");
+          void dlgCard.offsetWidth;
+          dlgCard.classList.add("is-nudge");
+          clearTimeout(dlgCard.__nTm);
+          dlgCard.__nTm = setTimeout(() => dlgCard.classList.remove("is-nudge"), 260);
+        });
+      }
+      window.addEventListener("keydown", (ev) => {
+        if (!dlgResolver || !dlgOv || !dlgOv.classList.contains("is-open")) return;
+        if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeShellDialog(false); }
+      }, true);
       if (btnShortcutsResetAll) btnShortcutsResetAll.addEventListener("click", () => {
         stopShortcutRecording();
-        if (typeof api.updateShortcut === "function") api.updateShortcut({ resetAll: true });
+        confirmShellDialog({ tone: "warn", kicker: "Keyboard Shortcuts", title: "Reset All Shortcuts?", message: "Restore all customized in-app and global shortcuts back to their One Zenvarex defaults?", confirmText: "Reset Defaults" }).then((ok) => {
+          if (ok && typeof api.updateShortcut === "function") api.updateShortcut({ resetAll: true });
+        });
       });
       if (setChatAlerts) setChatAlerts.addEventListener("change", () => api.updateSettings({ liveChatAlerts: !!setChatAlerts.checked }));
 
@@ -4075,7 +4299,11 @@
       if (setQvHk) setQvHk.addEventListener("change", () => api.updateSettings({ quickVeraHotkeyEnabled: !!setQvHk.checked }));
       if (btnLaunchQv) btnLaunchQv.addEventListener("click", () => api.openQuickVera());
       if (setOffSnap) setOffSnap.addEventListener("change", () => api.updateSettings({ offlineSnapshotEnabled: !!setOffSnap.checked }));
-      if (btnClearSnap) btnClearSnap.addEventListener("click", () => api.clearOfflineSnapshot());
+      if (btnClearSnap) btnClearSnap.addEventListener("click", () => {
+        confirmShellDialog({ tone: "danger", kicker: "Offline Resilience", title: "Clear Encrypted Snapshot?", message: "Erase the locally cached read-only Home & Queue snapshot from this PC? A fresh snapshot will be captured on your next online visit.", confirmText: "Clear Snapshot" }).then((ok) => {
+          if (ok) api.clearOfflineSnapshot();
+        });
+      });
       let shellDragDepth = 0;
       document.addEventListener("dragenter", (ev) => { ev.preventDefault(); shellDragDepth++; document.body.classList.add("is-shell-dragover"); });
       document.addEventListener("dragover", (ev) => { ev.preventDefault(); if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy"; });
@@ -4094,9 +4322,12 @@
       setCheckUpd.addEventListener("click", () => api.checkForUpdates());
       setInstallUpd.addEventListener("click", () => api.installUpdate());
       setClearCache.addEventListener("click", () => {
-        setClearCache.textContent = "Clearing...";
-        api.clearCache();
-        setTimeout(() => { setClearCache.textContent = "Clear Cache"; }, 1800);
+        confirmShellDialog({ tone: "warn", kicker: "System & Updates", title: "Clear Cached Assets?", message: "Clear cached CSS/JS assets and reload your active tabs? Your WordPress login session stays intact.", confirmText: "Clear & Reload" }).then((ok) => {
+          if (!ok) return;
+          setClearCache.textContent = "Clearing...";
+          api.clearCache();
+          setTimeout(() => { setClearCache.textContent = "Clear Cache"; }, 1800);
+        });
       });
       btnWpChrome.addEventListener("click", () => api.toggleWpChrome());
       btnCollapse.addEventListener("click", () => api.toggleSidebar());
@@ -4136,6 +4367,7 @@
         document.body.classList.toggle("is-find-open", !!st.findBarOpen);
         const wcNowOpen = !!st.worldClockOpen;
         document.body.classList.toggle("is-wclock-open", wcNowOpen);
+        document.body.classList.toggle("is-chat-alert-open", !!st.chatAlertOpen);
         if (wcNowOpen && !prevShellSync.wclockOpen && navigator.onLine !== false) updatePhtClock();
         prevShellSync.wclockOpen = wcNowOpen;
         const sp = st.split || {};
@@ -4328,7 +4560,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.15");
+          const verStr = "v" + (st.version || "3.2.16");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;

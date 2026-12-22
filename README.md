@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.15)
+# One Zenvarex — Windows Executive Desktop App (v3.2.16)
+
+## What's New in v3.2.16 (Unified Live Chat Alert Pipeline, Docked In-App Alert Strip & Shell `ZXDialog`)
+- **Unified `dispatchDesktopChatNotification()` Pipeline (`main.js`):** Consolidated `zx-chat-notify`, the 60-second background poller, incoming WebRTC calls, and Settings **Test** into a single deduplicated (`2.5s`) notification engine using circular `icon.png`, the shell Web Audio chime, `flashFrame(true)`, and consistent Pop-Out Live Chat focus on click.
+- **Docked 44px In-App Live Chat Alert Strip (`main.js`, `preload.js`, `shell.html`):** Shifts `WebContentsView` down cleanly via `getContentRect()` to display incoming Direct/Team messages and incoming calls above every LMS tab and Split View—ensuring visual alerts still appear with a 1-click **Open Chat / Answer Call** button even when Windows Focus Assist blocks OS toasts.
+- **Unified `ZXDialog` Confirmations in Desktop Shell (`shell.html`):** Added matching Poka-Yoke static-backdrop confirmations (`.is-nudge`, `Esc` cancel) for **Clear Encrypted Snapshot**, **Reset All Shortcuts**, and **Clear Cache**.
 
 ## What's New in v3.2.15 (Compact 3-Tab Keyboard Shortcuts Redesign Matching Desktop Settings)
 - **Removed Spotlight Tour Button & Fixed Header Alignment (`shell.html`):** Removed the redundant **Take Spotlight Tour** button from the Keyboard Shortcuts header (keeping it cleanly in Desktop Settings), locked header actions (`Reset Defaults` + `Done (Esc)`) onto a single non-wrapping line, and auto-disabled `Reset Defaults` when all 21 shortcuts are at default (displaying `Reset Defaults (N)` once customized).
