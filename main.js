@@ -5966,7 +5966,6 @@ ipcMain.on("zx-nav-action", (ev, act) => {
   else if (act === "forward" && canWcGoForward(wc)) wcGoForward(wc);
   else if (act === "reload") reloadActiveTab(false);
   else if (act === "hard-reload") reloadActiveTab(true);
-  else if (act === "print") wc.print({ printBackground: true });
 });
 
 ipcMain.on("zx-zoom", (ev, dir) => {

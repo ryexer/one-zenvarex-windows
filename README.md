@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.13)
+# One Zenvarex — Windows Executive Desktop App (v3.2.14)
+
+## What's New in v3.2.14 (Compact 3-Tab Settings UI, Cleaner Topbar & Updated 7-Step Spotlight Tour)
+- **Compact 3-Tab Desktop Settings (`shell.html`):** Redesigned the long 8-card vertical Settings scroll into a spacious `940px` **3-tab** layout (**General** | **Workspace & Clock** | **System & Updates**) with clean hairline row dividers (removing nested box-inside-box clutter), balanced 2-column cards that fit above the fold on General, a direct **Customize →** link to the Keyboard Shortcuts editor, a live green update indicator dot on **System & Updates**, and a collapsible **Enterprise Security, Runtime & Deep Links** drawer.
+- **Removed Header Print Icon (`shell.html`, `preload.js`, `main.js`):** Removed `#btn-print` from the top titlebar and pruned its unused IPC bridge (`Ctrl+P` printing remains available via keyboard shortcut).
+- **Updated 7-Step Quick Spotlight Tour (`shell.html`):** Added **Instant Pop-Out Live Chat** (`#btn-popout-chat`) to the tour, updated tips for manually editable shortcuts (`F1`), **App Card View**, and centralized **Live Chat Alerts & Chime**, and live-synced every tour `<kbd>` badge with your custom keybindings.
 
 ## What's New in v3.2.13 (Streamlined System Tray & Top Titlebar + "App Card View" Naming)
 - **Streamlined System Tray Menu (`main.js`):** Removed redundant navigation and utility items from the tray menu (`Take Spotlight Tour`, `Home`, `Registrations & Proofs`, `Live Chat`, `Analytics`, `Master Schedule`, `One Zenvarex App`, `Default Startup Page`, `Check for Updates`, `Toggle Fullscreen`) and reorganized the remaining actions into a compact 3-group menu (`Open One Zenvarex`, `Pop Out Live Chat`, `Quick Vera Launcher` · `Workspace Profile`, `Desktop Registration Alerts`, `Start with Windows`, `Minimize to Tray on Close`, `Desktop Settings` · `Quit One Zenvarex`) with live custom shortcut labels and instant Settings/tab sync.
