@@ -1,3 +1,13 @@
+# One Zenvarex — Windows Executive Desktop App (v3.3.0 — Go-Live Release)
+
+## What's New in v3.3.0 (Production Go-Live Milestone)
+- **Compact 3-Tab Desktop Settings & Keyboard Shortcuts (`shell.html`, `main.js`):** Unified `940px` hairline-row 3-tab UI for both **Desktop Settings** (`General` | `Workspace & Clock` | `System & Updates`) and **Keyboard Shortcuts** (`Core & Global` | `Module Jumps` | `Window & Utilities` + instant cross-tab filter + manually editable 21 keybindings with collision protection), upgraded with a crisp Keyboard SVG topbar icon and unified shell `ZXDialog` confirmations.
+- **Instant Toggleable Pop-Out Live Chat & Unified Alerts (`main.js`, `preload.js`, `shell.html`):** Topbar message icon (`#btn-popout-chat`) and `Ctrl+Shift+C` cleanly toggle the pre-warmed, zero-scrollbar Pop-Out Live Chat window; centralized `dispatchDesktopChatNotification()` pairs circular `icon.png` OS toasts, the Shell Web Audio Chime Engine (`backgroundThrottling: false`), and a docked 44px **In-App Live Chat Alert Strip** visible even under Windows Focus Assist.
+- **Upgraded World Clock & Global Cohort Hubs (`main.js`, `shell.html`):** Added **Canada — Toronto (`America/Toronto`)**, Sun/Moon daytime & nighttime indicators with twilight tinting, hour-offset tooltips, offline local rendering, and 1-click overlay-aware `toggleWorldClock()`.
+- **Updated 7-Step Quick Spotlight Tour & Cleaner Topbar (`shell.html`, `preload.js`, `main.js`):** Removed the header print icon (`Ctrl+P` remains active) and live-synced all 7 Spotlight Tour steps with your custom keybindings.
+
+---
+
 # One Zenvarex — Windows Executive Desktop App (v3.2.18)
 
 ## What's New in v3.2.18 (Toggleable Pop-Out Live Chat, Keyboard Shortcut Icon & Zero-Scrollbar Pop-Out Lock)
