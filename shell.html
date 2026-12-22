@@ -3844,7 +3844,7 @@
         };
         btn.addEventListener("mouseenter", () => {
           if (hoverTimer) clearTimeout(hoverTimer);
-          hoverTimer = setTimeout(triggerWarm, 220);
+          hoverTimer = setTimeout(triggerWarm, 100);
         });
         btn.addEventListener("mouseleave", () => {
           if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }

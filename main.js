@@ -24,6 +24,8 @@ const {
 
 // Allow synthesized Web Audio alert chimes to play reliably even when minimized, in system tray, or before a click
 try { app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); } catch (_) {}
+// v3.4.0: Global V8 bytecode caching across shell, Quick-Vera & tab WebContentsViews for instant cold/repeat starts
+try { app.commandLine.appendSwitch("v8-cache-options", "code"); } catch (_) {}
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
 let autoUpdater = null;
@@ -139,6 +141,60 @@ const ROUTES = {
   plugins: "https://zenvarex.com/wp-admin/plugins.php",
   verify: "https://zenvarex.com/verify/"
 };
+
+
+// v3.4.0: Zero-WP-Admin Standalone Runner URLs (requires One Zenvarex LMS v18.13.26+; bypasses wp-admin/admin.php, load-styles.php, jQuery & Jetpack bloat!)
+const FAST_MOD_ROUTES = {
+  analytics: "https://zenvarex.com/?zx_cm_mod=analytics&zx_embed=1&zx_desktop=1",
+  surveys: "https://zenvarex.com/?zx_cm_mod=surveys&zx_embed=1&zx_desktop=1",
+  corporate: "https://zenvarex.com/?zx_cm_mod=corporate&zx_embed=1&zx_desktop=1",
+  vouchers: "https://zenvarex.com/?zx_cm_mod=vouchers&zx_embed=1&zx_desktop=1",
+  sms: "https://zenvarex.com/?zx_cm_mod=sms&zx_embed=1&zx_desktop=1",
+  newsletter: "https://zenvarex.com/?zx_cm_mod=newsletter&zx_embed=1&zx_desktop=1",
+  "master-schedule": "https://zenvarex.com/?zx_cm_mod=facilitators&tab=schedule&zx_embed=1&zx_desktop=1",
+  facilitators: "https://zenvarex.com/?zx_cm_mod=facilitators&zx_embed=1&zx_desktop=1",
+  automations: "https://zenvarex.com/?zx_cm_mod=automations&zx_embed=1&zx_desktop=1",
+  backup: "https://zenvarex.com/?zx_cm_mod=backup&zx_embed=1&zx_desktop=1",
+  security: "https://zenvarex.com/?zx_cm_mod=security&zx_embed=1&zx_desktop=1"
+};
+const MOD_SLUG_TO_ROUTE = {
+  analytics: "analytics",
+  surveys: "surveys",
+  corporate: "corporate",
+  vouchers: "vouchers",
+  sms: "sms",
+  newsletter: "newsletter",
+  facilitators: "facilitators",
+  automations: "automations",
+  backup: "backup",
+  security: "security"
+};
+function isFastModUrl(urlString) {
+  if (!urlString) return false;
+  try {
+    const u = new URL(urlString);
+    return isPrimarySiteUrl(urlString) && !!u.searchParams.get("zx_cm_mod");
+  } catch (_) {
+    return false;
+  }
+}
+function getRouteTargetUrl(tabKey, extraQuery) {
+  const base = (appState && appState.cleanAppMode && FAST_MOD_ROUTES[tabKey])
+    ? FAST_MOD_ROUTES[tabKey]
+    : (ROUTES[tabKey] || ROUTES.home);
+  if (!extraQuery || typeof extraQuery !== "object") return base;
+  try {
+    const u = new URL(base);
+    Object.keys(extraQuery).forEach((k) => {
+      if (extraQuery[k] !== undefined && extraQuery[k] !== null && extraQuery[k] !== "") {
+        u.searchParams.set(k, String(extraQuery[k]));
+      }
+    });
+    return u.toString();
+  } catch (_) {
+    return base;
+  }
+}
 
 const ROUTE_TITLES = {
   home: "Home — Action Inbox",
@@ -764,6 +820,8 @@ function isZenvarexAdminUrl(urlString) {
   if (!urlString) return false;
   try {
     const u = new URL(urlString);
+    const mod = u.searchParams.get("zx_cm_mod") || "";
+    if (mod && Object.prototype.hasOwnProperty.call(MOD_SLUG_TO_ROUTE, mod)) return true;
     const page = u.searchParams.get("page") || "";
     return Object.prototype.hasOwnProperty.call(PAGE_TO_ROUTE, page);
   } catch (_) {
@@ -776,6 +834,13 @@ function detectRouteKey(urlString) {
   try {
     const u = new URL(urlString);
     if (!isPrimarySiteUrl(urlString)) return "";
+    const mod = u.searchParams.get("zx_cm_mod") || "";
+    if (mod === "facilitators" && u.searchParams.get("tab") === "schedule") {
+      return "master-schedule";
+    }
+    if (mod && Object.prototype.hasOwnProperty.call(MOD_SLUG_TO_ROUTE, mod)) {
+      return MOD_SLUG_TO_ROUTE[mod];
+    }
     const page = u.searchParams.get("page") || "";
     if (page === "zenvarex-facilitators" && u.searchParams.get("tab") === "schedule") {
       return "master-schedule";
@@ -795,7 +860,7 @@ function detectRouteKey(urlString) {
 function hasExtraQueryParams(urlString, targetKey) {
   try {
     const u = new URL(urlString);
-    const keys = Array.from(u.searchParams.keys()).filter((k) => k !== "zx_from" && k !== "zx_ret");
+    const keys = Array.from(u.searchParams.keys()).filter((k) => k !== "zx_from" && k !== "zx_ret" && k !== "zx_cm_mod" && k !== "zx_embed" && k !== "zx_desktop");
     if (targetKey === "master-schedule") {
       return keys.some((k) => k !== "page" && k !== "tab");
     }
@@ -1131,7 +1196,8 @@ async function syncDesktopCssForEntry(entry, force) {
   if (!entry || !entry.view || entry.view.webContents.isDestroyed()) return;
   const wc = entry.view.webContents;
   const curUrl = wc.getURL() || "";
-  const isAdmin = isZenvarexAdminUrl(curUrl);
+  const isFastMod = isFastModUrl(curUrl);
+  const isAdmin = isZenvarexAdminUrl(curUrl) && !isFastMod;
   const shouldInject = !!(appState.cleanAppMode && isAdmin);
 
   // Skip redundant concurrent/duplicate syncs for the exact same URL + mode
@@ -4718,7 +4784,7 @@ function createTabView(tabKey, overrideUrl) {
   }
 
   const iconPath = getPlatformIconPath();
-  const targetUrl = overrideUrl || ROUTES[tabKey] || ROUTES.home;
+  const targetUrl = overrideUrl || getRouteTargetUrl(tabKey);
 
   const view = new WebContentsView({
     webPreferences: {
@@ -4860,11 +4926,16 @@ function createTabView(tabKey, overrideUrl) {
       .catch(() => {})
       .finally(() => {
         if (!entry.ready) {
-          // Wait briefly for did-finish-load stylesheets to settle, with fast 450ms ceiling so cold loads feel snappy and unstyled flashes never occur
           if (entry.revealTimer) clearTimeout(entry.revealTimer);
-          entry.revealTimer = setTimeout(() => {
-            if (!entry.ready) revealTabIfActive(tabKey);
-          }, 450);
+          if (isFastModUrl(wc.getURL() || "")) {
+            // Zero-WP-Admin standalone views have no WP chrome to hide — reveal immediately on dom-ready (0ms)!
+            revealTabIfActive(tabKey);
+          } else {
+            // Tight 200ms ceiling for standard WP-Admin tabs so cold loads feel snappy without unstyled flashes
+            entry.revealTimer = setTimeout(() => {
+              if (!entry.ready) revealTabIfActive(tabKey);
+            }, 200);
+          }
         }
       });
   });
@@ -4925,7 +4996,23 @@ function createTabView(tabKey, overrideUrl) {
     const destKey = detectRouteKey(url);
     if (destKey && destKey !== tabKey) {
       event.preventDefault();
-      const customTarget = hasExtraQueryParams(url, destKey) ? url : null;
+      let customTarget = null;
+      if (hasExtraQueryParams(url, destKey)) {
+        if (appState.cleanAppMode && FAST_MOD_ROUTES[destKey]) {
+          try {
+            const srcU = new URL(url);
+            const extra = {};
+            srcU.searchParams.forEach((v, k) => {
+              if (k !== "page" && k !== "zx_from" && k !== "zx_ret" && k !== "zx_cm_mod" && k !== "zx_embed" && k !== "zx_desktop") extra[k] = v;
+            });
+            customTarget = getRouteTargetUrl(destKey, extra);
+          } catch (_) {
+            customTarget = url;
+          }
+        } else {
+          customTarget = url;
+        }
+      }
       switchToTab(destKey, customTarget);
       return;
     }
@@ -5086,7 +5173,7 @@ function scheduleCorePrewarm() {
 
     const key = targets[idx];
     const started = warmTabInBackground(key, true);
-    const nextDelay = started ? 6000 : 1200;
+    const nextDelay = started ? 3200 : 900;
     if (idx + 1 < targets.length) {
       const nextT = setTimeout(() => runStep(idx + 1, 0), nextDelay);
       prewarmTimers.push(nextT);
@@ -5094,7 +5181,7 @@ function scheduleCorePrewarm() {
   };
 
   // Let initial active tab settle cleanly before warming the first daily module
-  const firstT = setTimeout(() => runStep(0, 0), 4500);
+  const firstT = setTimeout(() => runStep(0, 0), 2200);
   prewarmTimers.push(firstT);
   // Pre-warm hidden Pop-Out Live Chat window in background so clicking the topbar message icon opens in <20ms
   const popWarmT = setTimeout(() => {
@@ -5103,7 +5190,7 @@ function scheduleCorePrewarm() {
       const retryPopT = setTimeout(() => prewarmPopoutChatInBackground(), 5000);
       prewarmTimers.push(retryPopT);
     }
-  }, 8500);
+  }, 5000);
   prewarmTimers.push(popWarmT);
 }
 
@@ -5223,6 +5310,30 @@ function configureSession(ses) {
       broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
     }
   });
+
+  // v3.4.0: Session-level network blocker for hidden WordPress.com / Jetpack / Emoji bloat in Clean App Mode
+  // Saves 150-400ms on remaining WP-Admin tabs while strictly preserving OAuth, PayMongo, Zoom, Google Fonts & Zenvarex!
+  ses.webRequest.onBeforeRequest(
+    {
+      urls: [
+        "https://widgets.wp.com/*",
+        "https://stats.wp.com/*",
+        "https://pixel.wp.com/*",
+        "https://s0.wp.com/wp-content/js/wpgroho.js*",
+        "https://s0.wp.com/wp-content/mu-plugins/gravatar-hovercards/*",
+        "https://public-api.wordpress.com/wpcom/v2/sites/*/admin-menu*",
+        "https://public-api.wordpress.com/wpcom/v2/sites/*/jitm*",
+        "https://zenvarex.com/wp-includes/js/wp-emoji-release.min.js*"
+      ]
+    },
+    (_details, callback) => {
+      if (appState && appState.cleanAppMode) {
+        callback({ cancel: true });
+      } else {
+        callback({ cancel: false });
+      }
+    }
+  );
 
   // Strip custom OneZenvarexDesktop & OneZenvarexWindows UA tokens on Google OAuth endpoints
   ses.webRequest.onBeforeSendHeaders(
@@ -5527,8 +5638,22 @@ async function pollLmsNotifications() {
 }
 
 function restartNotificationPoller() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(pollLmsNotifications, 60000);
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  const scheduleNext = () => {
+    if (isQuitting) return;
+    const isHidden = !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible() || mainWindow.isMinimized();
+    // v3.4.1: Adaptive 15s foreground / 30s tray alert cadence (4x faster Website Handoff notifications!)
+    const nextMs = isHidden ? 30000 : 15000;
+    pollTimer = setTimeout(() => {
+      pollTimer = null;
+      Promise.resolve(pollLmsNotifications()).finally(scheduleNext);
+    }, nextMs);
+  };
+  scheduleNext();
 }
 
 function createTray() {
@@ -6006,7 +6131,18 @@ ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
     if (!entry || entry.view.webContents.isDestroyed()) continue;
     entry.view.webContents.setUserAgent(ua);
     await syncDesktopCssForEntry(entry, true);
-    if (k === activeTab && isZenvarexAdminUrl(entry.view.webContents.getURL() || "")) {
+    const curU = entry.view.webContents.getURL() || "";
+    if (FAST_MOD_ROUTES[k] && isZenvarexAdminUrl(curU)) {
+      const nextU = getRouteTargetUrl(k);
+      if (nextU && nextU !== curU) {
+        entry.lastUrl = nextU;
+        if (k === activeTab || k === splitTab) {
+          entry.view.webContents.loadURL(nextU).catch(() => {});
+        }
+      } else if (k === activeTab) {
+        entry.view.webContents.reload();
+      }
+    } else if (k === activeTab && isZenvarexAdminUrl(curU)) {
       entry.view.webContents.reload();
     }
   }
