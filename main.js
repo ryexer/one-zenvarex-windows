@@ -440,7 +440,7 @@ const SHORTCUT_DEFS = [
   { id: "worldClock",       group: "util",   label: "Global World Clock Strip",     desc: "Compare pinned international cohort timezones live",         def: "CommandOrControl+Shift+T" },
   { id: "toggleTheme",      group: "util",   label: "Switch Theme (Light / Dark)",  desc: "Syncs globally across shell, modules, Split View & Vera",    def: "CommandOrControl+Shift+L" },
   { id: "toggleSidebar",    group: "util",   label: "Collapse / Expand Sidebar",    desc: "Toggle compact icon-only left rail",                         def: "CommandOrControl+B" },
-  { id: "openSettings",     group: "util",   label: "Desktop Autonomy & Settings",  desc: "Open startup, alerts, zoom & diagnostics settings",          def: "CommandOrControl+," },
+  { id: "openSettings",     group: "util",   label: "Desktop Settings",             desc: "Open startup, alerts, zoom & diagnostics settings",          def: "CommandOrControl+," },
   { id: "openShortcuts",    group: "util",   label: "Keyboard Shortcuts Panel",     desc: "View or customize all keyboard shortcuts",                   def: "CommandOrControl+Shift+/" },
   { id: "hardReload",       group: "util",   label: "Hard Reload Active Pane",      desc: "Bypass cache and reload active tab or split pane",           def: "CommandOrControl+Shift+R" }
 ];

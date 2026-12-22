@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.14)
+# One Zenvarex — Windows Executive Desktop App (v3.2.15)
+
+## What's New in v3.2.15 (Compact 3-Tab Keyboard Shortcuts Redesign Matching Desktop Settings)
+- **Removed Spotlight Tour Button & Fixed Header Alignment (`shell.html`):** Removed the redundant **Take Spotlight Tour** button from the Keyboard Shortcuts header (keeping it cleanly in Desktop Settings), locked header actions (`Reset Defaults` + `Done (Esc)`) onto a single non-wrapping line, and auto-disabled `Reset Defaults` when all 21 shortcuts are at default (displaying `Reset Defaults (N)` once customized).
+- **Compact 3-Tab Hairline Layout (`shell.html`):** Applied the exact `v3.2.14` Desktop Settings visual system (`940px` width, clean hairline row dividers, balanced 2-column cards, zero empty column voids, zero vertical scroll) across three logical tabs — **Core & Global** (`Live Chat, Vera & Multitasking` beside `Global System-Wide Hotkeys` + `Built-In System Controls`), **Module Jumps** (`Daily Operations` beside `Analytics & System`), and **Window & Utilities** (`Appearance & Layout` beside `App & Controls`).
+- **Instant Cross-Tab Shortcut Filter (`shell.html`, `main.js`):** Added a live `Filter shortcuts...` search box (`#zxd-sc-search`) that searches across all 21 editable shortcuts and 3 built-in system controls simultaneously, plus synced the `openSettings` shortcut label to `"Desktop Settings"`.
 
 ## What's New in v3.2.14 (Compact 3-Tab Settings UI, Cleaner Topbar & Updated 7-Step Spotlight Tour)
 - **Compact 3-Tab Desktop Settings (`shell.html`):** Redesigned the long 8-card vertical Settings scroll into a spacious `940px` **3-tab** layout (**General** | **Workspace & Clock** | **System & Updates**) with clean hairline row dividers (removing nested box-inside-box clutter), balanced 2-column cards that fit above the fold on General, a direct **Customize →** link to the Keyboard Shortcuts editor, a live green update indicator dot on **System & Updates**, and a collapsible **Enterprise Security, Runtime & Deep Links** drawer.

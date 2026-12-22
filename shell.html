@@ -846,18 +846,19 @@
       gap: 12px;
       min-width: 0;
     }
-    /* Scoped Compact Hairline Rows Inside Settings Panel (Eliminates Nested Box Clutter) */
-    #zxd-settings-panel { padding: 18px 24px 28px; }
-    #zxd-settings-panel .zxd-set-hdr { padding: 13px 18px; margin-bottom: 11px; }
-    #zxd-settings-panel .zxd-set-grid { gap: 12px; align-items: start; }
-    #zxd-settings-panel .zxd-set-card { padding: 13px 16px; gap: 0; }
-    #zxd-settings-panel .zxd-set-card-t {
+    /* Shared Compact Hairline Layout Across Settings & Keyboard Shortcuts (Eliminates Nested Box Clutter) */
+    #zxd-settings-panel, #zxd-shortcuts-panel { padding: 18px 24px 28px; }
+    #zxd-settings-panel .zxd-set-hdr, #zxd-shortcuts-panel .zxd-set-hdr { padding: 13px 18px; margin-bottom: 11px; }
+    #zxd-settings-panel .zxd-set-grid, #zxd-shortcuts-panel .zxd-set-grid { gap: 12px; align-items: start; }
+    #zxd-settings-panel .zxd-set-card, #zxd-shortcuts-panel .zxd-set-card { padding: 13px 16px; gap: 0; }
+    #zxd-settings-panel .zxd-set-card-t, #zxd-shortcuts-panel .zxd-set-card-t {
       padding-bottom: 8px;
       margin-bottom: 2px;
       border-bottom: 1px solid #eef2f7;
     }
-    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-card-t { border-bottom-color: #1e3446; }
-    #zxd-settings-panel .zxd-set-row {
+    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-card-t,
+    html[data-zx-theme="dark"] #zxd-shortcuts-panel .zxd-set-card-t { border-bottom-color: #1e3446; }
+    #zxd-settings-panel .zxd-set-row, #zxd-shortcuts-panel .zxd-set-row {
       background: transparent;
       border: none;
       border-bottom: 1px solid #eef2f7;
@@ -865,11 +866,140 @@
       padding: 9px 2px;
       gap: 10px;
     }
-    #zxd-settings-panel .zxd-set-row:last-child { border-bottom: none; padding-bottom: 2px; }
-    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-row {
+    #zxd-settings-panel .zxd-set-row:last-child,
+    #zxd-shortcuts-panel .zxd-set-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-row,
+    html[data-zx-theme="dark"] #zxd-shortcuts-panel .zxd-set-row {
       background: transparent;
       border-bottom-color: #1e3446;
     }
+    .zxd-sc-hdr-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+    .zxd-sc-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .zxd-sc-toolbar .zxd-set-tabs {
+      flex: 1 1 auto;
+      margin-bottom: 0;
+    }
+    .zxd-sc-search-wrap {
+      position: relative;
+      width: 230px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+    }
+    @media (max-width: 780px) {
+      .zxd-sc-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+      .zxd-sc-search-wrap { width: 100%; }
+    }
+    .zxd-sc-search-ico {
+      position: absolute;
+      left: 10px;
+      color: #64748b;
+      pointer-events: none;
+    }
+    .zxd-sc-search-in {
+      width: 100%;
+      height: 42px;
+      padding: 0 28px 0 31px;
+      border-radius: 12px;
+      border: 1px solid #d5e1ee;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 12.2px;
+      font-weight: 500;
+      outline: none;
+      box-sizing: border-box;
+      user-select: text;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .zxd-sc-search-in:focus {
+      border-color: #06bcd3;
+      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.14);
+    }
+    .zxd-sc-search-in::placeholder { color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-sc-search-in {
+      background: #122330;
+      border-color: #243c4f;
+      color: #f1f5f9;
+    }
+    html[data-zx-theme="dark"] .zxd-sc-search-in:focus { border-color: #67e8f9; }
+    .zxd-sc-search-clr {
+      position: absolute;
+      right: 7px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .zxd-sc-search-clr.is-show { display: inline-flex; }
+    .zxd-sc-search-clr:hover { background: #cbd5e1; color: #0f172a; }
+    html[data-zx-theme="dark"] .zxd-sc-search-clr { background: #1e3548; color: #cbd5e1; }
+    .zxd-sc-tab-cnt {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.14);
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+    .zxd-set-tab.is-active .zxd-sc-tab-cnt {
+      background: #e3f7fa;
+      color: #0369a1;
+    }
+    html[data-zx-theme="dark"] .zxd-sc-tab-cnt { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-set-tab.is-active .zxd-sc-tab-cnt { background: rgba(6, 188, 211, 0.22); color: #67e8f9; }
+    .zxd-sc-tip-bar {
+      margin-top: 10px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: #f0fbfe;
+      border: 1px solid rgba(6, 188, 211, 0.28);
+      color: #0369a1;
+      font-size: 11.6px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    html[data-zx-theme="dark"] .zxd-sc-tip-bar {
+      background: rgba(6, 188, 211, 0.1);
+      border-color: rgba(103, 232, 249, 0.28);
+      color: #67e8f9;
+    }
+    .zxd-sc-empty {
+      grid-column: 1 / -1;
+      padding: 28px 18px;
+      text-align: center;
+      color: #64748b;
+      font-size: 12.6px;
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      border-radius: 13px;
+    }
+    html[data-zx-theme="dark"] .zxd-sc-empty { background: #122330; border-color: #243c4f; color: #94a3b8; }
     #zxd-settings-panel .zxd-diag-kpis { margin: 10px 0 4px; }
     .zxd-set-details {
       grid-column: 1 / -1;
@@ -2261,7 +2391,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.14</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.15</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2625,31 +2755,47 @@
     </button>
   </div>
 
-  <!-- Keyboard Shortcuts & Custom Keybindings Overlay (F1 / Ctrl+Shift+/) -->
+  <!-- Compact 3-Tab Keyboard Shortcuts & Custom Keybindings Overlay (v3.2.15) -->
   <section id="zxd-shortcuts-panel" class="zxd-shortcuts-panel" aria-label="Keyboard Shortcuts">
     <div class="zxd-set-wrap">
       <div class="zxd-set-hdr">
         <div>
-          <h2>Keyboard Shortcuts &amp; Custom Keybindings</h2>
-          <p>Click any shortcut badge to record a custom key combo (Esc to cancel · conflicts are blocked automatically).</p>
+          <h2>Keyboard Shortcuts</h2>
+          <p>Click any shortcut badge to record a custom combo &middot; Esc cancels &middot; conflicts are blocked automatically.</p>
         </div>
-        <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="btn-shortcuts-reset-all" class="zxd-set-btn" title="Restore all shortcuts to defaults">Reset Defaults</button>
-          <button type="button" id="btn-shortcuts-tour" class="zxd-set-btn is-primary">Take Spotlight Tour</button>
+        <div class="zxd-sc-hdr-acts">
+          <button type="button" id="btn-shortcuts-reset-all" class="zxd-set-btn" disabled title="No customized shortcuts to reset">Reset Defaults</button>
           <button type="button" id="btn-shortcuts-close" class="zxd-set-close">Done (Esc)</button>
         </div>
       </div>
 
-      <div id="zxd-shortcuts-grid" class="zxd-set-grid"></div>
+      <div class="zxd-sc-toolbar">
+        <div class="zxd-set-tabs" role="tablist" aria-label="Keyboard Shortcut Categories">
+          <button type="button" class="zxd-set-tab is-active" data-sc-tab="core" role="tab" aria-selected="true">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>Core &amp; Global</span>
+            <span class="zxd-sc-tab-cnt" id="sc-cnt-core">8</span>
+          </button>
+          <button type="button" class="zxd-set-tab" data-sc-tab="nav" role="tab" aria-selected="false">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+            <span>Module Jumps</span>
+            <span class="zxd-sc-tab-cnt" id="sc-cnt-nav">7</span>
+          </button>
+          <button type="button" class="zxd-set-tab" data-sc-tab="util" role="tab" aria-selected="false">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+            <span>Window &amp; Utilities</span>
+            <span class="zxd-sc-tab-cnt" id="sc-cnt-util">6</span>
+          </button>
+        </div>
 
-      <div class="zxd-set-grid" style="margin-top:14px;">
-        <div class="zxd-set-card is-full">
-          <h3 class="zxd-set-card-t">Built-In System Controls &amp; Multi-Monitor Tips</h3>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Core Modules (Home → Courses)</strong><span>Jump directly to any of the first 9 Core Operations tabs</span></div><span class="zxd-hk-kbd">Ctrl+1 – 9</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Previous Tab · Back / Forward · Zoom</strong><span>Flip recent tabs, navigate module history, or scale display</span></div><span class="zxd-hk-kbd">Ctrl+Tab · Alt+←/→ · Ctrl +/-/0</span></div>
-          <div class="zxd-set-row"><div class="zxd-set-row-l"><strong>Reload · Fullscreen · Help · Right-Click Module</strong><span>Quick refresh, edge-to-edge mode, or pop out any tab to a second monitor</span></div><span class="zxd-hk-kbd">F5 · F11 · F1 · Right-Click</span></div>
+        <div class="zxd-sc-search-wrap">
+          <svg class="zxd-sc-search-ico" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="zxd-sc-search" class="zxd-sc-search-in" placeholder="Filter shortcuts..." autocomplete="off" aria-label="Filter keyboard shortcuts" />
+          <button type="button" id="zxd-sc-search-clr" class="zxd-sc-search-clr" aria-label="Clear filter">&times;</button>
         </div>
       </div>
+
+      <div id="zxd-shortcuts-grid" class="zxd-set-grid"></div>
     </div>
   </section>
 
@@ -2910,7 +3056,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.2.14 · Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.2.15 · Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -3112,6 +3258,11 @@
       const btnTestChatAlert = document.getElementById("btn-test-chat-alert");
       const shortcutsGrid = document.getElementById("zxd-shortcuts-grid");
       const btnShortcutsResetAll = document.getElementById("btn-shortcuts-reset-all");
+      const scTabBtns = Array.from(document.querySelectorAll(".zxd-set-tab[data-sc-tab]"));
+      const scSearchIn = document.getElementById("zxd-sc-search");
+      const scSearchClr = document.getElementById("zxd-sc-search-clr");
+      let activeScTab = "core";
+      let scQuery = "";
       const setGlobalHkDesc = document.getElementById("set-global-hk-desc");
       const setQvHkTitle = document.getElementById("set-qv-hk-title");
       let recordingShortcutId = "";
@@ -3675,31 +3826,98 @@
         parts.push(tok);
         return parts.join("+");
       }
+      const BUILTIN_SHORTCUTS = [
+        { label: "Core Modules (Home → Courses)", desc: "Jump directly to the first 9 Core Operations tabs", kbd: isMac ? "⌘1 – 9" : "Ctrl+1 – 9" },
+        { label: "Previous Tab · History · Zoom", desc: "Flip recent tabs, navigate module history, or scale UI", kbd: isMac ? "Ctrl+Tab · ⌥←/→ · ⌘ +/-/0" : "Ctrl+Tab · Alt+←/→ · Ctrl +/-/0" },
+        { label: "Reload · Fullscreen · Multi-Monitor", desc: "Refresh active tab, fullscreen, or right-click sidebar to pop out", kbd: "F5 · F11 · F1 · Right-Click" }
+      ];
       function renderShortcutsEditor(list) {
         if (!shortcutsGrid || !Array.isArray(list)) return;
         latestShortcuts = list;
-        const groups = [
-          { key: "core",   title: "Live Chat, Vera & Multitasking" },
-          { key: "nav",    title: "Quick Module Jumps" },
-          { key: "global", title: "Global System-Wide Hotkeys" },
-          { key: "util",   title: "Window, Theme & Utilities" }
-        ];
         const escH = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        shortcutsGrid.innerHTML = groups.map((g) => {
-          const items = list.filter((x) => x.group === g.key);
-          if (!items.length) return "";
-          return '<div class="zxd-set-card"><h3 class="zxd-set-card-t">' + escH(g.title) + '</h3>' + items.map((sc) => {
-            const isRec = recordingShortcutId === sc.id;
-            const cls = "zxd-hk-btn" + (isRec ? " is-rec" : (sc.isCustom ? " is-custom" : ""));
-            const lbl = isRec ? "Press keys…" : sc.display;
-            const rst = sc.isCustom ? '<button type="button" class="zxd-hk-rst" data-hk-rst="' + escH(sc.id) + '" title="Reset to default">&#8634;</button>' : "";
-            return '<div class="zxd-set-row"><div class="zxd-set-row-l"><strong>' + escH(sc.label) + '</strong><span>' + escH(sc.desc) + '</span></div><div class="zxd-hk-acts"><button type="button" class="' + cls + '" data-hk-edit="' + escH(sc.id) + '" title="Click to assign a custom shortcut">' + escH(lbl) + '</button>' + rst + '</div></div>';
-          }).join("") + '</div>';
-        }).join("");
+        const renderEditableRow = (sc) => {
+          const isRec = recordingShortcutId === sc.id;
+          const cls = "zxd-hk-btn" + (isRec ? " is-rec" : (sc.isCustom ? " is-custom" : ""));
+          const lbl = isRec ? "Press keys…" : sc.display;
+          const rst = sc.isCustom ? '<button type="button" class="zxd-hk-rst" data-hk-rst="' + escH(sc.id) + '" title="Reset to default">&#8634;</button>' : "";
+          return '<div class="zxd-set-row"><div class="zxd-set-row-l"><strong>' + escH(sc.label) + '</strong><span>' + escH(sc.desc) + '</span></div><div class="zxd-hk-acts"><button type="button" class="' + cls + '" data-hk-edit="' + escH(sc.id) + '" title="Click to assign a custom shortcut">' + escH(lbl) + '</button>' + rst + '</div></div>';
+        };
+        const renderBuiltinRow = (b) => '<div class="zxd-set-row"><div class="zxd-set-row-l"><strong>' + escH(b.label) + '</strong><span>' + escH(b.desc) + '</span></div><span class="zxd-hk-kbd">' + escH(b.kbd) + '</span></div>';
+        const makeCard = (title, rowsHtml, extraCls) => '<div class="zxd-set-card' + (extraCls ? (' ' + extraCls) : '') + '"><h3 class="zxd-set-card-t">' + escH(title) + '</h3>' + rowsHtml + '</div>';
+
+        const customCnt = list.filter((x) => x.isCustom).length;
+        if (btnShortcutsResetAll) {
+          btnShortcutsResetAll.disabled = customCnt === 0;
+          btnShortcutsResetAll.textContent = customCnt > 0 ? ("Reset Defaults (" + customCnt + ")") : "Reset Defaults";
+          btnShortcutsResetAll.title = customCnt > 0 ? ("Restore " + customCnt + " customized shortcut" + (customCnt === 1 ? "" : "s") + " to defaults") : "All shortcuts are using defaults";
+        }
+        const cntCore = document.getElementById("sc-cnt-core");
+        const cntNav = document.getElementById("sc-cnt-nav");
+        const cntUtil = document.getElementById("sc-cnt-util");
+        if (cntCore) cntCore.textContent = String(list.filter((x) => x.group === "core" || x.group === "global").length);
+        if (cntNav) cntNav.textContent = String(list.filter((x) => x.group === "nav").length);
+        if (cntUtil) cntUtil.textContent = String(list.filter((x) => x.group === "util").length);
+
+        const q = String(scQuery || "").trim().toLowerCase();
+        if (scSearchClr) scSearchClr.classList.toggle("is-show", q.length > 0);
+
+        if (q) {
+          const hitEdit = list.filter((x) => (x.label + " " + x.desc + " " + x.display).toLowerCase().includes(q));
+          const hitBuilt = BUILTIN_SHORTCUTS.filter((b) => (b.label + " " + b.desc + " " + b.kbd).toLowerCase().includes(q));
+          if (!hitEdit.length && !hitBuilt.length) {
+            shortcutsGrid.innerHTML = '<div class="zxd-sc-empty">No shortcuts match <strong>"' + escH(scQuery.trim()) + '"</strong>. Press Esc or clear search to browse all tabs.</div>';
+          } else {
+            let html = "";
+            if (hitEdit.length) {
+              const mid = Math.ceil(hitEdit.length / 2);
+              if (hitEdit.length > 3) {
+                html += makeCard("Matching Custom Shortcuts (" + hitEdit.length + ")", hitEdit.slice(0, mid).map(renderEditableRow).join(""));
+                html += makeCard("More Matches", hitEdit.slice(mid).map(renderEditableRow).join(""));
+              } else {
+                html += makeCard("Matching Shortcuts (" + hitEdit.length + ")", hitEdit.map(renderEditableRow).join(""), "is-full");
+              }
+            }
+            if (hitBuilt.length) {
+              html += makeCard("Built-In System Controls", hitBuilt.map(renderBuiltinRow).join(""), "is-full");
+            }
+            shortcutsGrid.innerHTML = html;
+          }
+        } else if (activeScTab === "nav") {
+          const navList = list.filter((x) => x.group === "nav");
+          const dailyIds = new Set(["goHome", "goRegistrations", "goMasterSchedule", "goApp"]);
+          const leftNav = navList.filter((x) => dailyIds.has(x.id));
+          const rightNav = navList.filter((x) => !dailyIds.has(x.id));
+          const rightExtra = '<div class="zxd-sc-tip-bar"><span>Tip: Press <strong>' + (isMac ? '⌘1 – 9' : 'Ctrl+1 – 9') + '</strong> anytime to jump straight to the first 9 Core Operations tabs.</span></div>';
+          shortcutsGrid.innerHTML =
+            '<div class="zxd-set-col">' + makeCard("Daily Operations", leftNav.map(renderEditableRow).join("")) + '</div>' +
+            '<div class="zxd-set-col">' + makeCard("Analytics & System", rightNav.map(renderEditableRow).join("") + rightExtra) + '</div>';
+        } else if (activeScTab === "util") {
+          const utilList = list.filter((x) => x.group === "util");
+          const layoutIds = new Set(["worldClock", "toggleTheme", "toggleSidebar"]);
+          const leftUtil = utilList.filter((x) => layoutIds.has(x.id));
+          const rightUtil = utilList.filter((x) => !layoutIds.has(x.id));
+          const multiTip = '<div class="zxd-sc-tip-bar is-full" style="grid-column:1/-1;margin-top:0;"><span>Multi-Monitor Tip: <strong>Right-click any sidebar module</strong> to reload in background, copy its direct link, or <strong>Pop Out in New Window</strong>.</span></div>';
+          shortcutsGrid.innerHTML =
+            '<div class="zxd-set-col">' + makeCard("Appearance & Layout", leftUtil.map(renderEditableRow).join("")) + '</div>' +
+            '<div class="zxd-set-col">' + makeCard("App & Controls", rightUtil.map(renderEditableRow).join("")) + '</div>' +
+            multiTip;
+        } else {
+          // Default Tab 1: Core & Global (Balanced 6 rows left vs 2 + 3 rows right — zero empty void!)
+          const coreList = list.filter((x) => x.group === "core");
+          const globList = list.filter((x) => x.group === "global");
+          shortcutsGrid.innerHTML =
+            '<div class="zxd-set-col">' + makeCard("Live Chat, Vera & Multitasking", coreList.map(renderEditableRow).join("")) + '</div>' +
+            '<div class="zxd-set-col">' +
+              makeCard("Global System-Wide Hotkeys", globList.map(renderEditableRow).join("")) +
+              makeCard("Built-In System Controls", BUILTIN_SHORTCUTS.map(renderBuiltinRow).join("")) +
+            '</div>';
+        }
+
         shortcutsGrid.querySelectorAll("[data-hk-edit]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = btn.getAttribute("data-hk-edit") || "";
             if (recordingShortcutId === id) { stopShortcutRecording(); return; }
+            if (scSearchIn && document.activeElement === scSearchIn) scSearchIn.blur();
             recordingShortcutId = id;
             if (typeof api.setShortcutCapture === "function") api.setShortcutCapture(true);
             renderShortcutsEditor(latestShortcuts);
@@ -3721,6 +3939,48 @@
         }
         if (setGlobalHkDesc && byId.globalSummon) setGlobalHkDesc.textContent = "Press " + byId.globalSummon + " from any app to focus/hide";
         if (setQvHkTitle && byId.quickVera) setQvHkTitle.textContent = "Floating Quick-Vera Launcher (" + byId.quickVera + ")";
+      }
+      function activateShortcutsTab(tabKey) {
+        activeScTab = (tabKey === "nav" || tabKey === "util") ? tabKey : "core";
+        scTabBtns.forEach((b) => {
+          const on = b.getAttribute("data-sc-tab") === activeScTab;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        if (scQuery) {
+          scQuery = "";
+          if (scSearchIn) scSearchIn.value = "";
+        }
+        renderShortcutsEditor(latestShortcuts);
+      }
+      scTabBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          stopShortcutRecording();
+          activateShortcutsTab(b.getAttribute("data-sc-tab"));
+        });
+      });
+      if (scSearchIn) {
+        scSearchIn.addEventListener("input", () => {
+          stopShortcutRecording();
+          scQuery = scSearchIn.value || "";
+          renderShortcutsEditor(latestShortcuts);
+        });
+        scSearchIn.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape" && scSearchIn.value) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            scSearchIn.value = "";
+            scQuery = "";
+            renderShortcutsEditor(latestShortcuts);
+          }
+        });
+      }
+      if (scSearchClr) {
+        scSearchClr.addEventListener("click", () => {
+          scQuery = "";
+          if (scSearchIn) { scSearchIn.value = ""; scSearchIn.focus(); }
+          renderShortcutsEditor(latestShortcuts);
+        });
       }
       window.addEventListener("keydown", (ev) => {
         if (!recordingShortcutId) return;
@@ -4068,7 +4328,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.14");
+          const verStr = "v" + (st.version || "3.2.15");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -4742,7 +5002,6 @@
 
       // Interactive Spotlight Tour Controller (v3.0.9)
       const btnSettingsTour = document.getElementById("btn-settings-tour");
-      const btnShortcutsTour = document.getElementById("btn-shortcuts-tour");
       const tourSnapImg = document.getElementById("zxd-tour-snap");
       const tourOv = document.getElementById("zxd-tour-ov");
       const tourHole = document.getElementById("zxd-tour-hole");
@@ -4942,7 +5201,6 @@
       }
 
       if (btnSettingsTour) btnSettingsTour.addEventListener("click", () => { if (typeof api.startTour === "function") api.startTour(); });
-      if (btnShortcutsTour) btnShortcutsTour.addEventListener("click", () => { if (typeof api.startTour === "function") api.startTour(); });
       if (tourPrev) tourPrev.addEventListener("click", () => { if (tourStepIdx > 0) { tourStepIdx--; renderTourStep(); } });
       if (tourNext) tourNext.addEventListener("click", () => {
         if (tourStepIdx < buildTourSteps().length - 1) { tourStepIdx++; renderTourStep(); }
