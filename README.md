@@ -1,4 +1,9 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.12)
+# One Zenvarex — Windows Executive Desktop App (v3.2.13)
+
+## What's New in v3.2.13 (Streamlined System Tray & Top Titlebar + "App Card View" Naming)
+- **Streamlined System Tray Menu (`main.js`):** Removed redundant navigation and utility items from the tray menu (`Take Spotlight Tour`, `Home`, `Registrations & Proofs`, `Live Chat`, `Analytics`, `Master Schedule`, `One Zenvarex App`, `Default Startup Page`, `Check for Updates`, `Toggle Fullscreen`) and reorganized the remaining actions into a compact 3-group menu (`Open One Zenvarex`, `Pop Out Live Chat`, `Quick Vera Launcher` · `Workspace Profile`, `Desktop Registration Alerts`, `Start with Windows`, `Minimize to Tray on Close`, `Desktop Settings` · `Quit One Zenvarex`) with live custom shortcut labels and instant Settings/tab sync.
+- **Decluttered Top Titlebar (`shell.html`, `preload.js`, `main.js`):** Removed the redundant **Open Current Page in Browser** (`#btn-ext`) icon from the top titlebar and pruned its unused IPC bridge.
+- **Renamed to `"App Card View"` (`shell.html`, `main.js`, `split-menu.html`):** Renamed `"One Zenvarex App"` to **`App Card View`** consistently across the left sidebar (`Quick Views`), titlebar breadcrumbs, Split View switcher, Shortcuts panel, and Settings.
 
 ## What's New in v3.2.12 (Instant <20ms Pre-Warmed Pop-Out Chat + 5 Runtime Reliability Fixes)
 - **Instant Pop-Out Live Chat (Pre-Warm + Hide-on-Close) (`main.js`):** Silently pre-warms the Pop-Out Chat window in the background after startup and hides (instead of destroying) it on close — cutting subsequent opens from 2–4 seconds to **< 20 ms** while keeping minimized notifications active and properly tearing down the hidden window on profile switch or app quit.

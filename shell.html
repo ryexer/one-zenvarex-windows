@@ -2127,7 +2127,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.12</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.13</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -2184,9 +2184,6 @@
       </button>
       <button type="button" id="btn-print" class="zxd-tbtn" title="Print / Save as PDF (Ctrl+P)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-      </button>
-      <button type="button" id="btn-ext" class="zxd-tbtn" title="Open Current Page in Browser">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
       </button>
       <button type="button" id="btn-shortcuts" class="zxd-tbtn" title="Keyboard Shortcuts (F1 / Ctrl+?)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
@@ -2389,9 +2386,9 @@
         <div class="zxd-divider"></div>
         <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="quick" aria-expanded="true"><span>Quick Views</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <nav class="zxd-nav-group">
-          <button type="button" class="zxd-nav-btn" data-route="app" data-keywords="one zenvarex app card view mobile dock" title="One Zenvarex App (Card View)">
+          <button type="button" class="zxd-nav-btn" data-route="app" data-keywords="app card view one zenvarex mobile dock" title="App Card View">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
-            <span class="zxd-nav-txt">One Zenvarex App</span>
+            <span class="zxd-nav-txt">App Card View</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
@@ -2567,7 +2564,7 @@
             </div>
             <div class="zxd-set-seg">
               <button type="button" class="zxd-set-btn" id="set-start-home">Home</button>
-              <button type="button" class="zxd-set-btn" id="set-start-app">Card App</button>
+              <button type="button" class="zxd-set-btn" id="set-start-app">App Card View</button>
             </div>
           </div>
         </div>
@@ -2766,7 +2763,7 @@
           <div class="zxd-set-row zxd-set-upd-bar">
             <div class="zxd-set-row-l">
               <strong>App Version &amp; Update Status</strong>
-              <span id="set-upd-status" class="zxd-set-status">v3.2.12 · Ready</span>
+              <span id="set-upd-status" class="zxd-set-status">v3.2.13 · Ready</span>
               <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                 <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                 <div class="zxd-upd-prog-meta">
@@ -2918,7 +2915,6 @@
       const btnDiagExp = document.getElementById("btn-diag-exp");
       const btnFs = document.getElementById("btn-fs");
       const btnPrint = document.getElementById("btn-print");
-      const btnExt = document.getElementById("btn-ext");
       const btnSettings = document.getElementById("btn-settings");
       const btnSettingsClose = document.getElementById("btn-settings-close");
       const btnWpChrome = document.getElementById("btn-wp-chrome");
@@ -3396,7 +3392,6 @@
       if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnPrint.addEventListener("click", () => api.printPage());
-      btnExt.addEventListener("click", () => api.openExternalCurrent());
       btnSettings.addEventListener("click", () => api.toggleSettings());
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
       if (btnShortcuts) btnShortcuts.addEventListener("click", () => api.toggleShortcuts());

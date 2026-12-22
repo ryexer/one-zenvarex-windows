@@ -162,7 +162,7 @@ const ROUTE_TITLES = {
   "theme-studio": "Zen UI Theme Studio",
   backup: "Smart Backup & Vault",
   security: "One Security & MFA",
-  app: "One Zenvarex App",
+  app: "App Card View",
   plugins: "WordPress Plugins"
 };
 
@@ -435,7 +435,7 @@ const SHORTCUT_DEFS = [
   { id: "goAnalytics",      group: "nav",    label: "Core Analytics",               desc: "Jump directly to enrollment & revenue analytics",            def: "CommandOrControl+Shift+A" },
   { id: "goAutomations",    group: "nav",    label: "Automations & Cron Hub",       desc: "Jump directly to autonomous lifecycle & reminders",          def: "CommandOrControl+Shift+U" },
   { id: "goBackup",         group: "nav",    label: "Smart Backup & Vault",         desc: "Jump directly to database snapshots & health",               def: "CommandOrControl+Shift+B" },
-  { id: "goApp",            group: "nav",    label: "One Zenvarex Card App",        desc: "Jump directly to mobile-style executive card view",          def: "CommandOrControl+Shift+E" },
+  { id: "goApp",            group: "nav",    label: "App Card View",                desc: "Jump directly to mobile-style executive card view",          def: "CommandOrControl+Shift+E" },
   // Window, Theme & Utilities
   { id: "worldClock",       group: "util",   label: "Global World Clock Strip",     desc: "Compare pinned international cohort timezones live",         def: "CommandOrControl+Shift+T" },
   { id: "toggleTheme",      group: "util",   label: "Switch Theme (Light / Dark)",  desc: "Syncs globally across shell, modules, Split View & Vera",    def: "CommandOrControl+Shift+L" },
@@ -5535,18 +5535,14 @@ function createTray() {
   const modLbl = process.platform === "darwin" ? "⌘" : "Ctrl+";
 
   const rebuildTray = () => {
+    const scMap = getEffectiveShortcutMap();
+    const qvLbl = formatShortcutForDisplay(scMap.quickVera || "CommandOrControl+Alt+V");
+    const chatLbl = formatShortcutForDisplay(scMap.popoutChat || "CommandOrControl+Shift+C");
+    const setLbl = formatShortcutForDisplay(scMap.openSettings || "CommandOrControl+,");
     const menu = Menu.buildFromTemplate([
       { label: "Open One Zenvarex", click: () => showAndFocusMain() },
-      { label: `Quick Vera Launcher (${process.platform === "darwin" ? "⌘⌥V" : "Ctrl+Alt+V"})`, click: () => toggleQuickVeraWindow(true) },
-      { label: "Take Spotlight Tour", click: () => startSpotlightTour() },
-      { type: "separator" },
-      { label: "Home (Action Inbox)", click: () => { showAndFocusMain(); handleRouteKey("home"); } },
-      { label: "Registrations & Proofs", click: () => { showAndFocusMain(); handleRouteKey("registrations"); } },
-      { label: "Live Chat", click: () => { showAndFocusMain(); handleRouteKey("chat"); } },
-      { label: "Pop Out Live Chat", click: () => openPopoutChatWindow({}) },
-      { label: "Analytics", click: () => { showAndFocusMain(); handleRouteKey("analytics"); } },
-      { label: "Master Schedule", click: () => { showAndFocusMain(); handleRouteKey("master-schedule"); } },
-      { label: "One Zenvarex App (Card View)", click: () => { showAndFocusMain(); handleRouteKey("app"); } },
+      { label: `Pop Out Live Chat (${chatLbl})`, click: () => openPopoutChatWindow({}) },
+      { label: `Quick Vera Launcher (${qvLbl})`, click: () => toggleQuickVeraWindow(true) },
       { type: "separator" },
       {
         label: "Workspace Profile",
@@ -5558,27 +5554,15 @@ function createTray() {
         }))
       },
       {
-        label: "Default Startup Page",
-        submenu: [
-          {
-            label: "Home — Action Inbox (Recommended)",
-            type: "radio",
-            checked: appState.startupRoute !== "app",
-            click: () => { appState.startupRoute = "home"; saveAppState(); rebuildTray(); }
-          },
-          {
-            label: "One Zenvarex App (Card View)",
-            type: "radio",
-            checked: appState.startupRoute === "app",
-            click: () => { appState.startupRoute = "app"; saveAppState(); rebuildTray(); }
-          }
-        ]
-      },
-      {
         label: "Desktop Registration Alerts",
         type: "checkbox",
         checked: appState.desktopNotifications !== false,
-        click: (mi) => { appState.desktopNotifications = mi.checked; saveAppState(); }
+        click: (mi) => {
+          appState.desktopNotifications = mi.checked;
+          broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+          saveAppState();
+          pushShellState();
+        }
       },
       {
         label: process.platform === "darwin" ? "Start at Login" : "Start with Windows",
@@ -5592,9 +5576,7 @@ function createTray() {
         checked: !!appState.minimizeToTray,
         click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); pushShellState(); }
       },
-      { label: "Desktop Settings (Ctrl+,)", click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
-      { label: "Check for Updates", click: () => { showAndFocusMain(); checkForUpdatesNow(true); } },
-      { label: "Toggle Fullscreen (F11)", click: () => { showAndFocusMain(); toggleFullscreen(); } },
+      { label: `Desktop Settings (${setLbl})`, click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
       { type: "separator" },
       {
         label: "Quit One Zenvarex",
@@ -5985,10 +5967,6 @@ ipcMain.on("zx-nav-action", (ev, act) => {
   else if (act === "reload") reloadActiveTab(false);
   else if (act === "hard-reload") reloadActiveTab(true);
   else if (act === "print") wc.print({ printBackground: true });
-  else if (act === "open-external") {
-    const cur = wc.getURL();
-    if (cur && (cur.startsWith("https://") || cur.startsWith("http://"))) shell.openExternal(cur);
-  }
 });
 
 ipcMain.on("zx-zoom", (ev, dir) => {
@@ -6118,8 +6096,8 @@ ipcMain.on("zx-update-shortcut", (ev, payload) => {
   if (def.isGlobal) {
     const gRes = syncGlobalShortcut();
     if (gRes && gRes[id] === false) globalWarn = true;
-    if (typeof trayRebuildFn === "function") trayRebuildFn();
   }
+  if (typeof trayRebuildFn === "function") trayRebuildFn();
   saveAppState();
   pushShellState();
   if (globalWarn) {

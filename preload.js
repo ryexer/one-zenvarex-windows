@@ -62,7 +62,6 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     goForward: () => ipcRenderer.send("zx-nav-action", "forward"),
     reload: (hard) => ipcRenderer.send("zx-nav-action", hard ? "hard-reload" : "reload"),
     printPage: () => ipcRenderer.send("zx-nav-action", "print"),
-    openExternalCurrent: () => ipcRenderer.send("zx-nav-action", "open-external"),
     openVera: () => ipcRenderer.send("zx-nav-action", "open-vera"),
     openQuickVera: () => ipcRenderer.send("zx-open-quick-vera"),
     openPopoutChat: () => ipcRenderer.send("zx-shell-popout-chat"),
