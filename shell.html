@@ -1288,7 +1288,7 @@
       justify-content: space-between;
       gap: 10px;
     }
-    body.is-wclock-open:not(.is-settings-open):not(.is-shortcuts-open) .zxd-wc-bar { display: flex; }
+    body.is-wclock-open:not(.is-settings-open):not(.is-shortcuts-open):not(.is-tour-open) .zxd-wc-bar { display: flex; }
     body.is-fullscreen .zxd-wc-bar { top: 0; left: 0; }
     body.is-wclock-open .zxd-find-bar { top: calc(var(--zx-topbar-h) + 46px); }
     body.is-fullscreen.is-wclock-open .zxd-find-bar { top: 46px; }
@@ -1300,17 +1300,18 @@
       min-width: 0;
       flex: 1;
       padding: 2px 0;
+      scroll-behavior: smooth;
     }
     .zxd-wc-list::-webkit-scrollbar { height: 0; }
     .zxd-wc-chip {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       height: 32px;
       padding: 0 10px;
       border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
       color: #cbd5e1;
       font-family: inherit;
       font-size: 11.5px;
@@ -1319,9 +1320,13 @@
       flex-shrink: 0;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
+    .zxd-wc-chip.is-night:not(.is-primary) {
+      background: rgba(15, 23, 42, 0.48);
+      border-color: rgba(147, 197, 253, 0.22);
+    }
     .zxd-wc-chip:hover {
-      background: rgba(255, 255, 255, 0.11);
-      border-color: rgba(103, 232, 249, 0.4);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(103, 232, 249, 0.42);
       color: #ffffff;
     }
     .zxd-wc-chip.is-primary {
@@ -1329,6 +1334,16 @@
       border-color: rgba(103, 232, 249, 0.55);
       color: #ffffff;
     }
+    .zxd-wc-tod {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    .zxd-wc-tod.is-day { color: #fbbf24; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.35)); }
+    .zxd-wc-tod.is-night { color: #93c5fd; filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.3)); }
     .zxd-wc-city { font-weight: 700; color: #94a3b8; font-size: 11px; }
     .zxd-wc-chip.is-primary .zxd-wc-city { color: #67e8f9; }
     .zxd-wc-time { font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
@@ -2499,7 +2514,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.2.16</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.2.17</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3150,17 +3165,15 @@
               <select id="set-primary-tz" class="zxd-set-select" aria-label="Primary Topbar Timezone">
                 <option value="Asia/Manila">Manila (PHT)</option>
                 <option value="auto">Auto (PC Local Time)</option>
-                <option value="Asia/Singapore">Singapore (SGT)</option>
                 <option value="Asia/Tokyo">Tokyo (JST)</option>
                 <option value="Australia/Sydney">Sydney (AEST/AEDT)</option>
                 <option value="Asia/Dubai">Dubai (GST)</option>
                 <option value="Asia/Kolkata">India (IST)</option>
                 <option value="Europe/London">London (GMT/BST)</option>
                 <option value="Europe/Berlin">Central Europe (CET)</option>
+                <option value="America/Toronto">Canada — Toronto (ET)</option>
                 <option value="America/New_York">New York (ET)</option>
-                <option value="America/Chicago">Chicago (CT)</option>
                 <option value="America/Los_Angeles">San Francisco (PT)</option>
-                <option value="UTC">UTC</option>
               </select>
             </div>
             <div class="zxd-set-row" style="flex-direction:column;align-items:stretch;gap:8px;">
@@ -3199,7 +3212,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.2.16 · Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.2.17 · Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -3466,20 +3479,20 @@
 
       const TZ_CATALOG = [
         { id: "Asia/Manila", city: "Manila", abbr: "PHT" },
-        { id: "Asia/Singapore", city: "Singapore", abbr: "SGT" },
         { id: "Asia/Tokyo", city: "Tokyo", abbr: "JST" },
         { id: "Australia/Sydney", city: "Sydney", abbr: "SYD" },
         { id: "Asia/Dubai", city: "Dubai", abbr: "GST" },
         { id: "Asia/Kolkata", city: "India", abbr: "IST" },
         { id: "Europe/London", city: "London", abbr: "LON" },
         { id: "Europe/Berlin", city: "Europe", abbr: "CET" },
+        { id: "America/Toronto", city: "Toronto", pillLabel: "Toronto, CA", abbr: "ET" },
         { id: "America/New_York", city: "New York", abbr: "ET" },
-        { id: "America/Chicago", city: "Chicago", abbr: "CT" },
-        { id: "America/Los_Angeles", city: "San Francisco", abbr: "PT" },
-        { id: "UTC", city: "UTC", abbr: "UTC" }
+        { id: "America/Los_Angeles", city: "San Francisco", abbr: "PT" }
       ];
+      const WC_SVG_SUN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4.5"></line><line x1="12" y1="19.5" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4.5" y2="12"></line><line x1="19.5" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line></svg>';
+      const WC_SVG_MOON = '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
       let curPrimaryTz = "Asia/Manila";
-      let curWorldZones = ["Asia/Manila", "Asia/Singapore", "Europe/London", "America/New_York", "America/Los_Angeles"];
+      let curWorldZones = ["Asia/Manila", "Europe/London", "America/Toronto", "America/New_York", "America/Los_Angeles"];
 
       let lastDlPath = "";
       let dlTimer = null;
@@ -3507,8 +3520,6 @@
       function getTzShortLabel(tzId, now) {
         const hit = TZ_CATALOG.find((z) => z.id === tzId);
         if (hit && hit.id === "Asia/Manila") return "PHT";
-        if (hit && hit.id === "Asia/Singapore") return "SGT";
-        if (hit && hit.id === "UTC") return "UTC";
         try {
           const parts = new Intl.DateTimeFormat("en-US", { timeZone: tzId, timeZoneName: "short" }).formatToParts(now);
           const tzPart = parts.find((p) => p.type === "timeZoneName");
@@ -3519,6 +3530,7 @@
 
       const tzTimeFmtCache = new Map();
       const tzDayFmtCache = new Map();
+      const tzHourFmtCache = new Map();
       function getCachedTimeFmt(tzId) {
         let f = tzTimeFmtCache.get(tzId);
         if (!f) {
@@ -3539,10 +3551,50 @@
           return "";
         }
       }
+      function getHour24InTz(tzId, now) {
+        try {
+          let f = tzHourFmtCache.get(tzId);
+          if (!f) {
+            f = new Intl.DateTimeFormat("en-US", { timeZone: tzId, hour: "2-digit", hourCycle: "h23" });
+            tzHourFmtCache.set(tzId, f);
+          }
+          const h = parseInt(f.format(now), 10);
+          if (!isNaN(h)) return h % 24;
+        } catch (_) {}
+        return 12;
+      }
+      function getTzOffsetHours(tzId, primId, now) {
+        try {
+          const toMin = (z) => {
+            const p = new Intl.DateTimeFormat("en-US", {
+              timeZone: z, year: "numeric", month: "2-digit", day: "2-digit",
+              hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+            }).formatToParts(now);
+            const g = (t) => parseInt((p.find((x) => x.type === t) || {}).value || "0", 10);
+            return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute")) / 60000;
+          };
+          const diffH = Math.round(((toMin(tzId) - toMin(primId)) / 60) * 2) / 2;
+          if (diffH === 0) return "same time";
+          return (diffH > 0 ? "+" : "") + diffH + "h";
+        } catch (_) {
+          return "";
+        }
+      }
+
+      if (wcList) {
+        wcList.addEventListener("wheel", (ev) => {
+          if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && wcList.scrollWidth > wcList.clientWidth) {
+            ev.preventDefault();
+            wcList.scrollLeft += ev.deltaY;
+          }
+        }, { passive: false });
+      }
 
       function renderWorldClockBar(now) {
         if (!wcList || !document.body.classList.contains("is-wclock-open")) return;
         const primId = resolvePrimaryTzId();
+        const primMeta = TZ_CATALOG.find((z) => z.id === primId);
+        const primCity = primMeta ? primMeta.city : "Primary";
         const primDay = getDayKeyInTz(primId, now);
         wcList.innerHTML = "";
         curWorldZones.forEach((tzId) => {
@@ -3551,15 +3603,26 @@
           try {
             timeStr = getCachedTimeFmt(tzId).format(now);
           } catch (_) {}
+          const hr24 = getHour24InTz(tzId, now);
+          const isDay = (hr24 >= 6 && hr24 < 18);
+          const periodLbl = hr24 >= 6 && hr24 < 12 ? "Morning" : (hr24 >= 12 && hr24 < 18 ? "Afternoon" : (hr24 >= 18 && hr24 < 21 ? "Evening" : "Night"));
           const dKey = getDayKeyInTz(tzId, now);
           let dayBadge = "";
           if (primDay && dKey && dKey !== primDay) {
             dayBadge = dKey > primDay ? "+1d" : "-1d";
           }
+          const offStr = (tzId !== primId) ? getTzOffsetHours(tzId, primId, now) : "";
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "zxd-wc-chip" + (tzId === primId ? " is-primary" : "");
-          btn.title = `Set ${meta.city} (${tzId}) as primary topbar clock`;
+          btn.className = "zxd-wc-chip " + (isDay ? "is-day" : "is-night") + (tzId === primId ? " is-primary" : "");
+          const dispName = meta.pillLabel || meta.city;
+          btn.title = `${dispName} · ${periodLbl} (${timeStr}${offStr ? (", " + offStr + " vs " + primCity) : ""}) · Click to set as primary clock`;
+
+          const todSp = document.createElement("span");
+          todSp.className = "zxd-wc-tod " + (isDay ? "is-day" : "is-night");
+          todSp.setAttribute("aria-label", isDay ? "Daytime" : "Nighttime");
+          todSp.innerHTML = isDay ? WC_SVG_SUN : WC_SVG_MOON;
+          btn.appendChild(todSp);
 
           const citySp = document.createElement("span");
           citySp.className = "zxd-wc-city";
@@ -3580,8 +3643,9 @@
 
           btn.addEventListener("click", () => {
             curPrimaryTz = tzId;
+            if (setPrimaryTz) setPrimaryTz.value = tzId;
             api.updateSettings({ primaryTimezone: tzId });
-            showHud(`Primary clock: ${meta.city}`);
+            showHud(`Primary clock: ${dispName}`);
             updatePhtClock();
           });
           wcList.appendChild(btn);
@@ -3596,7 +3660,7 @@
           const b = document.createElement("button");
           b.type = "button";
           b.className = "zxd-tz-pill" + (pinned ? " is-pinned" : "");
-          b.textContent = (pinned ? "✓ " : "+ ") + z.city + " (" + z.abbr + ")";
+          b.textContent = (pinned ? "✓ " : "+ ") + (z.pillLabel || z.city) + " (" + z.abbr + ")";
           b.addEventListener("click", () => {
             let next = curWorldZones.slice();
             if (pinned) {
@@ -3624,24 +3688,25 @@
           clockWrap.classList.toggle("is-offline", !online);
           clockWrap.title = online
             ? "World Clock & Timezones (Ctrl+Shift+T) · Connected"
-            : "Offline — waiting for internet connection";
+            : "Offline — World Clock still works locally (click to toggle)";
         }
-        if (!online) {
-          clockEl.textContent = "Offline";
-        } else {
-          updatePhtClock();
-        }
+        updatePhtClock();
       }
 
       function updatePhtClock() {
         const now = new Date();
+        const online = navigator.onLine !== false;
         const primId = resolvePrimaryTzId();
-        try {
-          const abbr = getTzShortLabel(primId, now);
-          const nextTxt = getCachedTimeFmt(primId).format(now) + " " + abbr;
-          if (clockEl.textContent !== nextTxt) clockEl.textContent = nextTxt;
-        } catch (_) {
-          clockEl.textContent = "PHT";
+        if (!online) {
+          clockEl.textContent = "Offline";
+        } else {
+          try {
+            const abbr = getTzShortLabel(primId, now);
+            const nextTxt = getCachedTimeFmt(primId).format(now) + " " + abbr;
+            if (clockEl.textContent !== nextTxt) clockEl.textContent = nextTxt;
+          } catch (_) {
+            clockEl.textContent = "PHT";
+          }
         }
         renderWorldClockBar(now);
       }
@@ -3654,9 +3719,9 @@
         if (document.hidden) {
           if (clockTickTimer) { clearInterval(clockTickTimer); clockTickTimer = null; }
         } else if (!clockTickTimer) {
-          if (navigator.onLine !== false) updatePhtClock();
+          updatePhtClock();
           clockTickTimer = setInterval(() => {
-            if (!document.hidden && navigator.onLine !== false) updatePhtClock();
+            if (!document.hidden) updatePhtClock();
           }, 15000);
         }
       }
@@ -4368,7 +4433,7 @@
         const wcNowOpen = !!st.worldClockOpen;
         document.body.classList.toggle("is-wclock-open", wcNowOpen);
         document.body.classList.toggle("is-chat-alert-open", !!st.chatAlertOpen);
-        if (wcNowOpen && !prevShellSync.wclockOpen && navigator.onLine !== false) updatePhtClock();
+        if (wcNowOpen && (!prevShellSync.wclockOpen || (wcList && !wcList.childElementCount))) updatePhtClock();
         prevShellSync.wclockOpen = wcNowOpen;
         const sp = st.split || {};
         window.__zxdLastSplit = sp;
@@ -4471,8 +4536,9 @@
           }
         }
         if (clockWrap) {
-          clockWrap.classList.toggle("is-open", !!st.worldClockOpen);
-          clockWrap.setAttribute("aria-expanded", st.worldClockOpen ? "true" : "false");
+          const wcVis = !!(st.worldClockOpen && !st.settingsOpen && !st.shortcutsOpen && !st.tourOpen);
+          clockWrap.classList.toggle("is-open", wcVis);
+          clockWrap.setAttribute("aria-expanded", wcVis ? "true" : "false");
         }
         btnSettings.classList.toggle("is-active", !!st.settingsOpen);
         if (btnShortcuts) btnShortcuts.classList.toggle("is-active", !!st.shortcutsOpen);
@@ -4529,7 +4595,7 @@
               renderTimezoneSettingsGrid();
             }
           }
-          if (navigator.onLine !== false) updatePhtClock();
+          updatePhtClock();
           if (setSecRuntime) {
             const ev = st.settings.electronVersion ? ("Electron " + st.settings.electronVersion) : "Electron 45";
             const cv = st.settings.chromeVersion ? ("Chromium " + st.settings.chromeVersion.split(".")[0]) : "Chromium 156";
@@ -4560,7 +4626,7 @@
         }
         if (st.update) {
           const u = st.update;
-          const verStr = "v" + (st.version || "3.2.16");
+          const verStr = "v" + (st.version || "3.2.17");
           const fmtMb = (b) => (Number(b || 0) / (1024 * 1024)).toFixed(1) + " MB";
           let msg = verStr + " · Ready";
           let showPill = false;
@@ -4796,7 +4862,8 @@
         const sideW = isFs ? 0 : (document.body.classList.contains("is-collapsed") ? 64 : 226);
         const topH = (isFs ? 0 : 44)
           + (document.body.classList.contains("is-wclock-open") ? 46 : 0)
-          + (document.body.classList.contains("is-find-open") ? 38 : 0);
+          + (document.body.classList.contains("is-find-open") ? 38 : 0)
+          + (document.body.classList.contains("is-chat-alert-open") ? 44 : 0);
         return {
           left: sideW,
           top: topH,

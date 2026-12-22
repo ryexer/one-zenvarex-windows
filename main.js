@@ -87,11 +87,11 @@ const PROFILES = {
   staging: { id: "staging", label: "Secondary / Sandbox", shortLabel: "Sandbox", partition: "persist:zx-profile-staging" }
 };
 const DEEP_LINK_PROTOCOL = "onezenvarex";
-const DEFAULT_WORLD_CLOCK_ZONES = ["Asia/Manila", "Asia/Singapore", "Europe/London", "America/New_York", "America/Los_Angeles"];
+const DEFAULT_WORLD_CLOCK_ZONES = ["Asia/Manila", "Europe/London", "America/Toronto", "America/New_York", "America/Los_Angeles"];
 const ALLOWED_WORLD_CLOCK_ZONES = new Set([
-  "Asia/Manila", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney",
+  "Asia/Manila", "Asia/Tokyo", "Australia/Sydney",
   "Asia/Dubai", "Asia/Kolkata", "Europe/London", "Europe/Berlin",
-  "America/New_York", "America/Chicago", "America/Los_Angeles", "UTC"
+  "America/Toronto", "America/New_York", "America/Los_Angeles"
 ]);
 const SAFE_DEEP_LINK_PARAMS = new Set([
   "status", "tab", "zx_tab", "reg_id", "belt", "batch", "search", "s", "view", "filter", "sub", "id", "thread"
@@ -812,9 +812,10 @@ function hasExtraQueryParams(urlString, targetKey) {
 }
 
 function getContentRect() {
-  const clockH = worldClockOpen ? WORLD_CLOCK_BAR_HEIGHT : 0;
-  const findH = findBarOpen ? FIND_BAR_HEIGHT : 0;
-  const alertH = (chatAlertOpen && !settingsOpen && !shortcutsOpen && !tourOpen) ? CHAT_ALERT_BAR_HEIGHT : 0;
+  const overlaysClear = !settingsOpen && !shortcutsOpen && !tourOpen;
+  const clockH = (worldClockOpen && overlaysClear) ? WORLD_CLOCK_BAR_HEIGHT : 0;
+  const findH = (findBarOpen && overlaysClear) ? FIND_BAR_HEIGHT : 0;
+  const alertH = (chatAlertOpen && overlaysClear) ? CHAT_ALERT_BAR_HEIGHT : 0;
   const extraTop = clockH + findH + alertH;
   if (!mainWindow || mainWindow.isDestroyed()) {
     return { x: SIDEBAR_EXPANDED, y: TOPBAR_HEIGHT + extraTop, width: 1000, height: 700 };
@@ -3048,10 +3049,7 @@ function handleDeepLink(rawUrl) {
     return true;
   }
   if (parsed.action === "world-clock") {
-    resetTransientSplitUI(true);
-    worldClockOpen = true;
-    updateAllViewBounds();
-    pushShellState();
+    toggleWorldClock(true);
     return true;
   }
   if (parsed.action === "external" && parsed.url) {
@@ -4489,18 +4487,6 @@ function attachShortcuts(wc, ownerTabKey) {
         endSplitDrag(true);
         return;
       }
-      if (findBarOpen) {
-        event.preventDefault();
-        closeFindBar(true);
-        return;
-      }
-      if (worldClockOpen) {
-        event.preventDefault();
-        worldClockOpen = false;
-        updateAllViewBounds();
-        pushShellState();
-        return;
-      }
       if (shortcutsOpen && !shortcutCaptureActive) {
         event.preventDefault();
         shortcutsOpen = false;
@@ -4513,6 +4499,23 @@ function attachShortcuts(wc, ownerTabKey) {
         settingsOpen = false;
         updateAllViewBounds();
         pushShellState();
+        return;
+      }
+      if (findBarOpen) {
+        event.preventDefault();
+        closeFindBar(true);
+        return;
+      }
+      if (worldClockOpen) {
+        event.preventDefault();
+        worldClockOpen = false;
+        updateAllViewBounds();
+        pushShellState();
+        return;
+      }
+      if (chatAlertOpen) {
+        event.preventDefault();
+        dismissChatAlertStrip();
         return;
       }
       if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
@@ -4588,10 +4591,7 @@ function attachShortcuts(wc, ownerTabKey) {
           if (matchedId === "goBackup") { handleRouteKey("backup"); return; }
           if (matchedId === "goApp") { handleRouteKey("app"); return; }
           if (matchedId === "worldClock") {
-            resetTransientSplitUI(true);
-            worldClockOpen = !worldClockOpen;
-            updateAllViewBounds();
-            pushShellState();
+            toggleWorldClock();
             return;
           }
           if (matchedId === "toggleTheme") { toggleAppTheme(false); return; }
@@ -5685,7 +5685,7 @@ function createWindow(startHidden) {
         submenu: [
           { label: "Reload Focused Pane", accelerator: "CmdOrCtrl+R", click: () => reloadTabByKey(getFocusedTabKey(), false) },
           { label: "Toggle Split View", accelerator: "CmdOrCtrl+\\", click: () => handleSplitAction({ action: "toggle" }) },
-          { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => { resetTransientSplitUI(true); worldClockOpen = !worldClockOpen; updateAllViewBounds(); pushShellState(); } },
+          { label: "Toggle World Clock", accelerator: "CmdOrCtrl+Shift+T", click: () => toggleWorldClock() },
           { type: "separator" },
           { role: "togglefullscreen" }
         ]
@@ -6329,12 +6329,24 @@ ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
   pushShellState();
 });
 
-ipcMain.on("zx-toggle-world-clock", (ev, forceOpen) => {
-  if (!isTrustedShellEvent(ev, false)) return;
+function toggleWorldClock(forceOpen) {
   resetTransientSplitUI(false);
-  worldClockOpen = typeof forceOpen === "boolean" ? forceOpen : !worldClockOpen;
+  const overlayBlocking = !!(settingsOpen || shortcutsOpen);
+  const next = (typeof forceOpen === "boolean")
+    ? forceOpen
+    : (overlayBlocking ? true : !worldClockOpen);
+  if (next) {
+    settingsOpen = false;
+    shortcutsOpen = false;
+  }
+  worldClockOpen = next;
   updateAllViewBounds();
   pushShellState();
+}
+
+ipcMain.on("zx-toggle-world-clock", (ev, forceOpen) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  toggleWorldClock(forceOpen);
 });
 
 ipcMain.on("zx-sidebar-menu", (ev, routeKey) => {

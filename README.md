@@ -1,4 +1,12 @@
-# One Zenvarex — Windows Executive Desktop App (v3.2.16)
+# One Zenvarex — Windows Executive Desktop App (v3.2.17)
+
+## What's New in v3.2.17 (World Clock Reliability Fix, Morning/Night Indicators & Canada — Toronto Hub)
+- **Updated Global Cohort Timezones (`main.js`, `shell.html`):** Removed `Singapore (SGT)`, `Chicago (CT)`, and `UTC (UTC)` from the Primary Topbar Clock selector and Pinned World Clock Hubs, and added **Canada — Toronto (`America/Toronto` · `Toronto, CA (ET)`)** with automatic cleanup for previously saved settings.
+- **Morning / Day & Night Icon Indicators (`shell.html`):** Added crisp golden **Sun** (`6:00 AM – 5:59 PM`) and moonlight **Crescent Moon** (`6:00 PM – 5:59 AM`) SVG indicators to every city chip in the World Clock strip, paired with subtle twilight chip tinting for nighttime hubs, rich hover tooltips showing exact period (`Morning` / `Afternoon` / `Evening` / `Night`) and hour difference vs. your primary clock, and smooth mouse-wheel horizontal scrolling.
+- **Fixed World Clock Strip Not Appearing on Click (`main.js`, `shell.html`):**
+  - Centralized World Clock toggling into `toggleWorldClock()`, automatically closing **Desktop Settings** or **Keyboard Shortcuts** on the first click whenever an overlay was covering the strip (and syncing the topbar chevron state strictly with actual visibility).
+  - Removed the `navigator.onLine` gate that left `#zxd-wc-list` blank during brief offline moments—local `Intl.DateTimeFormat` rendering now works 100% offline.
+  - Fixed `Escape` precedence so visible Settings/Shortcuts overlays close before any hidden World Clock bar, guarded `getContentRect()` overlay offsets, and included the 44px Chat Alert Strip height in Split View `getStageRect()`.
 
 ## What's New in v3.2.16 (Unified Live Chat Alert Pipeline, Docked In-App Alert Strip & Shell `ZXDialog`)
 - **Unified `dispatchDesktopChatNotification()` Pipeline (`main.js`):** Consolidated `zx-chat-notify`, the 60-second background poller, incoming WebRTC calls, and Settings **Test** into a single deduplicated (`2.5s`) notification engine using circular `icon.png`, the shell Web Audio chime, `flashFrame(true)`, and consistent Pop-Out Live Chat focus on click.
