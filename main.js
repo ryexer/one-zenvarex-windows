@@ -135,6 +135,7 @@ const ROUTES = {
   "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-chat&zx_tab=ai_kb",
   automations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-automations",
   "theme-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-theme-studio",
+  vault: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vault",
   backup: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-backup",
   security: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-security",
   app: "https://zenvarex.com/?zx_cm_app=1#home",
@@ -154,6 +155,7 @@ const FAST_MOD_ROUTES = {
   "master-schedule": "https://zenvarex.com/?zx_cm_mod=facilitators&tab=schedule&zx_embed=1&zx_desktop=1",
   facilitators: "https://zenvarex.com/?zx_cm_mod=facilitators&zx_embed=1&zx_desktop=1",
   automations: "https://zenvarex.com/?zx_cm_mod=automations&zx_embed=1&zx_desktop=1",
+  vault: "https://zenvarex.com/?zx_cm_mod=vault&zx_embed=1&zx_desktop=1",
   backup: "https://zenvarex.com/?zx_cm_mod=backup&zx_embed=1&zx_desktop=1",
   security: "https://zenvarex.com/?zx_cm_mod=security&zx_embed=1&zx_desktop=1"
 };
@@ -166,6 +168,7 @@ const MOD_SLUG_TO_ROUTE = {
   newsletter: "newsletter",
   facilitators: "facilitators",
   automations: "automations",
+  vault: "vault",
   backup: "backup",
   security: "security"
 };
@@ -208,15 +211,16 @@ const ROUTE_TITLES = {
   courses: "Courses & Batches",
   analytics: "Analytics & Intelligence Hub",
   surveys: "Surveys & CSAT",
-  corporate: "Corporate Portals",
-  vouchers: "Promos & Vouchers",
+  corporate: "Partner Portals",
+  vouchers: "Vouchers & Codes",
   sms: "SMS Blast (Semaphore)",
   newsletter: "Newsletter & Campaigns",
   "master-schedule": "Facilitator Master Schedule",
   facilitators: "Facilitators & Team",
   "vera-studio": "AI Knowledge (Vera Studio)",
   automations: "Automations & Lifecycle",
-  "theme-studio": "Zen UI Theme Studio",
+  "theme-studio": "Brand & Theme Studio",
+  vault: "Files & Folders",
   backup: "Smart Backup & Vault",
   security: "One Security & MFA",
   app: "App Card View",
@@ -244,6 +248,7 @@ const PAGE_TO_ROUTE = {
   "zenvarex-vera-studio": "vera-studio",
   "zenvarex-automations": "automations",
   "zenvarex-theme-studio": "theme-studio",
+  "zenvarex-vault": "vault",
   "zenvarex-backup": "backup",
   "zenvarex-security": "security"
 };
@@ -259,7 +264,7 @@ const ALLOWED_SSO_DOMAINS = [
   "login.live.com"
 ];
 
-// Dark-Mode-Safe Clean Desktop Mode CSS (strips WP Admin chrome without clobbering Zen UI dark surfaces)
+// Dark-Mode-Safe Clean Desktop Mode CSS (strips WP Admin chrome without clobbering Brand dark surfaces)
 const CLEAN_DESKTOP_CSS = `
   :root {
     --masterbar-height: 0px !important;
@@ -488,7 +493,7 @@ const SHORTCUT_DEFS = [
   { id: "openVera",         group: "core",   label: "Open Vera Command AI",         desc: "Summon Vera drawer inside the active module",                def: "CommandOrControl+K" },
   { id: "toggleSplit",      group: "core",   label: "Toggle In-Window Split View",  desc: "Open or close side-by-side multitasking workspace",          def: "CommandOrControl+\\" },
   { id: "swapSplit",        group: "core",   label: "Swap Split View Panes",        desc: "Flip left and right modules in Split View",                  def: "CommandOrControl+Shift+S" },
-  { id: "focusFilter",      group: "core",   label: "Filter Sidebar Modules",       desc: "Focus module quick-jump search across all 22 tabs",          def: "CommandOrControl+/" },
+  { id: "focusFilter",      group: "core",   label: "Filter Sidebar Modules",       desc: "Focus module quick-jump search across all 23 tabs",          def: "CommandOrControl+/" },
   { id: "findInPage",       group: "core",   label: "Find in Current Page",         desc: "Search rosters, tables, or logs in active pane",             def: "CommandOrControl+F" },
   // Quick Module Jumps
   { id: "goHome",           group: "nav",    label: "Home (Action Inbox)",          desc: "Jump directly to Home Action Inbox",                         def: "CommandOrControl+Shift+H" },
@@ -2735,7 +2740,7 @@ function buildFileTriageContext(files) {
   if ([".csv", ".xlsx", ".xls"].includes(ext)) {
     const acts = [
       { label: "Open Registrations", payload: { type: "route", routeKey: "registrations" } },
-      { label: "Open Corporate Portals", payload: { type: "route", routeKey: "corporate" } },
+      { label: "Open Partner Portals", payload: { type: "route", routeKey: "corporate" } },
       { label: "Ask Vera: Roster Triage", payload: { type: "vera", prompt: `I dropped a spreadsheet "${name}" (${sizeKb} KB). Summarize our active cohorts and current enrollment counts so I can reconcile this roster.` } }
     ];
     if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
@@ -5078,7 +5083,8 @@ function createTabView(tabKey, overrideUrl) {
       else if (url.includes("zx_cm_coach")) popTitle = "One Zenvarex — Coaching Booking Portal";
       else if (url.includes("zx_cm_attend")) popTitle = "One Zenvarex — Session Attendance Check-In";
       else if (url.includes("zx_pay_proof=") || url.includes("zx_proof=")) popTitle = "One Zenvarex — Payment Proof Portal";
-      else if (url.includes("zx_cm_sponsor=")) popTitle = "One Zenvarex — Corporate Sponsor Portal";
+      else if (url.includes("zx_cm_sponsor=")) popTitle = "One Zenvarex — Partner Portal";
+      else if (url.includes("zx_vault_share=") || url.includes("zx_vault_corp=")) popTitle = "One Zenvarex — Shared File";
       else if (url.includes("zx_enroll=")) popTitle = "One Zenvarex — Direct Enrollment Checkout";
       else if (url.includes("zx_cert_print") || url.includes("zx_print_cert")) popTitle = "One Zenvarex — Certificate Preview";
       return {

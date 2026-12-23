@@ -139,7 +139,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     }
   });
 } else {
-  // Minimal read-only desktop flag + live Zen UI theme, Vera drawer & encrypted Home snapshot sync for LMS pages
+  // Minimal read-only desktop flag + live Brand theme, Vera drawer & encrypted Home snapshot sync for LMS pages
   contextBridge.exposeInMainWorld("OneZenvarexDesktop", {
     isDesktop: true,
     platform: process.platform,

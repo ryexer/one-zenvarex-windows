@@ -1,3 +1,11 @@
+# One Zenvarex — Windows & macOS Executive Desktop App (v3.4.2)
+
+## What's New in v3.4.2 (4-Module Executive Rebrand + Native Files Module Parity)
+- **Complete Module Rebrand (`main.js`, `shell.html`, `split-menu.html`, `preload.js`):** Renamed sidebar navigation, route titles, Split View picker, quick actions, and popup headers across the Desktop App to **Partners** (`Partner Portals`), **Vouchers** (`Vouchers & Codes`), and **Branding** (`Brand & Theme Studio`), removing all legacy `Corp. Portals`, `Promos`, and `Zen UI` labels.
+- **Native `Files` (`Files & Folders`) Integration (`main.js`, `shell.html`, `split-menu.html`):** Added **Files** (`zenvarex-vault` + Zero-WP-Admin fast standalone route `?zx_cm_mod=vault&zx_embed=1&zx_desktop=1`) to the sidebar under **AI, Team & System** and the Split View picker (23 LMS modules total), plus clean popup window titles for shared file links (`?zx_vault_share=`, `?zx_vault_corp=`).
+
+---
+
 # One Zenvarex — Windows Executive Desktop App (v3.3.0 — Go-Live Release)
 
 ## What's New in v3.3.0 (Production Go-Live Milestone)
