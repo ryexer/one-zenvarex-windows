@@ -2724,7 +2724,8 @@ function buildFileTriageContext(files) {
   const sizeKb = Math.max(1, Math.round(Number(first.size || 0) / 1024));
   const extraCount = files.length > 1 ? ` (+${files.length - 1} more)` : "";
   const labelTitle = `${name}${extraCount} · ${sizeKb >= 1024 ? (sizeKb / 1024).toFixed(1) + " MB" : sizeKb + " KB"}`;
-  const safePath = typeof first.path === "string" ? path.resolve(first.path) : "";
+  const rawPath = typeof first.path === "string" ? first.path.trim() : "";
+  const safePath = rawPath ? path.resolve(rawPath) : "";
   if (safePath) {
     if (allowedTriagePaths.size > 30) allowedTriagePaths.clear();
     allowedTriagePaths.add(safePath);
@@ -2733,25 +2734,40 @@ function buildFileTriageContext(files) {
   if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"].includes(ext)) {
     const acts = [
       { label: "Open Pending Proofs", payload: { type: "route", routeKey: "registrations", overrideUrl: `${ROUTES.registrations}&status=pending` } },
+      { label: "Open Files & Folders", payload: { type: "route", routeKey: "vault" } },
       { label: "Ask Vera: Payment Verification Guide", payload: { type: "vera", prompt: `I have a payment proof file named "${name}" (${sizeKb} KB). Show me our current pending payment proofs queue so I can match and verify this receipt.` } }
     ];
+    if (ext === ".pdf") {
+      acts.splice(2, 0, { label: "Index in AI Knowledge", payload: { type: "route", routeKey: "vera-studio" } });
+    }
     if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
-    return { badge: "Dropped Payment Proof / Document", title: labelTitle, actions: acts };
+    return { badge: ext === ".pdf" ? "Dropped PDF / Document" : "Dropped Payment Proof / Image", title: labelTitle, actions: acts };
   }
 
   if ([".csv", ".xlsx", ".xls"].includes(ext)) {
     const acts = [
       { label: "Open Registrations", payload: { type: "route", routeKey: "registrations" } },
       { label: "Open Partner Portals", payload: { type: "route", routeKey: "corporate" } },
+      { label: "Open Files & Folders", payload: { type: "route", routeKey: "vault" } },
       { label: "Ask Vera: Roster Triage", payload: { type: "vera", prompt: `I dropped a spreadsheet "${name}" (${sizeKb} KB). Summarize our active cohorts and current enrollment counts so I can reconcile this roster.` } }
     ];
     if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
     return { badge: "Dropped Roster / Spreadsheet", title: labelTitle, actions: acts };
   }
 
+  if ([".mp3", ".m4a", ".wav", ".ogg", ".aac", ".mp4", ".mov", ".webm"].includes(ext)) {
+    const acts = [
+      { label: "Upload & Teach Vera (Files)", payload: { type: "route", routeKey: "vault" } },
+      { label: "Open AI Knowledge", payload: { type: "route", routeKey: "vera-studio" } }
+    ];
+    if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
+    return { badge: "Dropped Recording · Teach Vera", title: labelTitle, actions: acts };
+  }
+
   const acts = [
+    { label: "Open Files & Folders", payload: { type: "route", routeKey: "vault" } },
     { label: "Open Training Materials", payload: { type: "route", routeKey: "materials" } },
-    { label: "Open Courses & Batches", payload: { type: "route", routeKey: "courses" } }
+    { label: "Open AI Knowledge", payload: { type: "route", routeKey: "vera-studio" } }
   ];
   if (safePath) acts.push({ label: "Show File in Explorer", payload: { type: "reveal-file", filePath: safePath } });
   return { badge: "Dropped Training Asset", title: labelTitle, actions: acts };

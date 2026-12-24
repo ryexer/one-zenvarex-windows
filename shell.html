@@ -675,7 +675,7 @@
     body.is-collapsed .zxd-mode-pill { display: none; }
     #btn-collapse svg { transition: transform 0.16s ease; }
     body.is-collapsed #btn-collapse svg { transform: rotate(180deg); }
-    body.is-collapsed .zxd-nav-btn { justify-content: center; padding: 0; }
+    body.is-collapsed .zxd-nav-btn { height: 34px; justify-content: center; padding: 0; }
     body.is-collapsed .zxd-badge.is-show {
       position: absolute;
       top: 2px;
@@ -2223,8 +2223,14 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
       pointer-events: none;
     }
-    body.is-shell-dragover .zxd-drop-banner { display: block; }
+    body.is-shell-dragover .zxd-drop-banner { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     body.is-shell-dragover .zxd-sidebar { border-right-color: #06bcd3; }
+    body.is-shell-dragover #btn-vera {
+      border-color: #67e8f9;
+      background: rgba(6, 188, 211, 0.28);
+      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.32), 0 0 18px rgba(6, 188, 211, 0.45);
+      color: #ffffff;
+    }
 
 
     /* Interactive Spotlight Tour Overlay (v3.0.9) */
@@ -2274,7 +2280,7 @@
     }
     .zxd-tour-card {
       position: fixed;
-      width: 360px;
+      width: 396px;
       max-width: calc(100vw - 32px);
       border-radius: 15px;
       background: #ffffff;
@@ -2397,17 +2403,17 @@
     .zxd-tour-foot-l {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 7px;
       min-width: 0;
     }
     .zxd-tour-dots {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .zxd-tour-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       padding: 0;
       border: none;
       border-radius: 999px;
@@ -2418,7 +2424,7 @@
     .zxd-tour-dot:hover { background: #64748b; transform: scale(1.15); }
     html[data-zx-theme="dark"] .zxd-tour-dot { background: #2b465c; }
     html[data-zx-theme="dark"] .zxd-tour-dot:hover { background: #4c7391; }
-    .zxd-tour-dot.is-on { width: 20px; background: #06bcd3; }
+    .zxd-tour-dot.is-on { width: 16px; background: #06bcd3; }
     .zxd-tour-dot.is-on:hover { background: #06bcd3; transform: none; }
     .zxd-tour-khint {
       font-size: 10.5px;
@@ -2431,7 +2437,7 @@
     .zxd-tour-btns {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .zxd-tour-btn {
@@ -2440,8 +2446,8 @@
       justify-content: center;
       gap: 4px;
       height: 32px;
-      min-width: 68px;
-      padding: 0 14px;
+      min-width: 60px;
+      padding: 0 12px;
       border-radius: 9px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
@@ -2506,7 +2512,7 @@
   </style>
 </head>
 <body>
-  <div id="zxd-drop-banner" class="zxd-drop-banner">Drop file to triage with Quick Vera</div>
+  <div id="zxd-drop-banner" class="zxd-drop-banner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg><span>Drop file anywhere or onto Vera to triage</span></div>
 
   <!-- Custom Windows 11 Titlebar -->
   <header class="zxd-topbar">
@@ -2514,7 +2520,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.4.3</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.4.5</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3218,7 +3224,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.3.0 · Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.4.5 · Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4376,10 +4382,16 @@
           if (ok) api.clearOfflineSnapshot();
         });
       });
+      function shellHasDraggedFiles(ev) {
+        try {
+          const t = ev && ev.dataTransfer && ev.dataTransfer.types;
+          return !!(t && Array.from(t).includes("Files"));
+        } catch (_) { return false; }
+      }
       let shellDragDepth = 0;
-      document.addEventListener("dragenter", (ev) => { ev.preventDefault(); shellDragDepth++; document.body.classList.add("is-shell-dragover"); });
-      document.addEventListener("dragover", (ev) => { ev.preventDefault(); if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy"; });
-      document.addEventListener("dragleave", () => { shellDragDepth = Math.max(0, shellDragDepth - 1); if (shellDragDepth === 0) document.body.classList.remove("is-shell-dragover"); });
+      document.addEventListener("dragenter", (ev) => { if (!shellHasDraggedFiles(ev)) return; ev.preventDefault(); shellDragDepth++; document.body.classList.add("is-shell-dragover"); });
+      document.addEventListener("dragover", (ev) => { if (!shellHasDraggedFiles(ev)) return; ev.preventDefault(); if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy"; });
+      document.addEventListener("dragleave", () => { if (shellDragDepth === 0) return; shellDragDepth = Math.max(0, shellDragDepth - 1); if (shellDragDepth === 0) document.body.classList.remove("is-shell-dragover"); });
       document.addEventListener("drop", (ev) => {
         ev.preventDefault();
         shellDragDepth = 0;
@@ -5334,7 +5346,10 @@
         return fallback;
       }
 
-      // 7-Step L-Sweep Order: Top Bar (Left → Right), then Sidebar (Top → Bottom) — live-synced with custom shortcuts
+      // 9-Step Strict Top-to-Bottom Spotlight Tour: Top Bar (Left → Right), then Sidebar (Top → Bottom) — live-synced with custom shortcuts (v3.4.4)
+      const tourNavScroll = document.getElementById("zxd-nav-scroll");
+      let tourSavedNavScrollTop = 0;
+
       function buildTourSteps() {
         const escT = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const scVera   = escT(getTourShortcutLabel("openVera", kMod + "K"));
@@ -5356,8 +5371,8 @@
           {
             sels: ["#btn-vera"],
             zone: "top",
-            title: "Vera Command AI & Floating Quick-Vera",
-            html: "Click <strong>Vera</strong> (<kbd>" + scVera + "</kbd>) for the in-app copilot, or press <kbd>" + scQv + "</kbd> from any app to summon Floating Quick-Vera with clipboard &amp; receipt triage."
+            title: "Vera Command AI & Drag-and-Drop Triage",
+            html: "Click <strong>Vera</strong> (<kbd>" + scVera + "</kbd>) for the in-app copilot, or press <kbd>" + scQv + "</kbd> anywhere to summon Floating Quick-Vera—drop receipts, CSV rosters, PDFs, or class recordings directly into Vera for instant smart triage."
           },
           {
             sels: ["#btn-popout-chat"],
@@ -5380,19 +5395,33 @@
           {
             sels: ["#zxd-filter"],
             zone: "side",
-            title: "Quick Jump, App Card View & Sidebar",
-            html: "Press <kbd>" + scFilter + "</kbd> to filter all 23 LMS modules including <strong>App Card View</strong>. Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+            title: "Quick Module Jump",
+            html: "Press <kbd>" + scFilter + "</kbd> to filter all 26 workspace routes instantly by name or keyword—including <strong>AI Knowledge</strong>, <strong>Files</strong>, and <strong>App Card View</strong>."
           },
           {
-            sels: ["#btn-settings"],
+            sels: ['.zxd-sec-group[data-sec="core"]'],
             zone: "side",
-            title: "Settings, Live Chat Alerts & Workspaces",
-            html: "Open compact <strong>Settings</strong> (<kbd>" + scSet + "</kbd>) to test &amp; control <strong>Live Chat Alerts &amp; Chime</strong>, switch isolated Admin/Facilitator/Sandbox profiles, inspect live RAM, or pull silent updates."
+            scrollSide: "top",
+            title: "Core Operations (Home → Live Chat)",
+            html: "Your 9 daily drivers stay pinned in learner lifecycle order (<kbd>" + kMod + "1</kbd>–<kbd>" + kMod + "9</kbd>). Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+          },
+          {
+            sels: ['.zxd-sec-group[data-sec="ai_team"]', '.zxd-sec-group[data-sec="growth"]', '.zxd-sec-group[data-sec="system"]'],
+            zone: "side",
+            scrollSide: "bottom",
+            title: "AI, Growth & System Workspaces",
+            html: "Access <strong>AI Knowledge</strong>, <strong>Files</strong>, <strong>Analytics</strong>, <strong>Partners</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, and <strong>App Card View</strong> in collapsible groups—click any header to fold or expand."
+          },
+          {
+            sels: [".zxd-side-foot"],
+            zone: "side",
+            title: "WP Menu, Settings & Rail Collapse",
+            html: "Toggle <strong>WP Menu (Clean ↔ Full)</strong>, open <strong>Settings</strong> (<kbd>" + scSet + "</kbd>) for Live Chat alerts, profiles &amp; updates, or fold the sidebar to an icon rail (<kbd>" + kMod + "B</kbd>)."
           }
         ];
       }
 
-      function computeStepRect(sels) {
+      function computeStepRect(sels, clampToNavScroll) {
         const list = Array.isArray(sels) ? sels : [sels];
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
         for (const s of list) {
@@ -5407,6 +5436,14 @@
           }
         }
         if (!isFinite(minL) || maxR <= minL || maxB <= minT) return null;
+        if (clampToNavScroll && tourNavScroll) {
+          const nr = tourNavScroll.getBoundingClientRect();
+          if (nr.width > 0 && nr.height > 0) {
+            minT = Math.max(minT, nr.top);
+            maxB = Math.min(maxB, nr.bottom);
+            if (maxB <= minT) return null;
+          }
+        }
         return { left: minL, top: minT, width: maxR - minL, height: maxB - minT };
       }
 
@@ -5416,7 +5453,17 @@
         if (tourStepIdx >= steps.length) tourStepIdx = steps.length - 1;
         const step = steps[tourStepIdx];
         if (!step) return;
-        const rect = computeStepRect(step.sels);
+        if (tourNavScroll && step.scrollSide === "top") {
+          tourNavScroll.scrollTop = 0;
+        } else if (tourNavScroll && step.scrollSide === "bottom") {
+          const aiGrp = document.querySelector('.zxd-sec-group[data-sec="ai_team"]');
+          if (aiGrp) {
+            tourNavScroll.scrollTop = Math.max(0, aiGrp.offsetTop - 6);
+          } else {
+            tourNavScroll.scrollTop = tourNavScroll.scrollHeight;
+          }
+        }
+        const rect = computeStepRect(step.sels, !!step.scrollSide);
         const pad = 6;
         let rx = Math.round((window.innerWidth - 360) / 2);
         let ry = 80;
@@ -5464,7 +5511,7 @@
           tourDots.appendChild(d);
         });
 
-        const cw = Math.min(360, window.innerWidth - 32);
+        const cw = Math.min(396, window.innerWidth - 32);
         const ch = tourCard.offsetHeight || 205;
         let cx = rx;
         let cy = ry + rh + 16;
@@ -5502,6 +5549,7 @@
       function closeTourUi(markDone) {
         tourActive = false;
         document.body.classList.remove("is-tour-open");
+        if (tourNavScroll) tourNavScroll.scrollTop = tourSavedNavScrollTop;
         if (tourSnapImg) tourSnapImg.removeAttribute("src");
         if (typeof api.finishTour === "function") api.finishTour(markDone !== false);
       }
@@ -5541,6 +5589,7 @@
           if (data && data.open) {
             tourActive = true;
             tourStepIdx = 0;
+            tourSavedNavScrollTop = tourNavScroll ? tourNavScroll.scrollTop : 0;
             if (tourSnapImg && data.snapUrl) {
               tourSnapImg.src = data.snapUrl;
               tourSnapImg.style.display = "block";

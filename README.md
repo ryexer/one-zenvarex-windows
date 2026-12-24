@@ -1,3 +1,7 @@
+> **v3.4.5:** Fixed Spotlight Tour Step 9 footer overflow (widened `.zxd-tour-card` to `396px`, tightened 9-dot progress track & buttons so `Back` and `Finish Tour ✓` fit with `54px` breathing room); restored `34px` collapsed icon-rail button height for crisp badge clearance; added narrow-frame (`<=540px`) responsive tag hiding on `#qv-dropzone` in Quick Vera; and bundled `one-zenvarex-webchat-v5.11.13.zip`.
+
+> **v3.4.4:** Added tactile Drag-and-Drop File Triage Zone (`#qv-dropzone` + click-to-browse + active frosted drop canvas) inside Quick Vera and top-bar Vera drop highlighting; arranged the Interactive Spotlight Tour strictly **Top → Bottom** (9 steps from Top Bar through Quick Jump, Core Operations, AI/Growth/System workspaces, and bottom utility footer with auto-scroll & viewport clamping); synced Quick Vera hotkeys (`Ctrl+1`–`Ctrl+9`) + `/files` & `/ai` routes; fixed empty-path `path.resolve('')` file-reveal bug and `preload.js` offline Home snapshot fallback; and updated companion Webchat package to `v5.11.12`.
+
 > **v3.4.3:** Reorganized Executive Sidebar into lifecycle-ordered Core Operations (`Ctrl+1`–`Ctrl+9`: Home, Registrations, Attendance, Courses, Materials, Assessments, Coaching, Certificates, Live Chat), AI/Files/Team, Growth & Insights, and System & Portals; synced `main.js` hotkeys & `split-menu.html` sections; and enabled Zero-WP-Admin Instant Fast-Mod routing for **AI Knowledge (`vera_studio`)**.
 
 # One Zenvarex — Windows & macOS Executive Desktop App (v3.4.2)

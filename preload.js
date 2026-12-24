@@ -208,12 +208,16 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
   const captureHomeSnapshot = () => {
     try {
       if (!document.getElementById("zx-home-root")) return;
-      const pulse = (document.querySelector(".zx-home-hero-pulse-txt, .zx-home-vera-txt")?.textContent || "").trim().slice(0, 220);
       const queues = Array.from(document.querySelectorAll(".zx-home-qcard")).slice(0, 4).map((el) => ({
         title: (el.querySelector(".zx-home-qtitle")?.textContent || "").trim().slice(0, 60),
         count: parseInt((el.querySelector(".zx-home-qval")?.textContent || "0").trim(), 10) || 0,
         sub: (el.querySelector(".zx-home-qsub")?.textContent || "").trim().slice(0, 120)
       }));
+      let pulse = (document.querySelector(".zx-home-hero-pulse-txt, .zx-home-vera-txt")?.textContent || "").trim().slice(0, 220);
+      if (!pulse) {
+        const activeQ = queues.filter((q) => q.count > 0).map((q) => q.count + " " + q.title);
+        pulse = activeQ.length ? ("Needs attention: " + activeQ.join(" · ")) : "All queues clear.";
+      }
       const timeline = Array.from(document.querySelectorAll(".zx-home-tl-row")).slice(0, 6).map((el) => ({
         title: (el.querySelector(".zx-home-tl-txt strong")?.textContent || "").trim().slice(0, 90),
         sub: (el.querySelector(".zx-home-tl-txt span")?.textContent || "").trim().slice(0, 120),

@@ -85,25 +85,161 @@
     .qv-drop-mask {
       display: none;
       position: absolute;
-      inset: 0;
+      inset: 6px;
       z-index: 20;
-      background: rgba(227, 247, 250, 0.95);
+      background: rgba(236, 252, 255, 0.96);
+      backdrop-filter: blur(8px);
       border: 2px dashed var(--qv-accent);
-      border-radius: 14px;
+      border-radius: 12px;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
       color: #0369a1;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 14.5px;
+      box-shadow: inset 0 0 0 4px rgba(21, 189, 211, 0.12);
       pointer-events: none;
     }
+    .qv-drop-mask-ico {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #06bcd3 0%, #20419a 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(6, 188, 211, 0.34);
+    }
+    .qv-drop-mask-sub {
+      font-size: 11.8px;
+      font-weight: 600;
+      color: #475569;
+      max-width: 360px;
+      line-height: 1.4;
+    }
     html[data-zx-theme="dark"] .qv-drop-mask {
-      background: rgba(18, 35, 48, 0.95);
+      background: rgba(13, 29, 41, 0.96);
+      color: #67e8f9;
+      box-shadow: inset 0 0 0 4px rgba(103, 232, 249, 0.12);
+    }
+    html[data-zx-theme="dark"] .qv-drop-mask-sub { color: #cbd5e1; }
+    .qv-card.is-dragover .qv-drop-mask { display: flex; }
+
+    /* Interactive Drag-and-Drop File Triage Zone inside Quick Vera (v3.4.4) */
+    .qv-dropzone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 4px 2px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1.5px dashed rgba(21, 189, 211, 0.52);
+      background: linear-gradient(90deg, rgba(230, 249, 252, 0.72) 0%, rgba(248, 252, 255, 0.92) 100%);
+      color: var(--qv-txt);
+      cursor: pointer;
+      text-align: left;
+      width: calc(100% - 8px);
+      font-family: inherit;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+    .qv-dropzone:hover,
+    .qv-dropzone:focus-visible {
+      outline: none;
+      border-color: var(--qv-accent);
+      background: linear-gradient(90deg, rgba(224, 247, 252, 0.96) 0%, rgba(240, 251, 254, 0.98) 100%);
+      box-shadow: 0 4px 14px rgba(21, 189, 211, 0.14);
+    }
+    .qv-dz-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border: 1px solid rgba(21, 189, 211, 0.34);
+      color: #0369a1;
+      box-shadow: 0 2px 6px rgba(12, 27, 36, 0.06);
+    }
+    .qv-dz-txt {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .qv-dz-txt strong {
+      font-size: 12.2px;
+      font-weight: 800;
+      color: var(--qv-txt);
+      line-height: 1.25;
+    }
+    .qv-dz-txt span {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--qv-muted);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qv-dz-tags {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .qv-dz-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9.8px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(21, 189, 211, 0.28);
+      color: #0369a1;
+      white-space: nowrap;
+    }
+    .qv-dropzone.is-compact {
+      padding: 6px 10px;
+      gap: 8px;
+      border-style: dashed;
+    }
+    .qv-dropzone.is-compact .qv-dz-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+    }
+    .qv-dropzone.is-compact .qv-dz-ico svg { width: 13px; height: 13px; }
+    .qv-dropzone.is-compact .qv-dz-txt span,
+    .qv-dropzone.is-compact .qv-dz-tags { display: none; }
+    .qv-dropzone.is-compact .qv-dz-txt strong { font-size: 11.4px; color: var(--qv-soft-txt); }
+    html[data-zx-theme="dark"] .qv-dropzone {
+      border-color: rgba(103, 232, 249, 0.4);
+      background: linear-gradient(90deg, rgba(21, 189, 211, 0.13) 0%, rgba(15, 31, 44, 0.88) 100%);
+    }
+    html[data-zx-theme="dark"] .qv-dropzone:hover,
+    html[data-zx-theme="dark"] .qv-dropzone:focus-visible {
+      border-color: #67e8f9;
+      background: linear-gradient(90deg, rgba(21, 189, 211, 0.2) 0%, rgba(18, 39, 56, 0.94) 100%);
+    }
+    html[data-zx-theme="dark"] .qv-dz-ico {
+      background: #102230;
+      border-color: rgba(103, 232, 249, 0.34);
       color: #67e8f9;
     }
-    .qv-card.is-dragover .qv-drop-mask { display: flex; }
+    html[data-zx-theme="dark"] .qv-dz-tag {
+      background: rgba(15, 31, 44, 0.9);
+      border-color: rgba(103, 232, 249, 0.28);
+      color: #a5f3fc;
+    }
+    @media (max-width: 540px) {
+      .qv-dz-tags { display: none; }
+    }
 
     /* Unified Top Surface */
     .qv-top {
@@ -676,9 +812,12 @@
 <body>
   <div class="qv-frame">
     <div id="qv-card" class="qv-card">
-      <div class="qv-drop-mask">
-        <div>Drop Receipt, CSV Roster, or Handout</div>
-        <div style="font-size:11.5px;font-weight:600;opacity:.85;">Vera will stage smart triage actions immediately</div>
+      <div class="qv-drop-mask" aria-hidden="true">
+        <div class="qv-drop-mask-ico">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        </div>
+        <div>Release to Triage with Vera</div>
+        <div class="qv-drop-mask-sub">Receipts · CSV Rosters · PDFs · Slides · Class Recordings — Vera stages smart actions immediately</div>
       </div>
 
       <div class="qv-top">
@@ -736,6 +875,22 @@
       </div>
 
       <div class="qv-body">
+        <input type="file" id="qv-file-pick" multiple hidden />
+        <button type="button" id="qv-dropzone" class="qv-dropzone" title="Drag and drop a file onto Vera or click to browse">
+          <span class="qv-dz-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          </span>
+          <span class="qv-dz-txt">
+            <strong id="qv-dz-title">Drop files into Vera or click to browse</strong>
+            <span>Receipts, CSV rosters, PDFs, handouts &amp; class recordings</span>
+          </span>
+          <span class="qv-dz-tags" aria-hidden="true">
+            <span class="qv-dz-tag">PDF</span>
+            <span class="qv-dz-tag">CSV</span>
+            <span class="qv-dz-tag">Media</span>
+          </span>
+        </button>
+
         <div id="qv-drop-box" class="qv-ctx-box is-warn">
           <div class="qv-ctx-head">
             <span id="qv-drop-lbl" class="qv-ctx-lbl">File Triage</span>
@@ -841,7 +996,9 @@
         exams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>',
         certificates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"></path></svg>',
         courses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>',
-        automations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>'
+        automations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
+        vault: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>',
+        "vera-studio": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>'
       };
 
       const BASE_ITEMS = [
@@ -851,15 +1008,17 @@
         { type: "vera", ico: "radar", title: "Check Facilitator Master Schedule (7d)", sub: "Spot double-bookings, unassigned classes, or missing Zoom links", prompt: "Review our 7-day Facilitator Master Schedule and active cohorts for conflicts, unassigned sessions, or missing Zoom links.", kw: "schedule facilitator conflict coach zoom" },
         { type: "route", ico: "home", routeKey: "home", slug: "/home", title: "Action Inbox", sub: "Return to unified executive dashboard", kbd: kMod + "1", kw: "home inbox dashboard" },
         { type: "route", ico: "registrations", routeKey: "registrations", slug: "/registrations", title: "Registrations & Proofs", sub: "Approve enrollments and verify receipts", kbd: kMod + "2", kw: "registrations proofs payments pending" },
-        { type: "route", ico: "chat", routeKey: "chat", slug: "/chat", title: "Learner Live Chat", sub: "Open real-time learner support & calls", kbd: kMod + "6", kw: "chat support messages" },
-        { type: "route", ico: "master-schedule", routeKey: "master-schedule", slug: "/schedule", title: "Master Schedule Radar", sub: "7-day concurrent facilitator timetable", kbd: kMod + "Shift+M", kw: "schedule radar facilitator timetable" },
         { type: "route", ico: "attendance", routeKey: "attendance", slug: "/attendance", title: "Attendance & Classes", sub: "Live sessions, attendance & Zoom links", kbd: kMod + "3", kw: "attendance classes sessions" },
-        { type: "route", ico: "materials", routeKey: "materials", slug: "/materials", title: "Training Materials", sub: "Manage handouts, decks & downloads", kbd: kMod + "4", kw: "materials handouts slides files" },
-        { type: "route", ico: "analytics", routeKey: "analytics", slug: "/analytics", title: "Core Analytics", sub: "Revenue, cohorts & enrollment trends", kbd: kMod + "Shift+A", kw: "analytics revenue stats" },
+        { type: "route", ico: "courses", routeKey: "courses", slug: "/courses", title: "Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", kbd: kMod + "4", kw: "courses batches belts" },
+        { type: "route", ico: "materials", routeKey: "materials", slug: "/materials", title: "Training Materials", sub: "Manage handouts, decks & downloads", kbd: kMod + "5", kw: "materials handouts slides files" },
+        { type: "route", ico: "exams", routeKey: "exams", slug: "/exams", title: "Assessments & Capstones", sub: "Grade exams and capstone submissions", kbd: kMod + "6", kw: "exams capstones assessments" },
         { type: "route", ico: "coaching", routeKey: "coaching", slug: "/coaching", title: "1-on-1 Coaching", sub: "Coaching bookings & mentor sessions", kbd: kMod + "7", kw: "coaching 1on1 mentor" },
-        { type: "route", ico: "exams", routeKey: "exams", slug: "/exams", title: "Assessments & Capstones", sub: "Grade exams and capstone submissions", kbd: kMod + "5", kw: "exams capstones assessments" },
         { type: "route", ico: "certificates", routeKey: "certificates", slug: "/certificates", title: "Certificates & Badges", sub: "Issue and send digital credentials", kbd: kMod + "8", kw: "certificates badges verify" },
-        { type: "route", ico: "courses", routeKey: "courses", slug: "/courses", title: "Courses & Batches", sub: "Manage White, Yellow, Green & Black Belt cohorts", kbd: kMod + "9", kw: "courses batches belts" },
+        { type: "route", ico: "chat", routeKey: "chat", slug: "/chat", title: "Learner Live Chat", sub: "Open real-time learner support & calls", kbd: kMod + "9", kw: "chat support messages" },
+        { type: "route", ico: "vera-studio", routeKey: "vera-studio", slug: "/ai", title: "AI Knowledge & Vera Studio", sub: "Vera KB, rules, bridge & Golden Evals", kbd: "", kw: "ai knowledge vera studio kb prompts" },
+        { type: "route", ico: "vault", routeKey: "vault", slug: "/files", title: "Files & Folders", sub: "Server folders, comments, shares & Teach Vera", kbd: "", kw: "files folders vault comments upload" },
+        { type: "route", ico: "master-schedule", routeKey: "master-schedule", slug: "/schedule", title: "Master Schedule Radar", sub: "7-day concurrent facilitator timetable", kbd: kMod + "Shift+M", kw: "schedule radar facilitator timetable" },
+        { type: "route", ico: "analytics", routeKey: "analytics", slug: "/analytics", title: "Core Analytics", sub: "Revenue, cohorts & enrollment trends", kbd: kMod + "Shift+A", kw: "analytics revenue stats" },
         { type: "route", ico: "automations", routeKey: "automations", slug: "/automations", title: "Lifecycle Automations", sub: "Reminder sweeps & scheduled triggers", kbd: "", kw: "automations cron reminders" }
       ];
 
@@ -1139,8 +1298,35 @@
       if (pinBtn) pinBtn.addEventListener("click", () => { if (typeof api.togglePin === "function") api.togglePin(); });
       if (closeBtn) closeBtn.addEventListener("click", () => api.close());
 
+      const dropZoneBtn = document.getElementById("qv-dropzone");
+      const dropZoneTtl = document.getElementById("qv-dz-title");
+      const filePickIn  = document.getElementById("qv-file-pick");
+      function syncDropZoneState(hasFile) {
+        if (!dropZoneBtn) return;
+        dropZoneBtn.classList.toggle("is-compact", !!hasFile);
+        if (dropZoneTtl) {
+          dropZoneTtl.textContent = hasFile
+            ? "+ Drop or click to triage another file"
+            : "Drop files into Vera or click to browse";
+        }
+      }
+      if (dropZoneBtn && filePickIn) {
+        dropZoneBtn.addEventListener("click", () => {
+          filePickIn.value = "";
+          filePickIn.click();
+        });
+        filePickIn.addEventListener("change", () => {
+          const picked = filePickIn.files ? Array.from(filePickIn.files) : [];
+          if (picked.length && typeof api.triageFiles === "function") {
+            api.triageFiles(picked);
+          }
+          filePickIn.value = "";
+        });
+      }
+
       dropClear.addEventListener("click", () => {
         dropBox.classList.remove("is-show");
+        syncDropZoneState(false);
         if (typeof api.clearFiles === "function") api.clearFiles();
       });
       if (clipClear) {
@@ -1150,17 +1336,26 @@
         });
       }
 
+      function hasDraggedFiles(ev) {
+        try {
+          const t = ev && ev.dataTransfer && ev.dataTransfer.types;
+          return !!(t && Array.from(t).includes("Files"));
+        } catch (_) { return true; }
+      }
       let dragDepth = 0;
       document.addEventListener("dragenter", (ev) => {
+        if (!hasDraggedFiles(ev)) return;
         ev.preventDefault();
         dragDepth++;
         card.classList.add("is-dragover");
       });
       document.addEventListener("dragover", (ev) => {
+        if (!hasDraggedFiles(ev)) return;
         ev.preventDefault();
         if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
       });
       document.addEventListener("dragleave", () => {
+        if (dragDepth === 0) return;
         dragDepth = Math.max(0, dragDepth - 1);
         if (dragDepth === 0) card.classList.remove("is-dragover");
       });
@@ -1189,6 +1384,7 @@
         }
         renderQueues(data.badges);
         renderContextBox(dropBox, dropLbl, dropVal, dropActs, data.fileTriage);
+        syncDropZoneState(!!(data.fileTriage && data.fileTriage.title));
         const clipCtx = (data.clipboardTriage && data.clipboardTriage.title && data.clipboardTriage.title !== dismissedClipVal)
           ? data.clipboardTriage
           : null;
