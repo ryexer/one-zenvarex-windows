@@ -174,6 +174,12 @@
       pointer-events: none;
     }
     .zxd-top-chat-badge.is-show { display: inline-block; }
+    .zxd-chat-tbtn { position: relative; width: auto !important; padding: 0 10px !important; gap: 6px; }
+    .zxd-chat-tbtn-lbl { font-size: 11.8px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+    @media (max-width: 1120px) {
+      .zxd-chat-tbtn { width: 28px !important; padding: 0 !important; }
+      .zxd-chat-tbtn-lbl { display: none; }
+    }
 
     .zxd-page-crumb {
       margin-left: 6px;
@@ -2567,6 +2573,7 @@
 
       <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Toggle Pop-Out Live Chat (Ctrl+Shift+C — click again to hide)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span class="zxd-chat-tbtn-lbl">Live Chat</span>
         <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
       </button>
       <button type="button" id="btn-split" class="zxd-tbtn" title="Toggle In-Window Split View (Ctrl+\)">
@@ -2632,18 +2639,11 @@
             <span class="zxd-kbd">Ctrl+3</span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="courses" data-keywords="courses belts batches rates settings" title="Courses &amp; Batches (Ctrl+9)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-            <span class="zxd-nav-txt">Courses</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">Ctrl+4</span>
-          </button>
-
           <button type="button" class="zxd-nav-btn" data-route="materials" data-keywords="materials files slides handouts library" title="Training Materials (Ctrl+4)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             <span class="zxd-nav-txt">Materials</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">Ctrl+5</span>
+            <span class="zxd-kbd">Ctrl+4</span>
           </button>
 
           <button type="button" class="zxd-nav-btn" data-route="exams" data-keywords="assessments exams capstones tier 2 projects quiz" title="Assessments &amp; Capstones (Ctrl+5)">
@@ -2651,67 +2651,36 @@
             <span class="zxd-nav-txt">Assessments</span>
             <span class="zxd-badge is-amber" data-badge="exams"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
-            <span class="zxd-kbd">Ctrl+6</span>
+            <span class="zxd-kbd">Ctrl+5</span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="coaching" data-keywords="coaching 1-on-1 booking calendar mentor" title="1-on-1 Coaching (Ctrl+7)">
+          <button type="button" class="zxd-nav-btn" data-route="coaching" data-keywords="coaching 1-on-1 booking calendar mentor" title="1-on-1 Coaching (Ctrl+6)">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             <span class="zxd-nav-txt">Coaching</span>
             <span class="zxd-badge is-amber" data-badge="coaching"></span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
+            <span class="zxd-kbd">Ctrl+6</span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="certificates" data-keywords="certificates badges openbadges pdf credentials" title="Certificates &amp; Badges (Ctrl+7)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            <span class="zxd-nav-txt">Certificates</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
             <span class="zxd-kbd">Ctrl+7</span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="certificates" data-keywords="certificates badges openbadges pdf credentials" title="Certificates &amp; Badges (Ctrl+8)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-            <span class="zxd-nav-txt">Certificates</span>
+          <button type="button" class="zxd-nav-btn" data-route="facilitators" data-keywords="facilitators trainers instructors team roster master schedule radar swimlane substitute ics calendar" title="Facilitators &amp; Master Schedule (Ctrl+8)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span class="zxd-nav-txt">Facilitators</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
             <span class="zxd-kbd">Ctrl+8</span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="chat" data-keywords="live chat inbox messages support learner" title="Learner Live Chat (Ctrl+6)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            <span class="zxd-nav-txt">Live Chat</span>
-            <span class="zxd-badge" data-badge="chat"></span>
+          <button type="button" class="zxd-nav-btn" data-route="courses" data-keywords="courses belts batches rates settings" title="Courses &amp; Batches (Ctrl+9)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+            <span class="zxd-nav-txt">Courses</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
             <span class="zxd-kbd">Ctrl+9</span>
-          </button>
-        </nav>
-      </div>
-
-      <!-- AI, Files & Team -->
-      <div class="zxd-sec-group" data-sec="ai_team">
-        <div class="zxd-divider"></div>
-        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="ai_team" aria-expanded="true"><span>AI, Files &amp; Team</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
-        <nav class="zxd-nav-group">
-          <button type="button" class="zxd-nav-btn" data-route="vera-studio" data-keywords="ai knowledge vera studio copilot kb prompts" title="AI Knowledge (Vera Studio)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>
-            <span class="zxd-nav-txt">AI Knowledge</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
-          <button type="button" class="zxd-nav-btn" data-route="vault" data-keywords="files folders upload drive share versions ai sync" title="Files &amp; Folders">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-            <span class="zxd-nav-txt">Files</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
-          <button type="button" class="zxd-nav-btn" data-route="master-schedule" data-keywords="master schedule radar swimlane substitute ics facilitator calendar" title="Facilitator Master Schedule &amp; Radar (Ctrl+Shift+M)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
-            <span class="zxd-nav-txt">Master Schedule</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
-          <button type="button" class="zxd-nav-btn" data-route="facilitators" data-keywords="facilitators trainers instructors team roster" title="Facilitators &amp; Team">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <span class="zxd-nav-txt">Facilitators</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
-          <button type="button" class="zxd-nav-btn" data-route="automations" data-keywords="automations lifecycle reminders cron workflows" title="Automations &amp; Lifecycle Rules">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-            <span class="zxd-nav-txt">Automations</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
         </nav>
       </div>
@@ -2733,12 +2702,6 @@
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="corporate" data-keywords="partners partner portals b2b enterprise clients sponsor hr" title="Partner Portals">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-            <span class="zxd-nav-txt">Partners</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
           <button type="button" class="zxd-nav-btn" data-route="vouchers" data-keywords="vouchers codes coupons discounts referrals seats" title="Vouchers &amp; Codes">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
             <span class="zxd-nav-txt">Vouchers</span>
@@ -2756,14 +2719,32 @@
             <span class="zxd-nav-txt">SMS Blast</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="corporate" data-keywords="partners partner portals b2b enterprise clients sponsor hr" title="Partner Portals">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            <span class="zxd-nav-txt">Partners</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
         </nav>
       </div>
 
-      <!-- System & Portals -->
+      <!-- AI & System -->
       <div class="zxd-sec-group" data-sec="system">
         <div class="zxd-divider"></div>
-        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="system" aria-expanded="true"><span>System &amp; Portals</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+        <button type="button" class="zxd-sec-label is-collapsible" data-sec-toggle="system" aria-expanded="true"><span>AI &amp; System</span><svg class="zxd-sec-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
         <nav class="zxd-nav-group">
+          <button type="button" class="zxd-nav-btn" data-route="vera-studio" data-keywords="ai knowledge vera studio copilot kb prompts" title="AI Knowledge (Vera Studio)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>
+            <span class="zxd-nav-txt">AI Knowledge</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="automations" data-keywords="automations lifecycle reminders cron workflows" title="Automations &amp; Lifecycle Rules">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span class="zxd-nav-txt">Automations</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
           <button type="button" class="zxd-nav-btn" data-route="theme-studio" data-keywords="branding theme studio dark mode colors logos holidays" title="Brand &amp; Theme Studio">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
             <span class="zxd-nav-txt">Branding</span>
@@ -2773,6 +2754,12 @@
           <button type="button" class="zxd-nav-btn" data-route="backup" data-keywords="smart backup restore vault export import" title="Smart Backup &amp; Vault">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
             <span class="zxd-nav-txt">Smart Backup</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="vault" data-keywords="files folders upload drive share versions ai sync" title="Files &amp; Folders">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <span class="zxd-nav-txt">Files</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
@@ -4047,7 +4034,7 @@
         return parts.join("+");
       }
       const BUILTIN_SHORTCUTS = [
-        { label: "Core Modules (Home → Live Chat)", desc: "Jump directly to the 9 Core Operations tabs", kbd: isMac ? "⌘1 – 9" : "Ctrl+1 – 9" },
+        { label: "Core Modules (Home → Courses)", desc: "Jump directly to the 9 Core Operations tabs", kbd: isMac ? "⌘1 – 9" : "Ctrl+1 – 9" },
         { label: "Previous Tab · History · Zoom", desc: "Flip recent tabs, navigate module history, or scale UI", kbd: isMac ? "Ctrl+Tab · ⌥←/→ · ⌘ +/-/0" : "Ctrl+Tab · Alt+←/→ · Ctrl +/-/0" },
         { label: "Reload · Fullscreen · Multi-Monitor", desc: "Refresh active tab, fullscreen, or right-click sidebar to pop out", kbd: "F5 · F11 · F1 · Right-Click" }
       ];
@@ -4517,8 +4504,12 @@
           if (sp.routeKey) {
             if (splitSelTxt) splitSelTxt.textContent = sp.title || sp.routeKey;
             if (splitSelIco && splitSelIco.dataset.routeKey !== sp.routeKey) {
+              const SPLIT_FALLBACK_ICONS = {
+                chat: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+                "master-schedule": '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>'
+              };
               const navSvg = document.querySelector('.zxd-nav-btn[data-route="' + sp.routeKey + '"] svg');
-              splitSelIco.innerHTML = navSvg ? navSvg.outerHTML : "";
+              splitSelIco.innerHTML = navSvg ? navSvg.outerHTML : (SPLIT_FALLBACK_ICONS[sp.routeKey] || "");
               splitSelIco.dataset.routeKey = sp.routeKey;
             }
             if (splitSelBadge) {
@@ -4778,9 +4769,10 @@
           prevShellSync.splitRoute = splitRouteKey;
           prevShellSync.warmKey = warmKey;
           const warmSet = new Set(warmList);
+          const effActiveRoute = (st.activeRoute === "master-schedule") ? "facilitators" : (st.activeRoute || "");
           for (let i = 0; i < routeBtnEntries.length; i++) {
             const item = routeBtnEntries[i];
-            const isAct = (item.route === st.activeRoute);
+            const isAct = (item.route === effActiveRoute);
             const isWarm = warmSet.has(item.route);
             item.btn.classList.toggle("is-active", isAct);
             item.btn.classList.toggle("is-split", splitRouteKey === item.route);
@@ -5396,21 +5388,21 @@
             sels: ["#zxd-filter"],
             zone: "side",
             title: "Quick Module Jump",
-            html: "Press <kbd>" + scFilter + "</kbd> to filter all 26 workspace routes instantly by name or keyword—including <strong>AI Knowledge</strong>, <strong>Files</strong>, and <strong>App Card View</strong>."
+            html: "Press <kbd>" + scFilter + "</kbd> to filter all " + routeBtnEntries.length + " sidebar modules instantly by name or keyword—including <strong>Facilitators</strong>, <strong>Analytics</strong>, <strong>AI Knowledge</strong>, and <strong>Files</strong>."
           },
           {
             sels: ['.zxd-sec-group[data-sec="core"]'],
             zone: "side",
             scrollSide: "top",
-            title: "Core Operations (Home → Live Chat)",
-            html: "Your 9 daily drivers stay pinned in learner lifecycle order (<kbd>" + kMod + "1</kbd>–<kbd>" + kMod + "9</kbd>). Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+            title: "Core Operations (Home → Courses)",
+            html: "Your 9 daily drivers stay pinned in exact lifecycle order (<kbd>" + kMod + "1</kbd>–<kbd>" + kMod + "9</kbd>). Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
           },
           {
-            sels: ['.zxd-sec-group[data-sec="ai_team"]', '.zxd-sec-group[data-sec="growth"]', '.zxd-sec-group[data-sec="system"]'],
+            sels: ['.zxd-sec-group[data-sec="growth"]', '.zxd-sec-group[data-sec="system"]'],
             zone: "side",
             scrollSide: "bottom",
-            title: "AI, Growth & System Workspaces",
-            html: "Access <strong>AI Knowledge</strong>, <strong>Files</strong>, <strong>Analytics</strong>, <strong>Partners</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, and <strong>App Card View</strong> in collapsible groups—click any header to fold or expand."
+            title: "Growth, AI & System Workspaces",
+            html: "Access <strong>Analytics</strong>, <strong>Surveys</strong>, <strong>Vouchers</strong>, <strong>Newsletter</strong>, <strong>SMS Blast</strong>, <strong>Partners</strong>, <strong>AI Knowledge</strong>, <strong>Automations</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, and <strong>Files</strong> in collapsible groups."
           },
           {
             sels: [".zxd-side-foot"],
@@ -5456,9 +5448,9 @@
         if (tourNavScroll && step.scrollSide === "top") {
           tourNavScroll.scrollTop = 0;
         } else if (tourNavScroll && step.scrollSide === "bottom") {
-          const aiGrp = document.querySelector('.zxd-sec-group[data-sec="ai_team"]');
-          if (aiGrp) {
-            tourNavScroll.scrollTop = Math.max(0, aiGrp.offsetTop - 6);
+          const grGrp = document.querySelector('.zxd-sec-group[data-sec="growth"]');
+          if (grGrp) {
+            tourNavScroll.scrollTop = Math.max(0, grGrp.offsetTop - 6);
           } else {
             tourNavScroll.scrollTop = tourNavScroll.scrollHeight;
           }

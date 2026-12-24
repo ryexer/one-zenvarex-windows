@@ -100,7 +100,7 @@ const SAFE_DEEP_LINK_PARAMS = new Set([
 ]);
 const SIDEBAR_EXPANDED = 226;
 const SIDEBAR_COLLAPSED = 64;
-const CORE_PREWARM_QUEUE = ["registrations", "chat", "attendance", "materials"];
+const CORE_PREWARM_QUEUE = ["registrations", "attendance", "materials", "exams"];
 function getMaxWarmTabs() {
   const gb = getSystemRamGb();
   if (gb >= 15.5) return 10;
@@ -495,7 +495,7 @@ const SHORTCUT_DEFS = [
   { id: "openVera",         group: "core",   label: "Open Vera Command AI",         desc: "Summon Vera drawer inside the active module",                def: "CommandOrControl+K" },
   { id: "toggleSplit",      group: "core",   label: "Toggle In-Window Split View",  desc: "Open or close side-by-side multitasking workspace",          def: "CommandOrControl+\\" },
   { id: "swapSplit",        group: "core",   label: "Swap Split View Panes",        desc: "Flip left and right modules in Split View",                  def: "CommandOrControl+Shift+S" },
-  { id: "focusFilter",      group: "core",   label: "Filter Sidebar Modules",       desc: "Focus module quick-jump search across all 23 tabs",          def: "CommandOrControl+/" },
+  { id: "focusFilter",      group: "core",   label: "Filter Sidebar Modules",       desc: "Focus module quick-jump search across all sidebar modules",          def: "CommandOrControl+/" },
   { id: "findInPage",       group: "core",   label: "Find in Current Page",         desc: "Search rosters, tables, or logs in active pane",             def: "CommandOrControl+F" },
   // Quick Module Jumps
   { id: "goHome",           group: "nav",    label: "Home (Action Inbox)",          desc: "Jump directly to Home Action Inbox",                         def: "CommandOrControl+Shift+H" },
@@ -2088,7 +2088,7 @@ function handleSplitAction(payload) {
 
   let target = reqRoute || lastSplitTab || "chat";
   if (target === activeTab) {
-    target = (activeTab === "chat") ? "master-schedule" : "chat";
+    target = (activeTab === "chat") ? "registrations" : "chat";
   }
   if (!ROUTES[target] || target === "verify") target = "chat";
   settingsOpen = false;
@@ -4641,12 +4641,12 @@ function attachShortcuts(wc, ownerTabKey) {
       if (key === "1") { event.preventDefault(); handleRouteKey("home"); return; }
       if (key === "2") { event.preventDefault(); handleRouteKey("registrations"); return; }
       if (key === "3") { event.preventDefault(); handleRouteKey("attendance"); return; }
-      if (key === "4") { event.preventDefault(); handleRouteKey("courses"); return; }
-      if (key === "5") { event.preventDefault(); handleRouteKey("materials"); return; }
-      if (key === "6") { event.preventDefault(); handleRouteKey("exams"); return; }
-      if (key === "7") { event.preventDefault(); handleRouteKey("coaching"); return; }
-      if (key === "8") { event.preventDefault(); handleRouteKey("certificates"); return; }
-      if (key === "9") { event.preventDefault(); handleRouteKey("chat"); return; }
+      if (key === "4") { event.preventDefault(); handleRouteKey("materials"); return; }
+      if (key === "5") { event.preventDefault(); handleRouteKey("exams"); return; }
+      if (key === "6") { event.preventDefault(); handleRouteKey("coaching"); return; }
+      if (key === "7") { event.preventDefault(); handleRouteKey("certificates"); return; }
+      if (key === "8") { event.preventDefault(); handleRouteKey("facilitators"); return; }
+      if (key === "9") { event.preventDefault(); handleRouteKey("courses"); return; }
       if (key === "r") {
         event.preventDefault();
         reloadTabByKey(resolveShortcutTabKey(), false);
