@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>One Zenvarex</title>
   <script>(function(){try{var q=new URLSearchParams(location.search);if(q.get("theme")==="dark")document.documentElement.setAttribute("data-zx-theme","dark");}catch(_){}})();</script>
   <style>
@@ -2286,15 +2286,18 @@
     }
     .zxd-tour-card {
       position: fixed;
-      width: 396px;
+      width: 420px;
       max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 76px);
+      display: flex;
+      flex-direction: column;
       border-radius: 15px;
       background: #ffffff;
       border: 1px solid #dbe4ef;
       border-top: 3px solid #06bcd3;
       box-shadow: 0 22px 54px rgba(9, 21, 29, 0.36);
       color: #0f172a;
-      padding: 16px 18px 14px;
+      padding: 14px 16px 13px;
       z-index: 92;
       transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -2305,30 +2308,142 @@
       color: #f1f5f9;
       box-shadow: 0 24px 58px rgba(0, 0, 0, 0.62);
     }
+    .zxd-tour-body {
+      overflow-y: auto;
+      min-height: 0;
+      padding-right: 1px;
+    }
     .zxd-tour-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .zxd-tour-top-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .zxd-tour-vera-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e6f9fc;
+      border: 1px solid #a6e6ee;
+      flex-shrink: 0;
+    }
+    .zxd-tour-vera-badge svg { width: 16px; height: 16px; display: block; }
+    html[data-zx-theme="dark"] .zxd-tour-vera-badge {
+      background: rgba(6, 188, 211, 0.16);
+      border-color: rgba(103, 232, 249, 0.38);
     }
     .zxd-tour-kicker {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
       font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       color: #0369a1;
       background: #e3f7fa;
       border: 1px solid #a6e6ee;
-      padding: 2px 8px;
+      padding: 0 8px;
       border-radius: 999px;
+      white-space: nowrap;
+      box-sizing: border-box;
     }
     html[data-zx-theme="dark"] .zxd-tour-kicker {
       background: rgba(6, 188, 211, 0.16);
       border-color: rgba(103, 232, 249, 0.38);
       color: #67e8f9;
     }
+    .zxd-tour-top-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .zxd-tour-vseg {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-vseg {
+      background: #0f1f2b;
+      border-color: #2b465c;
+    }
+    .zxd-tour-lang,
+    .zxd-tour-voice {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+    .zxd-tour-lang {
+      border-right: 1px solid #dbe4ef;
+      min-width: 34px;
+    }
+    .zxd-tour-voice svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .zxd-tour-lang:hover,
+    .zxd-tour-voice:hover { background: #e6f9fc; color: #0369a1; }
+    .zxd-tour-voice.is-on { background: #e3f7fa; color: #0369a1; }
+    .zxd-tour-voice.is-speaking { background: #06bcd3; color: #ffffff; }
+    .zxd-tour-voice.is-loading { opacity: 0.78; }
+    html[data-zx-theme="dark"] .zxd-tour-lang { border-right-color: #243c4f; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxd-tour-voice { color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxd-tour-lang:hover,
+    html[data-zx-theme="dark"] .zxd-tour-voice:hover { background: rgba(6, 188, 211, 0.16); color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-tour-voice.is-on { background: rgba(6, 188, 211, 0.18); color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-tour-voice.is-speaking { background: #06bcd3; color: #06212c; }
+    .zxd-tour-wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 11px;
+    }
+    .zxd-tour-wave i {
+      display: block;
+      width: 2px;
+      height: 5px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: zxdTourWave 0.72s ease-in-out infinite;
+    }
+    .zxd-tour-wave i:nth-child(2) { height: 10px; animation-delay: 0.14s; }
+    .zxd-tour-wave i:nth-child(3) { height: 7px; animation-delay: 0.28s; }
+    @keyframes zxdTourWave {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
     .zxd-tour-skip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 26px;
       border: none;
       background: transparent;
       color: #64748b;
@@ -2336,21 +2451,22 @@
       font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 6px;
+      padding: 0 7px;
+      border-radius: 7px;
+      white-space: nowrap;
     }
     .zxd-tour-skip:hover { color: #0f172a; background: #f1f5f9; }
     html[data-zx-theme="dark"] .zxd-tour-skip { color: #94a3b8; }
     html[data-zx-theme="dark"] .zxd-tour-skip:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
     .zxd-tour-title {
-      margin: 4px 0 6px;
+      margin: 2px 0 5px;
       font-size: 15.5px;
       font-weight: 800;
       letter-spacing: -0.01em;
       line-height: 1.25;
     }
     .zxd-tour-desc {
-      margin: 0 0 14px;
+      margin: 0 0 11px;
       font-size: 12.6px;
       line-height: 1.5;
       color: #475569;
@@ -2371,6 +2487,203 @@
       border-color: #2b465c;
       color: #67e8f9;
     }
+
+    /* Interactive Ask Vera Follow-Up Panel (Strict Alignment) */
+    .zxd-tour-qa {
+      margin: 0 0 11px;
+      border-radius: 11px;
+      border: 1px solid #dbe4ef;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa {
+      background: #0d1c27;
+      border-color: #243c4f;
+    }
+    .zxd-tour-qa-trig {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 34px;
+      padding: 0 11px;
+      border: none;
+      background: transparent;
+      color: #0369a1;
+      font-family: inherit;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+      box-sizing: border-box;
+      text-align: left;
+    }
+    .zxd-tour-qa-trig:hover { background: rgba(6, 188, 211, 0.08); }
+    html[data-zx-theme="dark"] .zxd-tour-qa-trig { color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-trig:hover { background: rgba(6, 188, 211, 0.12); }
+    .zxd-tour-qa-trigl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .zxd-tour-qa-trigl svg,
+    .zxd-tour-qa-chev { width: 13px; height: 13px; flex-shrink: 0; }
+    .zxd-tour-qa-chev { transition: transform 0.16s ease; }
+    .zxd-tour-qa.is-open .zxd-tour-qa-chev { transform: rotate(180deg); }
+    .zxd-tour-qa-panel {
+      display: none;
+      padding: 0 10px 10px;
+      border-top: 1px solid #e5edf5;
+    }
+    .zxd-tour-qa.is-open .zxd-tour-qa-panel { display: block; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-panel { border-top-color: #203546; }
+    .zxd-tour-qa-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+    .zxd-tour-qa-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 26px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+    .zxd-tour-qa-chip:hover { border-color: #06bcd3; color: #0369a1; background: #f0fbfe; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-chip {
+      background: #142838;
+      border-color: #2b465c;
+      color: #cbd5e1;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-chip:hover {
+      border-color: #67e8f9;
+      color: #67e8f9;
+      background: rgba(6, 188, 211, 0.16);
+    }
+    .zxd-tour-qa-ans {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid #bae6fd;
+      background: #f0fbfe;
+      color: #0f172a;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .zxd-tour-qa-ans.is-show { display: flex; }
+    .zxd-tour-qa-ans.is-loading { color: #475569; font-style: italic; }
+    .zxd-tour-qa-ans.is-err {
+      border-color: #fecdd3;
+      background: #fff1f2;
+      color: #be123c;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-ans {
+      background: rgba(6, 188, 211, 0.12);
+      border-color: rgba(103, 232, 249, 0.34);
+      color: #e2e8f0;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-ans.is-loading { color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-ans.is-err {
+      background: rgba(225, 29, 72, 0.16);
+      border-color: rgba(251, 113, 133, 0.42);
+      color: #fda4af;
+    }
+    .zxd-tour-qa-anstxt { flex: 1; min-width: 0; }
+    .zxd-tour-qa-play {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid #a6e6ee;
+      background: #ffffff;
+      color: #0369a1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .zxd-tour-qa-play:hover { background: #e3f7fa; }
+    .zxd-tour-qa-play svg { width: 13px; height: 13px; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-play {
+      background: #122330;
+      border-color: rgba(103, 232, 249, 0.38);
+      color: #67e8f9;
+    }
+    .zxd-tour-qa-form {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      width: 100%;
+      margin: 0;
+    }
+    .zxd-tour-qa-in {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 32px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .zxd-tour-qa-in:focus {
+      border-color: #06bcd3;
+      box-shadow: 0 0 0 2px rgba(6, 188, 211, 0.18);
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-in {
+      background: #122330;
+      border-color: #2b465c;
+      color: #f8fafc;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-in::placeholder { color: #64748b; }
+    .zxd-tour-qa-send {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      min-width: 66px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid #089eb2;
+      background: #06bcd3;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+    .zxd-tour-qa-send:hover { background: #089eb2; }
+    .zxd-tour-qa-send:disabled { opacity: 0.55; cursor: default; }
+    .zxd-tour-qa-send svg { width: 12px; height: 12px; flex-shrink: 0; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-send { color: #06212c; }
+
     .zxd-tour-foot {
       display: flex;
       align-items: center;
@@ -2378,6 +2691,7 @@
       gap: 10px;
       padding-top: 10px;
       border-top: 1px solid #e5edf5;
+      flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .zxd-tour-foot { border-top-color: #22384a; }
     .zxd-tour-caret {
@@ -2452,7 +2766,7 @@
       justify-content: center;
       gap: 4px;
       height: 32px;
-      min-width: 60px;
+      min-width: 64px;
       padding: 0 12px;
       border-radius: 9px;
       border: 1px solid #cbd5e1;
@@ -2757,15 +3071,15 @@
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="vault" data-keywords="files folders upload drive share versions ai sync" title="Files &amp; Folders">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-            <span class="zxd-nav-txt">Files</span>
-            <span class="zxd-warm-dot" aria-hidden="true"></span>
-          </button>
-
           <button type="button" class="zxd-nav-btn" data-route="security" data-keywords="security mfa audit logs lockout health" title="One Security &amp; MFA">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
             <span class="zxd-nav-txt">Security</span>
+            <span class="zxd-warm-dot" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="zxd-nav-btn" data-route="vault" data-keywords="files folders upload drive share versions ai sync" title="Files &amp; Folders">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <span class="zxd-nav-txt">Files</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
@@ -3285,11 +3599,53 @@
     <div id="zxd-tour-card" class="zxd-tour-card">
       <span id="zxd-tour-caret" class="zxd-tour-caret" aria-hidden="true"></span>
       <div class="zxd-tour-top">
-        <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 6</span>
-        <button type="button" id="zxd-tour-skip" class="zxd-tour-skip">Skip tour</button>
+        <div class="zxd-tour-top-l">
+          <span class="zxd-tour-vera-badge" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="#06bcd3"/>
+              <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.4 44.2L55 12.5Z" fill="#0284c7"/>
+              <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="#f59e0b"/>
+            </svg>
+          </span>
+          <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 9</span>
+        </div>
+        <div class="zxd-tour-top-acts">
+          <div class="zxd-tour-vseg" role="group" aria-label="Vera voice narration controls">
+            <button type="button" id="zxd-tour-lang" class="zxd-tour-lang" title="Switch Vera narration language (EN / Taglish)">EN</button>
+            <button type="button" id="zxd-tour-voice" class="zxd-tour-voice is-on" aria-pressed="true" title="Vera voice narration on — click to mute"></button>
+          </div>
+          <button type="button" id="zxd-tour-skip" class="zxd-tour-skip">Skip</button>
+        </div>
       </div>
-      <h3 id="zxd-tour-title" class="zxd-tour-title">Welcome to One Zenvarex Desktop</h3>
-      <p id="zxd-tour-desc" class="zxd-tour-desc"></p>
+      <div class="zxd-tour-body">
+        <h3 id="zxd-tour-title" class="zxd-tour-title">Welcome to One Zenvarex Desktop</h3>
+        <p id="zxd-tour-desc" class="zxd-tour-desc"></p>
+        <div id="zxd-tour-qa" class="zxd-tour-qa">
+          <button type="button" id="zxd-tour-qa-trig" class="zxd-tour-qa-trig" aria-expanded="false">
+            <span class="zxd-tour-qa-trigl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>
+              <span id="zxd-tour-qa-trig-lbl">Ask Vera a follow-up question</span>
+            </span>
+            <svg class="zxd-tour-qa-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div id="zxd-tour-qa-panel" class="zxd-tour-qa-panel">
+            <div id="zxd-tour-qa-chips" class="zxd-tour-qa-chips"></div>
+            <div id="zxd-tour-qa-ans" class="zxd-tour-qa-ans" role="status" aria-live="polite">
+              <div id="zxd-tour-qa-anstxt" class="zxd-tour-qa-anstxt"></div>
+              <button type="button" id="zxd-tour-qa-play" class="zxd-tour-qa-play" title="Replay Vera's answer" aria-label="Replay Vera's answer" style="display:none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+              </button>
+            </div>
+            <form id="zxd-tour-qa-form" class="zxd-tour-qa-form">
+              <input type="text" id="zxd-tour-qa-in" class="zxd-tour-qa-in" maxlength="220" autocomplete="off" placeholder="Ask Vera about this step..." />
+              <button type="submit" id="zxd-tour-qa-send" class="zxd-tour-qa-send">
+                <span>Ask</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
       <div class="zxd-tour-foot">
         <div class="zxd-tour-foot-l">
           <div id="zxd-tour-dots" class="zxd-tour-dots" role="tablist" aria-label="Tour steps"></div>
@@ -5325,10 +5681,247 @@
       const tourPrev = document.getElementById("zxd-tour-prev");
       const tourNext = document.getElementById("zxd-tour-next");
       const tourSkip = document.getElementById("zxd-tour-skip");
+      const tourLangBtn = document.getElementById("zxd-tour-lang");
+      const tourVoiceBtn = document.getElementById("zxd-tour-voice");
+      const tourQaWrap = document.getElementById("zxd-tour-qa");
+      const tourQaTrig = document.getElementById("zxd-tour-qa-trig");
+      const tourQaTrigLbl = document.getElementById("zxd-tour-qa-trig-lbl");
+      const tourQaChips = document.getElementById("zxd-tour-qa-chips");
+      const tourQaAns = document.getElementById("zxd-tour-qa-ans");
+      const tourQaAnsTxt = document.getElementById("zxd-tour-qa-anstxt");
+      const tourQaPlay = document.getElementById("zxd-tour-qa-play");
+      const tourQaForm = document.getElementById("zxd-tour-qa-form");
+      const tourQaIn = document.getElementById("zxd-tour-qa-in");
+      const tourQaSend = document.getElementById("zxd-tour-qa-send");
 
       let tourActive = false;
       let tourStepIdx = 0;
       const kMod = isMac ? "⌘" : "Ctrl+";
+      const tourNavScroll = document.getElementById("zxd-nav-scroll");
+      let tourSavedNavScrollTop = 0;
+      let tourSavedCollapsedSecs = null;
+      let tourLastRect = { rx: 0, ry: 80, rw: 0, rh: 0, zone: "top" };
+
+      // Vera Voice Narration & Conversational Follow-Up State (v3.4.7)
+      let tourVoiceOn = true;
+      let tourLang = "en";
+      try {
+        const savedV = localStorage.getItem("zxd_tour_voice_v1");
+        if (savedV === "0") tourVoiceOn = false;
+        const savedL = localStorage.getItem("zxd_tour_lang_v1");
+        if (savedL === "tl" || savedL === "en") tourLang = savedL;
+      } catch (_) {}
+
+      let tourSpeakSeq = 0;
+      let tourIsPreparingVoice = false;
+      let tourIsSpeaking = false;
+      let tourAudioEl = null;
+      let tourAudioBlobUrl = "";
+      let tourSpeechTimer = null;
+      const tourTtsCache = new Map();
+      let tourQaOpen = false;
+      let tourQaBusy = false;
+      let tourLastAnswer = "";
+      let tourLastAnswerAudio = "";
+
+      const TOUR_ICO_VOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+      const TOUR_ICO_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+      const TOUR_WAVE_HTML = '<span class="zxd-tour-wave" aria-hidden="true"><i></i><i></i><i></i></span>';
+
+      function updateTourVoiceUi() {
+        if (tourLangBtn) {
+          tourLangBtn.textContent = tourLang === "tl" ? "Taglish" : "EN";
+        }
+        if (tourQaTrigLbl) {
+          tourQaTrigLbl.textContent = tourLang === "tl" ? "Magtanong kay Vera tungkol dito" : "Ask Vera a follow-up question";
+        }
+        if (tourQaIn) {
+          tourQaIn.placeholder = tourLang === "tl" ? "Magtanong kay Vera tungkol sa step na ito..." : "Ask Vera about this step...";
+        }
+        if (!tourVoiceBtn) return;
+        tourVoiceBtn.setAttribute("aria-pressed", tourVoiceOn ? "true" : "false");
+        tourVoiceBtn.classList.toggle("is-on", tourVoiceOn && !tourIsSpeaking);
+        tourVoiceBtn.classList.toggle("is-speaking", tourVoiceOn && tourIsSpeaking);
+        tourVoiceBtn.classList.toggle("is-loading", tourVoiceOn && tourIsPreparingVoice);
+        if (!tourVoiceOn) {
+          tourVoiceBtn.innerHTML = TOUR_ICO_MUTE + "<span>Muted</span>";
+          tourVoiceBtn.title = "Vera voice muted — click to turn on";
+        } else if (tourIsSpeaking) {
+          tourVoiceBtn.innerHTML = TOUR_WAVE_HTML + "<span>Vera Speaking</span>";
+          tourVoiceBtn.title = "Vera is speaking — click to mute";
+        } else if (tourIsPreparingVoice) {
+          tourVoiceBtn.innerHTML = TOUR_ICO_VOL + "<span>Loading...</span>";
+          tourVoiceBtn.title = "Preparing Vera Studio Voice...";
+        } else {
+          tourVoiceBtn.innerHTML = TOUR_ICO_VOL + "<span>Voice On</span>";
+          tourVoiceBtn.title = "Vera voice active — click to mute";
+        }
+      }
+
+      function revokeTourBlob() {
+        if (tourAudioBlobUrl) {
+          try { URL.revokeObjectURL(tourAudioBlobUrl); } catch (_) {}
+          tourAudioBlobUrl = "";
+        }
+      }
+
+      function stopTourVoice() {
+        tourSpeakSeq++;
+        if (tourSpeechTimer) { clearTimeout(tourSpeechTimer); tourSpeechTimer = null; }
+        if (tourAudioEl) {
+          try {
+            tourAudioEl.onplaying = null;
+            tourAudioEl.onended = null;
+            tourAudioEl.onerror = null;
+            tourAudioEl.pause();
+            tourAudioEl.src = "";
+          } catch (_) {}
+          tourAudioEl = null;
+        }
+        revokeTourBlob();
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+        tourIsPreparingVoice = false;
+        tourIsSpeaking = false;
+        updateTourVoiceUi();
+      }
+
+      function dataUriToBlobUrl(uri) {
+        try {
+          const idx = uri.indexOf(",");
+          if (idx < 0) return "";
+          const m = uri.slice(0, idx).match(/data:([^;]+);/i);
+          const mime = m ? m[1] : "audio/wav";
+          const bin = atob(uri.slice(idx + 1));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return URL.createObjectURL(new Blob([bytes], { type: mime }));
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function speakTourBrowserFallback(txt, langCode, seq) {
+        if (seq !== tourSpeakSeq || !tourActive) return;
+        const clean = String(txt || "").replace(/\s+/g, " ").trim();
+        if (!clean || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
+          tourIsPreparingVoice = false;
+          tourIsSpeaking = false;
+          updateTourVoiceUi();
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          tourSpeechTimer = setTimeout(() => {
+            if (seq !== tourSpeakSeq || !tourActive) return;
+            try {
+              const utt = new SpeechSynthesisUtterance(clean);
+              const wantTl = langCode === "tl";
+              utt.lang = wantTl ? "fil-PH" : "en-US";
+              utt.rate = 1.02;
+              const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+              if (voices && voices.length) {
+                const pref = voices.find((v) => wantTl ? /fil|tl-PH|en-PH/i.test(v.lang) : (/en-US|en-GB/i.test(v.lang) && /aria|jenny|samantha|google|natural|neural|zira/i.test(v.name)))
+                  || voices.find((v) => /^en/i.test(v.lang));
+                if (pref) utt.voice = pref;
+              }
+              utt.onstart = () => {
+                if (seq !== tourSpeakSeq) return;
+                tourIsPreparingVoice = false;
+                tourIsSpeaking = true;
+                updateTourVoiceUi();
+              };
+              utt.onend = utt.onerror = () => {
+                if (seq !== tourSpeakSeq) return;
+                tourIsPreparingVoice = false;
+                tourIsSpeaking = false;
+                updateTourVoiceUi();
+              };
+              window.speechSynthesis.speak(utt);
+            } catch (_) {
+              tourIsPreparingVoice = false;
+              tourIsSpeaking = false;
+              updateTourVoiceUi();
+            }
+          }, 40);
+        } catch (_) {
+          tourIsPreparingVoice = false;
+          tourIsSpeaking = false;
+          updateTourVoiceUi();
+        }
+      }
+
+      function playTourAudioOrFallback(dataUri, fallbackTxt, langCode, seq) {
+        if (seq !== tourSpeakSeq || !tourActive) return;
+        if (!dataUri || !String(dataUri).startsWith("data:audio/")) {
+          speakTourBrowserFallback(fallbackTxt, langCode, seq);
+          return;
+        }
+        try {
+          revokeTourBlob();
+          const bUrl = dataUriToBlobUrl(dataUri);
+          const playSrc = bUrl || dataUri;
+          if (bUrl) tourAudioBlobUrl = bUrl;
+          const a = new Audio(playSrc);
+          tourAudioEl = a;
+          a.onplaying = () => {
+            if (seq !== tourSpeakSeq) return;
+            tourIsPreparingVoice = false;
+            tourIsSpeaking = true;
+            updateTourVoiceUi();
+          };
+          a.onended = () => {
+            if (seq !== tourSpeakSeq) return;
+            tourIsPreparingVoice = false;
+            tourIsSpeaking = false;
+            updateTourVoiceUi();
+          };
+          a.onerror = () => {
+            if (seq !== tourSpeakSeq) return;
+            speakTourBrowserFallback(fallbackTxt, langCode, seq);
+          };
+          const pr = a.play();
+          if (pr && typeof pr.catch === "function") {
+            pr.catch(() => {
+              if (seq === tourSpeakSeq) speakTourBrowserFallback(fallbackTxt, langCode, seq);
+            });
+          }
+        } catch (_) {
+          speakTourBrowserFallback(fallbackTxt, langCode, seq);
+        }
+      }
+
+      async function fetchTourTtsCached(sayTxt, langCode) {
+        const clean = String(sayTxt || "").trim();
+        if (!clean || typeof api.tourSpeak !== "function") return "";
+        const cKey = langCode + "|" + clean;
+        if (tourTtsCache.has(cKey)) return tourTtsCache.get(cKey);
+        try {
+          const res = await api.tourSpeak(clean, langCode);
+          const uri = (res && res.ok && res.audio_data_uri) ? String(res.audio_data_uri) : "";
+          if (uri) tourTtsCache.set(cKey, uri);
+          return uri;
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function speakTourStep(step, nextStep) {
+        stopTourVoice();
+        if (!tourVoiceOn || !tourActive || !step) return;
+        const mySeq = tourSpeakSeq;
+        const sayTxt = (tourLang === "tl" && step.sayTl) ? step.sayTl : (step.sayEn || step.title);
+        tourIsPreparingVoice = true;
+        updateTourVoiceUi();
+        fetchTourTtsCached(sayTxt, tourLang).then((uri) => {
+          if (mySeq !== tourSpeakSeq || !tourVoiceOn || !tourActive) return;
+          playTourAudioOrFallback(uri, sayTxt, tourLang, mySeq);
+        });
+        // Quietly prefetch next step audio so advancing feels instant
+        if (nextStep) {
+          const nextSay = (tourLang === "tl" && nextStep.sayTl) ? nextStep.sayTl : (nextStep.sayEn || nextStep.title);
+          if (nextSay) fetchTourTtsCached(nextSay, tourLang).catch(() => {});
+        }
+      }
 
       function getTourShortcutLabel(id, fallback) {
         if (Array.isArray(latestShortcuts)) {
@@ -5338,10 +5931,7 @@
         return fallback;
       }
 
-      // 9-Step Strict Top-to-Bottom Spotlight Tour: Top Bar (Left → Right), then Sidebar (Top → Bottom) — live-synced with custom shortcuts (v3.4.4)
-      const tourNavScroll = document.getElementById("zxd-nav-scroll");
-      let tourSavedNavScrollTop = 0;
-
+      // 9-Step Strict Top-to-Bottom Vera-Narrated Spotlight Tour (v3.4.7)
       function buildTourSteps() {
         const escT = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const scVera   = escT(getTourShortcutLabel("openVera", kMod + "K"));
@@ -5353,62 +5943,99 @@
         const scClock  = escT(getTourShortcutLabel("worldClock", kMod + "Shift+T"));
         const scFilter = escT(getTourShortcutLabel("focusFilter", kMod + "/"));
         const scSet    = escT(getTourShortcutLabel("openSettings", kMod + ","));
+        const modCnt   = routeBtnEntries.length;
         return [
           {
             sels: ["#btn-brand-home"],
             zone: "top",
             title: "One-Click Return to Home",
-            html: "Click the Zenvarex emblem anytime (or press <kbd>" + kMod + "1</kbd>) to jump straight back to your unified Home Action Inbox."
+            html: "Click the Zenvarex emblem anytime (or press <kbd>" + kMod + "1</kbd>) to jump straight back to your unified Home Action Inbox.",
+            sayEn: "Hi, I'm Vera! Welcome to One Zenvarex Desktop. Click the Zenvarex emblem here anytime to return straight to your Home Action Inbox.",
+            sayTl: "Hi, ako si Vera! Welcome sa One Zenvarex Desktop. I-click lang ang Zenvarex emblem dito anytime para makabalik agad sa Home Action Inbox mo.",
+            chipsEn: ["What shows in Home?", "How do badges update?"],
+            chipsTl: ["Ano ang makikita sa Home?", "Paano nag-u-update ang badges?"]
           },
           {
             sels: ["#btn-vera"],
             zone: "top",
             title: "Vera Command AI & Drag-and-Drop Triage",
-            html: "Click <strong>Vera</strong> (<kbd>" + scVera + "</kbd>) for the in-app copilot, or press <kbd>" + scQv + "</kbd> anywhere to summon Floating Quick-Vera—drop receipts, CSV rosters, PDFs, or class recordings directly into Vera for instant smart triage."
+            html: "Click <strong>Vera</strong> (<kbd>" + scVera + "</kbd>) for the in-app copilot, or press <kbd>" + scQv + "</kbd> anywhere to summon Floating Quick-Vera—drop receipts, CSV rosters, PDFs, or class recordings directly into Vera for instant smart triage.",
+            sayEn: "Click Vera in the top bar for your in-app copilot, or open Floating Quick-Vera from anywhere on your computer to drag and drop receipts, rosters, or class recordings.",
+            sayTl: "I-click si Vera sa top bar para sa in-app copilot, o buksan ang Floating Quick-Vera kahit nasa ibang app ka para mag-drag and drop ng receipts o class recordings.",
+            chipsEn: ["What can Vera automate?", "What files can I drop into Quick-Vera?"],
+            chipsTl: ["Ano ang kayang i-automate ni Vera?", "Anong files puwedeng i-drop kay Quick-Vera?"]
           },
           {
             sels: ["#btn-popout-chat"],
             zone: "top",
             title: "Instant Pop-Out Live Chat",
-            html: "Click the message icon (or press <kbd>" + scPop + "</kbd>) to pop out your pre-warmed <strong>Live Chat</strong> window. Unread badges stay live and sound alerts fire even when minimized."
+            html: "Click <strong>Live Chat</strong> in the top bar (or press <kbd>" + scPop + "</kbd>) to pop out your pre-warmed Live Chat window. Unread badges stay live and sound alerts fire even when minimized.",
+            sayEn: "Live Chat sits right here in your top bar with a live unread badge. Click it anytime to pop out a dedicated chat window that alerts you even when minimized.",
+            sayTl: "Nandito na sa top bar ang Live Chat na may live unread badge. I-click lang ito para lumabas ang sariling chat window na nag-a-alert kahit naka-minimize.",
+            chipsEn: ["Can I open Live Chat in Split View?", "How do I mute chat sounds?"],
+            chipsTl: ["Puwede ba ang Live Chat sa Split View?", "Paano i-mute ang chat alert sounds?"]
           },
           {
             sels: ["#btn-split"],
             zone: "top",
             title: "In-Window Split View Multitasking",
-            html: "Press <kbd>" + scSplit + "</kbd> to run two modules side-by-side with a live draggable divider—or press <kbd>" + scSwap + "</kbd> anytime to flip left and right panes."
+            html: "Press <kbd>" + scSplit + "</kbd> to run two modules side-by-side with a live draggable divider—or press <kbd>" + scSwap + "</kbd> anytime to flip left and right panes.",
+            sayEn: "Need to compare two modules? Click Split View to run any two workspaces side-by-side with a draggable divider, and swap panes with one shortcut.",
+            sayTl: "Kailangang magkumpara ng dalawang module? I-click ang Split View para magkatabi ang dalawang workspace na may draggable divider.",
+            chipsEn: ["How do I pick the right pane?", "Can I pop out to a second monitor?"],
+            chipsTl: ["Paano pumili ng right pane?", "Puwede ba sa second monitor?"]
           },
           {
             sels: ["#btn-shortcuts", "#btn-theme", "#zxd-clock"],
             zone: "top",
             title: "Custom Shortcuts, Theme & World Clock",
-            html: "Press <kbd>F1</kbd> to view or <strong>manually edit</strong> all 21 shortcuts, toggle <strong>Light ↔ Dark</strong> globally (<kbd>" + scTheme + "</kbd>), or open the <strong>World Clock</strong> (<kbd>" + scClock + "</kbd>)."
+            html: "Press <kbd>F1</kbd> to view or <strong>manually edit</strong> all 21 shortcuts, toggle <strong>Light ↔ Dark</strong> globally (<kbd>" + scTheme + "</kbd>), or open the <strong>World Clock</strong> (<kbd>" + scClock + "</kbd>).",
+            sayEn: "On the top right, press F1 to customize all twenty-one keyboard shortcuts, switch Light and Dark themes globally, or check pinned international cohort timezones in the World Clock.",
+            sayTl: "Sa top right, pindutin ang F1 para i-customize ang shortcuts, mag-switch ng Light at Dark mode globally, o tingnan ang international timezones sa World Clock.",
+            chipsEn: ["Can I customize keyboard shortcuts?", "Does Dark Mode sync with LMS pages?"],
+            chipsTl: ["Puwede bang palitan ang shortcuts?", "Naka-sync ba ang Dark Mode sa LMS?"]
           },
           {
             sels: ["#zxd-filter"],
             zone: "side",
             title: "Quick Module Jump",
-            html: "Press <kbd>" + scFilter + "</kbd> to filter all " + routeBtnEntries.length + " sidebar modules instantly by name or keyword—including <strong>Facilitators</strong>, <strong>Analytics</strong>, <strong>AI Knowledge</strong>, and <strong>Files</strong>."
+            html: "Press <kbd>" + scFilter + "</kbd> to filter all " + modCnt + " sidebar modules instantly by name or keyword—including <strong>Facilitators</strong>, <strong>Master Schedule</strong>, <strong>Analytics</strong>, <strong>Security</strong>, and <strong>Files</strong>.",
+            sayEn: "Now moving down the sidebar: use Quick Module Jump to filter all workspace modules by name or keyword, then press Enter to jump right in.",
+            sayTl: "Sa itaas naman ng sidebar, gamitin ang Quick Module Jump para i-filter agad ang lahat ng modules gamit ang pangalan o keyword, tapos Enter lang.",
+            chipsEn: ["Where did Master Schedule move?", "What keywords can I search?"],
+            chipsTl: ["Nasaan na ang Master Schedule?", "Anong keywords ang puwedeng i-search?"]
           },
           {
             sels: ['.zxd-sec-group[data-sec="core"]'],
             zone: "side",
             scrollSide: "top",
             title: "Core Operations (Home → Courses)",
-            html: "Your 9 daily drivers stay pinned in exact lifecycle order (<kbd>" + kMod + "1</kbd>–<kbd>" + kMod + "9</kbd>). Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor."
+            html: "Your 9 daily drivers stay pinned in exact learner lifecycle order (<kbd>" + kMod + "1</kbd>–<kbd>" + kMod + "9</kbd>). Drag any module onto the canvas for Split View, or right-click to pop it out onto a second monitor.",
+            sayEn: "Core Operations pins your nine daily modules in exact lifecycle order from Home through Courses, mapped to shortcuts one through nine.",
+            sayTl: "Sa Core Operations naka-pin ang siyam na araw-araw mong modules mula Home hanggang Courses, naka-map sa shortcuts one hanggang nine.",
+            chipsEn: ["How do Ctrl+1 to Ctrl+9 map?", "How do I open Master Schedule?"],
+            chipsTl: ["Ano ang shortcuts ng Ctrl+1 hanggang 9?", "Paano buksan ang Master Schedule?"]
           },
           {
             sels: ['.zxd-sec-group[data-sec="growth"]', '.zxd-sec-group[data-sec="system"]'],
             zone: "side",
             scrollSide: "bottom",
             title: "Growth, AI & System Workspaces",
-            html: "Access <strong>Analytics</strong>, <strong>Surveys</strong>, <strong>Vouchers</strong>, <strong>Newsletter</strong>, <strong>SMS Blast</strong>, <strong>Partners</strong>, <strong>AI Knowledge</strong>, <strong>Automations</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, and <strong>Files</strong> in collapsible groups."
+            html: "Access <strong>Analytics</strong>, <strong>Surveys</strong>, <strong>Vouchers</strong>, <strong>Newsletter</strong>, <strong>SMS Blast</strong>, <strong>Partners</strong>, <strong>AI Knowledge</strong>, <strong>Automations</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, <strong>Security</strong>, and <strong>Files</strong> in collapsible groups.",
+            sayEn: "Below Core Operations are your collapsible Growth, AI, and System groups—covering Analytics, Partners, AI Knowledge, Automations, Branding, Smart Backup, Security, and Files.",
+            sayTl: "Sa ibaba ng Core Operations ang collapsible na Growth, AI, at System groups—nandito ang Analytics, Partners, AI Knowledge, Automations, Branding, Smart Backup, Security, at Files.",
+            chipsEn: ["Can I collapse unused sections?", "What is inside Security vs Files?"],
+            chipsTl: ["Puwede bang i-collapse ang sections?", "Ano ang pagkakaiba ng Security at Files?"]
           },
           {
             sels: [".zxd-side-foot"],
             zone: "side",
             title: "WP Menu, Settings & Rail Collapse",
-            html: "Toggle <strong>WP Menu (Clean ↔ Full)</strong>, open <strong>Settings</strong> (<kbd>" + scSet + "</kbd>) for Live Chat alerts, profiles &amp; updates, or fold the sidebar to an icon rail (<kbd>" + kMod + "B</kbd>)."
+            html: "Toggle <strong>WP Menu (Clean ↔ Full)</strong>, open <strong>Settings</strong> (<kbd>" + scSet + "</kbd>) for Live Chat alerts, profiles &amp; updates, or fold the sidebar to an icon rail (<kbd>" + kMod + "B</kbd>).",
+            sayEn: "Finally, at the bottom of the sidebar, switch between Clean and Full WordPress menus, open Desktop Settings, or collapse the sidebar into a slim icon rail. You're all set!",
+            sayTl: "Sa pinakababa ng sidebar, puwede kang mag-switch ng Clean o Full WordPress menu, magbukas ng Settings, o i-collapse ang sidebar sa icon rail. Handa ka na!",
+            chipsEn: ["What does Clean vs WP Full do?", "How do I replay this tour later?"],
+            chipsTl: ["Ano ang pinagkaiba ng Clean at WP Full?", "Paano ko uulitin ang tour na ito?"]
           }
         ];
       }
@@ -5439,12 +6066,155 @@
         return { left: minL, top: minT, width: maxR - minL, height: maxB - minT };
       }
 
-      function renderTourStep() {
+      function positionTourCard() {
+        if (!tourActive || !tourCard) return;
+        const { rx, ry, rw, rh, zone } = tourLastRect;
+        const cw = Math.min(420, window.innerWidth - 32);
+        const ch = Math.min(tourCard.offsetHeight || 240, window.innerHeight - 76);
+        let cx = rx;
+        let cy = ry + rh + 16;
+        const isSide = zone === "side" && rw > 0;
+        tourCard.classList.remove("is-arrow-top", "is-arrow-left");
+
+        if (isSide) {
+          cx = Math.min(window.innerWidth - cw - 16, rx + rw + 16);
+          cy = Math.min(window.innerHeight - ch - 16, Math.max(54, ry + Math.round(rh / 2) - Math.round(ch / 2)));
+          tourCard.classList.add("is-arrow-left");
+          if (tourCaret) {
+            const targetCenterY = ry + Math.round(rh / 2);
+            const caretY = Math.max(18, Math.min(ch - 26, targetCenterY - cy - 5));
+            tourCaret.style.left = "";
+            tourCaret.style.top = caretY + "px";
+          }
+        } else {
+          cx = Math.min(window.innerWidth - cw - 16, Math.max(16, rx + Math.round(rw / 2) - Math.round(cw / 2)));
+          if (cy + ch > window.innerHeight - 16) {
+            cy = Math.max(54, ry - ch - 14);
+          } else if (rw > 0) {
+            tourCard.classList.add("is-arrow-top");
+            if (tourCaret) {
+              const targetCenterX = rx + Math.round(rw / 2);
+              const caretX = Math.max(20, Math.min(cw - 30, targetCenterX - cx - 5));
+              tourCaret.style.top = "";
+              tourCaret.style.left = caretX + "px";
+            }
+          }
+        }
+        tourCard.style.left = cx + "px";
+        tourCard.style.top = cy + "px";
+      }
+
+      function resetTourQaForStep(step) {
+        tourQaBusy = false;
+        tourLastAnswer = "";
+        tourLastAnswerAudio = "";
+        if (tourQaIn) tourQaIn.value = "";
+        if (tourQaSend) tourQaSend.disabled = false;
+        if (tourQaAns) {
+          tourQaAns.className = "zxd-tour-qa-ans";
+        }
+        if (tourQaAnsTxt) tourQaAnsTxt.textContent = "";
+        if (tourQaPlay) tourQaPlay.style.display = "none";
+        if (tourQaChips) {
+          tourQaChips.innerHTML = "";
+          const chips = (tourLang === "tl" && Array.isArray(step.chipsTl)) ? step.chipsTl : (Array.isArray(step.chipsEn) ? step.chipsEn : []);
+          chips.forEach((qTxt) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "zxd-tour-qa-chip";
+            b.textContent = qTxt;
+            b.addEventListener("click", () => askVeraOnTourStep(qTxt));
+            tourQaChips.appendChild(b);
+          });
+        }
+      }
+
+      async function askVeraOnTourStep(rawQ) {
+        const q = String(rawQ || "").trim();
+        if (!q || tourQaBusy || !tourActive) return;
+        const steps = buildTourSteps();
+        const step = steps[tourStepIdx];
+        if (!step) return;
+        stopTourVoice();
+        tourQaOpen = true;
+        if (tourQaWrap) tourQaWrap.classList.add("is-open");
+        if (tourQaTrig) tourQaTrig.setAttribute("aria-expanded", "true");
+        tourQaBusy = true;
+        if (tourQaSend) tourQaSend.disabled = true;
+        if (tourQaPlay) tourQaPlay.style.display = "none";
+        if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-loading";
+        if (tourQaAnsTxt) tourQaAnsTxt.textContent = tourLang === "tl" ? "Nag-iisip si Vera..." : "Vera is thinking...";
+        requestAnimationFrame(() => positionTourCard());
+
+        const plainDesc = (tourDesc && tourDesc.textContent) ? tourDesc.textContent.trim() : step.title;
+        try {
+          if (typeof api.tourAsk !== "function") {
+            throw new Error("Ask Vera is unavailable in this session.");
+          }
+          const res = await api.tourAsk({
+            stepTitle: step.title,
+            stepDesc: plainDesc,
+            question: q,
+            lang: tourLang,
+            wantTts: tourVoiceOn
+          });
+          if (!tourActive) return;
+          if (res && res.ok && res.answer) {
+            tourLastAnswer = String(res.answer);
+            tourLastAnswerAudio = res.audio_data_uri || "";
+            if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show";
+            if (tourQaAnsTxt) {
+              tourQaAnsTxt.innerHTML = "";
+              const stEl = document.createElement("strong");
+              stEl.textContent = "Vera: ";
+              tourQaAnsTxt.appendChild(stEl);
+              tourQaAnsTxt.appendChild(document.createTextNode(tourLastAnswer));
+            }
+            if (tourQaPlay) tourQaPlay.style.display = "inline-flex";
+            if (tourQaIn) tourQaIn.value = "";
+            if (tourVoiceOn) {
+              stopTourVoice();
+              const mySeq = tourSpeakSeq;
+              if (tourLastAnswerAudio) {
+                playTourAudioOrFallback(tourLastAnswerAudio, tourLastAnswer, tourLang, mySeq);
+              } else {
+                tourIsPreparingVoice = true;
+                updateTourVoiceUi();
+                fetchTourTtsCached(tourLastAnswer, tourLang).then((u) => {
+                  if (mySeq !== tourSpeakSeq || !tourVoiceOn || !tourActive) return;
+                  if (u) tourLastAnswerAudio = u;
+                  playTourAudioOrFallback(u, tourLastAnswer, tourLang, mySeq);
+                });
+              }
+            }
+          } else {
+            if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-err";
+            if (tourQaAnsTxt) tourQaAnsTxt.textContent = (res && res.error) ? String(res.error) : "Vera could not answer right now.";
+          }
+        } catch (err) {
+          if (tourActive) {
+            if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-err";
+            if (tourQaAnsTxt) tourQaAnsTxt.textContent = (err && err.message) ? err.message : "Network error reaching Vera.";
+          }
+        } finally {
+          tourQaBusy = false;
+          if (tourQaSend) tourQaSend.disabled = false;
+          requestAnimationFrame(() => positionTourCard());
+        }
+      }
+
+      function renderTourStep(opts) {
         if (!tourActive || !tourCard || !tourHole || !tourRing) return;
+        const o = opts || {};
         const steps = buildTourSteps();
         if (tourStepIdx >= steps.length) tourStepIdx = steps.length - 1;
         const step = steps[tourStepIdx];
         if (!step) return;
+
+        // Ensure Growth & AI/System sections are temporarily expanded when spotlighting Step 8
+        if (step.scrollSide === "bottom") {
+          applyCollapsedSections(true);
+        }
         if (tourNavScroll && step.scrollSide === "top") {
           tourNavScroll.scrollTop = 0;
         } else if (tourNavScroll && step.scrollSide === "bottom") {
@@ -5457,7 +6227,7 @@
         }
         const rect = computeStepRect(step.sels, !!step.scrollSide);
         const pad = 6;
-        let rx = Math.round((window.innerWidth - 360) / 2);
+        let rx = Math.round((window.innerWidth - 420) / 2);
         let ry = 80;
         let rw = 0;
         let rh = 0;
@@ -5468,6 +6238,7 @@
           rw = Math.round(rect.width + pad * 2);
           rh = Math.round(rect.height + pad * 2);
         }
+        tourLastRect = { rx, ry, rw, rh, zone: step.zone };
 
         tourHole.setAttribute("x", String(rx));
         tourHole.setAttribute("y", String(ry));
@@ -5484,6 +6255,16 @@
         tourDesc.innerHTML = step.html;
         tourPrev.style.display = tourStepIdx === 0 ? "none" : "inline-flex";
         tourNext.textContent = tourStepIdx === steps.length - 1 ? "Finish Tour ✓" : "Next →";
+
+        if (!o.keepQa) {
+          tourQaOpen = false;
+          if (tourQaWrap) tourQaWrap.classList.remove("is-open");
+          if (tourQaTrig) tourQaTrig.setAttribute("aria-expanded", "false");
+          resetTourQaForStep(step);
+        } else {
+          resetTourQaForStep(step);
+        }
+        updateTourVoiceUi();
 
         tourDots.innerHTML = "";
         steps.forEach((stItem, i) => {
@@ -5503,44 +6284,22 @@
           tourDots.appendChild(d);
         });
 
-        const cw = Math.min(396, window.innerWidth - 32);
-        const ch = tourCard.offsetHeight || 205;
-        let cx = rx;
-        let cy = ry + rh + 16;
-        const isSide = step.zone === "side" && rw > 0;
-        tourCard.classList.remove("is-arrow-top", "is-arrow-left");
-
-        if (isSide) {
-          cx = rx + rw + 16;
-          cy = Math.min(window.innerHeight - ch - 18, Math.max(58, ry + Math.round(rh / 2) - Math.round(ch / 2)));
-          tourCard.classList.add("is-arrow-left");
-          if (tourCaret) {
-            const targetCenterY = ry + Math.round(rh / 2);
-            const caretY = Math.max(18, Math.min(ch - 26, targetCenterY - cy - 5));
-            tourCaret.style.left = "";
-            tourCaret.style.top = caretY + "px";
-          }
-        } else {
-          cx = Math.min(window.innerWidth - cw - 16, Math.max(16, rx + Math.round(rw / 2) - Math.round(cw / 2)));
-          if (cy + ch > window.innerHeight - 16) {
-            cy = Math.max(58, ry - ch - 14);
-          } else if (rw > 0) {
-            tourCard.classList.add("is-arrow-top");
-            if (tourCaret) {
-              const targetCenterX = rx + Math.round(rw / 2);
-              const caretX = Math.max(20, Math.min(cw - 30, targetCenterX - cx - 5));
-              tourCaret.style.top = "";
-              tourCaret.style.left = caretX + "px";
-            }
-          }
+        positionTourCard();
+        requestAnimationFrame(() => positionTourCard());
+        if (!o.silent) {
+          speakTourStep(step, steps[tourStepIdx + 1] || null);
         }
-        tourCard.style.left = cx + "px";
-        tourCard.style.top = cy + "px";
       }
 
       function closeTourUi(markDone) {
+        stopTourVoice();
         tourActive = false;
         document.body.classList.remove("is-tour-open");
+        if (tourSavedCollapsedSecs) {
+          collapsedSecs = Object.assign({}, tourSavedCollapsedSecs);
+          tourSavedCollapsedSecs = null;
+          applyCollapsedSections(false);
+        }
         if (tourNavScroll) tourNavScroll.scrollTop = tourSavedNavScrollTop;
         if (tourSnapImg) tourSnapImg.removeAttribute("src");
         if (typeof api.finishTour === "function") api.finishTour(markDone !== false);
@@ -5553,6 +6312,67 @@
         else closeTourUi(true);
       });
       if (tourSkip) tourSkip.addEventListener("click", () => closeTourUi(true));
+      if (tourLangBtn) {
+        tourLangBtn.addEventListener("click", () => {
+          tourLang = (tourLang === "en") ? "tl" : "en";
+          try { localStorage.setItem("zxd_tour_lang_v1", tourLang); } catch (_) {}
+          const steps = buildTourSteps();
+          const st = steps[tourStepIdx];
+          if (st) {
+            resetTourQaForStep(st);
+            updateTourVoiceUi();
+            if (tourVoiceOn) speakTourStep(st, steps[tourStepIdx + 1] || null);
+          }
+        });
+      }
+      if (tourVoiceBtn) {
+        tourVoiceBtn.addEventListener("click", () => {
+          tourVoiceOn = !tourVoiceOn;
+          try { localStorage.setItem("zxd_tour_voice_v1", tourVoiceOn ? "1" : "0"); } catch (_) {}
+          if (!tourVoiceOn) {
+            stopTourVoice();
+          } else {
+            const steps = buildTourSteps();
+            speakTourStep(steps[tourStepIdx], steps[tourStepIdx + 1] || null);
+          }
+        });
+      }
+      if (tourQaTrig) {
+        tourQaTrig.addEventListener("click", () => {
+          tourQaOpen = !tourQaOpen;
+          if (tourQaWrap) tourQaWrap.classList.toggle("is-open", tourQaOpen);
+          tourQaTrig.setAttribute("aria-expanded", tourQaOpen ? "true" : "false");
+          requestAnimationFrame(() => {
+            positionTourCard();
+            if (tourQaOpen && tourQaIn) tourQaIn.focus();
+          });
+        });
+      }
+      if (tourQaForm) {
+        tourQaForm.addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          const v = tourQaIn ? tourQaIn.value.trim() : "";
+          if (v) askVeraOnTourStep(v);
+        });
+      }
+      if (tourQaPlay) {
+        tourQaPlay.addEventListener("click", () => {
+          if (!tourLastAnswer) return;
+          stopTourVoice();
+          const mySeq = tourSpeakSeq;
+          if (tourLastAnswerAudio) {
+            playTourAudioOrFallback(tourLastAnswerAudio, tourLastAnswer, tourLang, mySeq);
+          } else {
+            tourIsPreparingVoice = true;
+            updateTourVoiceUi();
+            fetchTourTtsCached(tourLastAnswer, tourLang).then((u) => {
+              if (mySeq !== tourSpeakSeq || !tourActive) return;
+              if (u) tourLastAnswerAudio = u;
+              playTourAudioOrFallback(u, tourLastAnswer, tourLang, mySeq);
+            });
+          }
+        });
+      }
       if (tourOv) {
         tourOv.addEventListener("click", (ev) => {
           if (ev.target === tourOv || ev.target.tagName === "svg" || ev.target.tagName === "rect") {
@@ -5562,26 +6382,38 @@
       }
       document.addEventListener("keydown", (ev) => {
         if (!tourActive) return;
+        const tTag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : "";
+        const inField = (tTag === "INPUT" || tTag === "TEXTAREA");
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          if (inField && tourQaIn) {
+            tourQaIn.blur();
+          } else {
+            closeTourUi(true);
+          }
+          return;
+        }
+        if (inField) return;
         if (ev.key === "ArrowRight" || ev.key === "Enter") {
+          if (ev.key === "Enter" && tTag === "BUTTON") return;
           ev.preventDefault();
           if (tourStepIdx < buildTourSteps().length - 1) { tourStepIdx++; renderTourStep(); }
           else closeTourUi(true);
         } else if (ev.key === "ArrowLeft") {
           ev.preventDefault();
           if (tourStepIdx > 0) { tourStepIdx--; renderTourStep(); }
-        } else if (ev.key === "Escape") {
-          ev.preventDefault();
-          closeTourUi(true);
         }
       });
-      window.addEventListener("resize", () => { if (tourActive) renderTourStep(); });
+      window.addEventListener("resize", () => { if (tourActive) renderTourStep({ silent: true, keepQa: tourQaOpen }); });
 
       if (typeof api.onTourData === "function") {
         api.onTourData((data) => {
           if (data && data.open) {
+            stopTourVoice();
             tourActive = true;
             tourStepIdx = 0;
             tourSavedNavScrollTop = tourNavScroll ? tourNavScroll.scrollTop : 0;
+            tourSavedCollapsedSecs = Object.assign({}, collapsedSecs);
             if (tourSnapImg && data.snapUrl) {
               tourSnapImg.src = data.snapUrl;
               tourSnapImg.style.display = "block";
@@ -5591,8 +6423,15 @@
             document.body.classList.add("is-tour-open");
             requestAnimationFrame(() => renderTourStep());
           } else {
+            stopTourVoice();
             tourActive = false;
             document.body.classList.remove("is-tour-open");
+            if (tourSavedCollapsedSecs) {
+              collapsedSecs = Object.assign({}, tourSavedCollapsedSecs);
+              tourSavedCollapsedSecs = null;
+              applyCollapsedSections(false);
+            }
+            if (tourNavScroll) tourNavScroll.scrollTop = tourSavedNavScrollTop;
             if (tourSnapImg) tourSnapImg.removeAttribute("src");
           }
         });

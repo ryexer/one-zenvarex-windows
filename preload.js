@@ -83,6 +83,8 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     toggleShortcuts: (forceOpen) => ipcRenderer.send("zx-toggle-shortcuts", typeof forceOpen === "boolean" ? forceOpen : null),
     startTour: () => ipcRenderer.send("zx-tour-start"),
     finishTour: (completed) => ipcRenderer.send("zx-tour-finish", completed !== false),
+    tourSpeak: (text, lang) => ipcRenderer.invoke("zx-tour-tts", { text: String(text || ""), lang: lang === "tl" ? "tl" : "en" }),
+    tourAsk: (payload) => ipcRenderer.invoke("zx-tour-ask", payload || {}),
     toggleWorldClock: (forceOpen) => ipcRenderer.send("zx-toggle-world-clock", typeof forceOpen === "boolean" ? forceOpen : null),
     toggleTheme: (useSystem) => ipcRenderer.send("zx-toggle-theme", !!useSystem),
     setThemeMode: (mode) => ipcRenderer.send("zx-set-theme-mode", String(mode || "light")),

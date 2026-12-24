@@ -3888,6 +3888,107 @@ async function callVeraProofread(text, mode) {
   }
 }
 
+
+async function callVeraTourTts(text, lang) {
+  const cleanTxt = String(text || "").replace(/\s+/g, " ").trim().slice(0, 460);
+  const cleanLang = (String(lang || "").toLowerCase() === "tl") ? "tl" : "en";
+  if (!cleanTxt) return { ok: false, error: "Empty narration text." };
+  try {
+    const ses = getActiveSession();
+    const ua = getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const auth = await fetchLmsAjaxNonce(attempt > 0);
+      if (!auth.ok) return { ok: false, error: auth.error };
+      const body = new URLSearchParams({
+        action: "zx_cm_vera_tts",
+        nonce: auth.nonce,
+        text: cleanTxt,
+        lang: cleanLang
+      }).toString();
+      const res = await ses.fetch(auth.ajaxUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": ua
+        },
+        body
+      });
+      const txtBody = await res.text().catch(() => "");
+      if ((res.status === 403 || txtBody === "-1" || txtBody === "0") && attempt === 0) {
+        lmsAjaxNonceCache.nonce = "";
+        continue;
+      }
+      let json = null;
+      try { json = JSON.parse(txtBody); } catch (_) {}
+      if (json && json.success && json.data && typeof json.data.audio_data_uri === "string" && json.data.audio_data_uri.startsWith("data:audio/")) {
+        return { ok: true, audio_data_uri: json.data.audio_data_uri };
+      }
+      const msg = (json && json.data && json.data.message) ? String(json.data.message) : "Vera voice unavailable.";
+      return { ok: false, error: msg };
+    }
+    return { ok: false, error: "Session expired." };
+  } catch (_) {
+    return { ok: false, error: "Network error synthesizing Vera voice." };
+  }
+}
+
+async function callVeraTourAsk(payload) {
+  const p = (payload && typeof payload === "object") ? payload : {};
+  const stepTitle = String(p.stepTitle || "").trim().slice(0, 120);
+  const stepDesc = String(p.stepDesc || "").trim().slice(0, 360);
+  const question = String(p.question || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const lang = (String(p.lang || "").toLowerCase() === "tl") ? "tl" : "en";
+  const wantTts = p.wantTts !== false;
+  if (!question) return { ok: false, error: "Type a follow-up question for Vera first." };
+  try {
+    const ses = getActiveSession();
+    const ua = getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const auth = await fetchLmsAjaxNonce(attempt > 0);
+      if (!auth.ok) return { ok: false, error: auth.error };
+      const body = new URLSearchParams({
+        action: "zx_cm_mobile_tour_ask",
+        nonce: auth.nonce,
+        step_title: stepTitle,
+        step_desc: stepDesc,
+        question,
+        lang,
+        want_tts: wantTts ? "1" : "0"
+      }).toString();
+      const res = await ses.fetch(auth.ajaxUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": ua
+        },
+        body
+      });
+      const txtBody = await res.text().catch(() => "");
+      if ((res.status === 403 || txtBody === "-1" || txtBody === "0") && attempt === 0) {
+        lmsAjaxNonceCache.nonce = "";
+        continue;
+      }
+      let json = null;
+      try { json = JSON.parse(txtBody); } catch (_) {}
+      if (json && json.success && json.data && typeof json.data.answer === "string" && json.data.answer.trim()) {
+        return {
+          ok: true,
+          answer: json.data.answer.trim(),
+          lang: json.data.lang === "tl" ? "tl" : "en",
+          audio_data_uri: (typeof json.data.audio_data_uri === "string" && json.data.audio_data_uri.startsWith("data:audio/")) ? json.data.audio_data_uri : ""
+        };
+      }
+      const msg = (json && json.data && json.data.message) ? String(json.data.message) : "Vera could not answer right now. Please try again.";
+      return { ok: false, error: msg };
+    }
+    return { ok: false, error: "Session expired — sign in and try again." };
+  } catch (_) {
+    return { ok: false, error: "Network error reaching Vera. Please try again." };
+  }
+}
+
 async function runVeraProofreadOnWebContents(wc, params, mode) {
   if (!wc || wc.isDestroyed()) return;
   const cleanMode = mode === "polish" ? "polish" : "grammar";
@@ -4527,14 +4628,15 @@ function attachShortcuts(wc, ownerTabKey) {
     const key = (input.key || "").toLowerCase();
     const code = (input.code || "").toLowerCase();
 
-    // Spotlight Tour modal lock: only Esc (close) and Shell's Arrow/Enter step keys may respond
+    // Spotlight Tour modal lock: allow Esc (close) and standard text-edit shortcuts (Ctrl+C/V/X/A/Z/Y) in Follow-Up input
     if (tourOpen) {
       if (key === "escape" && !input.isAutoRepeat) {
         event.preventDefault();
         finishSpotlightTour(true);
         return;
       }
-      if (cmdOrCtrl || alt || key === "f1" || key === "f5" || key === "f11") {
+      const isTextEditKey = cmdOrCtrl && !alt && !shift && (key === "c" || key === "v" || key === "x" || key === "a" || key === "z" || key === "y");
+      if (!isTextEditKey && (cmdOrCtrl || alt || key === "f1" || key === "f5" || key === "f11")) {
         event.preventDefault();
       }
       return;
@@ -6501,6 +6603,18 @@ ipcMain.on("zx-tour-start", (ev) => {
 ipcMain.on("zx-tour-finish", (ev, completed) => {
   if (!isTrustedShellEvent(ev, false)) return;
   finishSpotlightTour(completed !== false);
+});
+
+ipcMain.handle("zx-tour-tts", async (ev, payload) => {
+  if (!isTrustedShellEvent(ev, false)) return { ok: false, error: "Unauthorized." };
+  const text = payload && typeof payload.text === "string" ? payload.text : "";
+  const lang = payload && payload.lang === "tl" ? "tl" : "en";
+  return await callVeraTourTts(text, lang);
+});
+
+ipcMain.handle("zx-tour-ask", async (ev, payload) => {
+  if (!isTrustedShellEvent(ev, false)) return { ok: false, error: "Unauthorized." };
+  return await callVeraTourAsk(payload);
 });
 
 ipcMain.on("zx-toggle-shortcuts", (ev, forceOpen) => {
