@@ -132,7 +132,7 @@ const ROUTES = {
   newsletter: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-newsletter",
   "master-schedule": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators&tab=schedule",
   facilitators: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-facilitators",
-  "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-chat&zx_tab=ai_kb",
+  "vera-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vera-studio",
   automations: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-automations",
   "theme-studio": "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-theme-studio",
   vault: "https://zenvarex.com/wp-admin/admin.php?page=zenvarex-vault",
@@ -154,6 +154,7 @@ const FAST_MOD_ROUTES = {
   newsletter: "https://zenvarex.com/?zx_cm_mod=newsletter&zx_embed=1&zx_desktop=1",
   "master-schedule": "https://zenvarex.com/?zx_cm_mod=facilitators&tab=schedule&zx_embed=1&zx_desktop=1",
   facilitators: "https://zenvarex.com/?zx_cm_mod=facilitators&zx_embed=1&zx_desktop=1",
+  "vera-studio": "https://zenvarex.com/?zx_cm_mod=vera_studio&zx_embed=1&zx_desktop=1",
   automations: "https://zenvarex.com/?zx_cm_mod=automations&zx_embed=1&zx_desktop=1",
   vault: "https://zenvarex.com/?zx_cm_mod=vault&zx_embed=1&zx_desktop=1",
   backup: "https://zenvarex.com/?zx_cm_mod=backup&zx_embed=1&zx_desktop=1",
@@ -167,6 +168,7 @@ const MOD_SLUG_TO_ROUTE = {
   sms: "sms",
   newsletter: "newsletter",
   facilitators: "facilitators",
+  vera_studio: "vera-studio",
   automations: "automations",
   vault: "vault",
   backup: "backup",
@@ -4623,12 +4625,12 @@ function attachShortcuts(wc, ownerTabKey) {
       if (key === "1") { event.preventDefault(); handleRouteKey("home"); return; }
       if (key === "2") { event.preventDefault(); handleRouteKey("registrations"); return; }
       if (key === "3") { event.preventDefault(); handleRouteKey("attendance"); return; }
-      if (key === "4") { event.preventDefault(); handleRouteKey("materials"); return; }
-      if (key === "5") { event.preventDefault(); handleRouteKey("exams"); return; }
-      if (key === "6") { event.preventDefault(); handleRouteKey("chat"); return; }
+      if (key === "4") { event.preventDefault(); handleRouteKey("courses"); return; }
+      if (key === "5") { event.preventDefault(); handleRouteKey("materials"); return; }
+      if (key === "6") { event.preventDefault(); handleRouteKey("exams"); return; }
       if (key === "7") { event.preventDefault(); handleRouteKey("coaching"); return; }
       if (key === "8") { event.preventDefault(); handleRouteKey("certificates"); return; }
-      if (key === "9") { event.preventDefault(); handleRouteKey("courses"); return; }
+      if (key === "9") { event.preventDefault(); handleRouteKey("chat"); return; }
       if (key === "r") {
         event.preventDefault();
         reloadTabByKey(resolveShortcutTabKey(), false);

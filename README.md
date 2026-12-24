@@ -1,3 +1,5 @@
+> **v3.4.3:** Reorganized Executive Sidebar into lifecycle-ordered Core Operations (`Ctrl+1`–`Ctrl+9`: Home, Registrations, Attendance, Courses, Materials, Assessments, Coaching, Certificates, Live Chat), AI/Files/Team, Growth & Insights, and System & Portals; synced `main.js` hotkeys & `split-menu.html` sections; and enabled Zero-WP-Admin Instant Fast-Mod routing for **AI Knowledge (`vera_studio`)**.
+
 # One Zenvarex — Windows & macOS Executive Desktop App (v3.4.2)
 
 ## What's New in v3.4.2 (4-Module Executive Rebrand + Native Files Module Parity)
