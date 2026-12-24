@@ -644,11 +644,32 @@ let appState = {
   updateChannel: "stable",
   theme: "light",
   themeMode: "light",
+  brandTokens: {},
   zoomFactor: 1.0
 };
 
 function getStatePath() {
   return path.join(app.getPath("userData"), "window-state.json");
+}
+
+const ALLOWED_BRAND_TOKEN_KEYS = new Set([
+  "--zx-g-primary", "--zx-g-primary-rgb", "--zx-g-primary-dark",
+  "--zx-g-soft-bg", "--zx-g-soft-hover", "--zx-g-soft-txt", "--zx-g-soft-bdr",
+  "--zx-g-dark-soft-bg", "--zx-g-dark-txt", "--zx-g-dark-border"
+]);
+function sanitizeBrandTokens(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  let cnt = 0;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!ALLOWED_BRAND_TOKEN_KEYS.has(k) || typeof v !== "string") continue;
+    const val = v.trim();
+    if (/^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3})$/.test(val)) {
+      out[k] = val;
+      cnt++;
+    }
+  }
+  return cnt > 0 ? out : null;
 }
 
 function loadAppState() {
@@ -708,6 +729,8 @@ function loadAppState() {
       } else {
         appState.themeMode = appState.theme;
       }
+      const loadedBT = sanitizeBrandTokens(parsed.brandTokens);
+      if (loadedBT) appState.brandTokens = loadedBT;
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
   } catch (_) {}
@@ -753,6 +776,7 @@ function flushAppStateToDisk(sync) {
       updateChannel: appState.updateChannel === "beta" ? "beta" : "stable",
       theme: appState.theme === "dark" ? "dark" : "light",
       themeMode: appState.themeMode || appState.theme || "light",
+      brandTokens: appState.brandTokens || {},
       zoomFactor: appState.zoomFactor || 1.0
     }, null, 2);
     const target = getStatePath();
@@ -1090,6 +1114,7 @@ function flushShellStateNow() {
     isFullscreen: mainWindow.isFullScreen(),
     theme: appState.theme,
     themeMode: appState.themeMode || appState.theme || "light",
+    brandTokens: appState.brandTokens || {},
     zoomFactor: appState.zoomFactor || 1.0,
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
@@ -3938,16 +3963,18 @@ async function callVeraTourAsk(payload) {
   const stepTitle = String(p.stepTitle || "").trim().slice(0, 120);
   const stepDesc = String(p.stepDesc || "").trim().slice(0, 360);
   const question = String(p.question || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const audioBase64 = typeof p.audioBase64 === "string" ? p.audioBase64.replace(/\s+/g, "").slice(0, 2200000) : "";
+  const audioMime = typeof p.audioMime === "string" ? p.audioMime.trim().slice(0, 40) : "audio/wav";
   const lang = (String(p.lang || "").toLowerCase() === "tl") ? "tl" : "en";
   const wantTts = p.wantTts !== false;
-  if (!question) return { ok: false, error: "Type a follow-up question for Vera first." };
+  if (!question && !audioBase64) return { ok: false, error: "Type or speak a follow-up question for Vera first." };
   try {
     const ses = getActiveSession();
     const ua = getEffectiveUserAgent() || `Mozilla/5.0 OneZenvarexWindows/${app.getVersion()}`;
     for (let attempt = 0; attempt < 2; attempt++) {
       const auth = await fetchLmsAjaxNonce(attempt > 0);
       if (!auth.ok) return { ok: false, error: auth.error };
-      const body = new URLSearchParams({
+      const fields = {
         action: "zx_cm_mobile_tour_ask",
         nonce: auth.nonce,
         step_title: stepTitle,
@@ -3955,7 +3982,12 @@ async function callVeraTourAsk(payload) {
         question,
         lang,
         want_tts: wantTts ? "1" : "0"
-      }).toString();
+      };
+      if (audioBase64) {
+        fields.audio_b64 = audioBase64;
+        fields.audio_mime = audioMime || "audio/wav";
+      }
+      const body = new URLSearchParams(fields).toString();
       const res = await ses.fetch(auth.ajaxUrl, {
         method: "POST",
         credentials: "include",
@@ -3976,11 +4008,15 @@ async function callVeraTourAsk(payload) {
         return {
           ok: true,
           answer: json.data.answer.trim(),
+          heard_transcript: typeof json.data.heard_transcript === "string" ? json.data.heard_transcript.trim() : "",
           lang: json.data.lang === "tl" ? "tl" : "en",
           audio_data_uri: (typeof json.data.audio_data_uri === "string" && json.data.audio_data_uri.startsWith("data:audio/")) ? json.data.audio_data_uri : ""
         };
       }
-      const msg = (json && json.data && json.data.message) ? String(json.data.message) : "Vera could not answer right now. Please try again.";
+      let msg = (json && json.data && json.data.message) ? String(json.data.message) : "Vera could not answer right now. Please try again.";
+      if (audioBase64 && /enter or speak a question/i.test(msg)) {
+        msg = "Update One Zenvarex LMS to v18.14.14+ for voice questions, or type your question below.";
+      }
       return { ok: false, error: msg };
     }
     return { ok: false, error: "Session expired — sign in and try again." };
@@ -5478,7 +5514,15 @@ function configureSession(ses) {
   ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const url = (details && details.requestingUrl) ? String(details.requestingUrl) : (webContents ? webContents.getURL() : "");
     const allowed = ["notifications", "media", "microphone", "camera", "display-capture", "clipboard-read", "clipboard-sanitized-write"];
-    if (!allowed.includes(permission) || !isPrimarySiteUrl(url)) {
+    const isShellMic = !!(
+      mainWindow &&
+      !mainWindow.isDestroyed() &&
+      webContents === mainWindow.webContents &&
+      (permission === "media" || permission === "microphone") &&
+      url.startsWith("file://") &&
+      url.includes("shell.html")
+    );
+    if (!isShellMic && (!allowed.includes(permission) || !isPrimarySiteUrl(url))) {
       return callback(false);
     }
     if (process.platform === "darwin" && systemPreferences && typeof systemPreferences.askForMediaAccess === "function") {
@@ -6137,8 +6181,9 @@ if (!gotLock) {
     loadAppState();
     readOfflineSnapshotAsync().then(() => pushShellState()).catch(() => {});
     const activeSes = getActiveSession();
-    configureSession(activeSes);
+    configureSession(session.defaultSession);
     if (activeSes !== session.defaultSession) {
+      configureSession(activeSes);
       try {
         activeSes.preconnect({ url: `https://${PRIMARY_HOST}`, numSockets: 6 });
       } catch (_) {}
@@ -6520,15 +6565,35 @@ ipcMain.on("zx-chat-unread", (ev, count) => {
 
 ipcMain.on("zx-theme-sync", (ev, payload) => {
   if (!isTrustedLmsEvent(ev)) return;
-  const rawMode = (payload && typeof payload === "object") ? (payload.mode || payload.theme) : payload;
-  const m = normalizeThemeMode(rawMode);
-  const r = (payload && typeof payload === "object" && (payload.theme === "dark" || payload.theme === "light"))
-    ? payload.theme
-    : resolveThemeFromMode(m);
-  const changed = (appState.theme !== r || appState.themeMode !== m);
-  applyShellTheme(r, m);
-  if (changed) {
-    broadcastThemeToTabs(m, r, ev.sender);
+  let brandChanged = false;
+  if (payload && typeof payload === "object" && payload.brandTokens) {
+    const cleanBT = sanitizeBrandTokens(payload.brandTokens);
+    if (cleanBT) {
+      const prevStr = JSON.stringify(appState.brandTokens || {});
+      const nextStr = JSON.stringify(cleanBT);
+      if (prevStr !== nextStr) {
+        appState.brandTokens = cleanBT;
+        brandChanged = true;
+      }
+    }
+  }
+  const hasTheme = (typeof payload === "string" && (payload === "dark" || payload === "light"))
+    || (payload && typeof payload === "object" && (payload.theme === "dark" || payload.theme === "light" || payload.mode));
+  if (hasTheme) {
+    const rawMode = (payload && typeof payload === "object") ? (payload.mode || payload.theme) : payload;
+    const m = normalizeThemeMode(rawMode);
+    const r = (payload && typeof payload === "object" && (payload.theme === "dark" || payload.theme === "light"))
+      ? payload.theme
+      : resolveThemeFromMode(m);
+    const changed = (appState.theme !== r || appState.themeMode !== m);
+    applyShellTheme(r, m);
+    if (changed) {
+      broadcastThemeToTabs(m, r, ev.sender);
+    }
+  }
+  if (brandChanged) {
+    pushShellState();
+    saveAppState();
   }
 });
 

@@ -156,16 +156,41 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     }
   });
 
+  const BRAND_TOKEN_KEYS = [
+    "--zx-g-primary",
+    "--zx-g-primary-rgb",
+    "--zx-g-primary-dark",
+    "--zx-g-soft-bg",
+    "--zx-g-soft-hover",
+    "--zx-g-soft-txt",
+    "--zx-g-soft-bdr",
+    "--zx-g-dark-soft-bg",
+    "--zx-g-dark-txt",
+    "--zx-g-dark-border"
+  ];
   const reportTheme = () => {
     try {
       const el = document.documentElement;
       if (!el) return;
       const t = el.getAttribute("data-zx-theme");
       const m = el.getAttribute("data-zx-theme-mode");
-      if (t === "dark" || t === "light") {
+      const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      const brandTokens = {};
+      let tokCount = 0;
+      if (cs) {
+        for (const k of BRAND_TOKEN_KEYS) {
+          const val = String(cs.getPropertyValue(k) || "").trim();
+          if (val && val.length <= 64) {
+            brandTokens[k] = val;
+            tokCount++;
+          }
+        }
+      }
+      if (t === "dark" || t === "light" || tokCount > 0) {
         ipcRenderer.send("zx-theme-sync", {
-          theme: t,
-          mode: (m === "light" || m === "dark" || m === "system") ? m : t
+          theme: (t === "dark" || t === "light") ? t : "",
+          mode: (m === "light" || m === "dark" || m === "system") ? m : (t === "dark" || t === "light" ? t : ""),
+          brandTokens: tokCount > 0 ? brandTokens : null
         });
       }
     } catch (_) {}
@@ -244,6 +269,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
   });
   window.addEventListener("load", () => {
     reportTheme();
+    setTimeout(reportTheme, 420);
     watchVeraDrawers();
     setTimeout(captureHomeSnapshot, 350);
   });

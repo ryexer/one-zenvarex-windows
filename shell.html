@@ -13,6 +13,16 @@
       --zx-navy-950: #09151d;
       --zx-navy-900: #0c1b24;
       --zx-cyan: #06bcd3;
+      --zx-g-primary: #06bcd3;
+      --zx-g-primary-rgb: 6, 188, 211;
+      --zx-g-primary-dark: #089eb2;
+      --zx-g-soft-bg: #e6f9fc;
+      --zx-g-soft-hover: #d2f4fb;
+      --zx-g-soft-txt: #0369a1;
+      --zx-g-soft-bdr: #a6e6ee;
+      --zx-g-dark-soft-bg: rgba(6, 188, 211, 0.18);
+      --zx-g-dark-txt: #67e8f9;
+      --zx-g-dark-border: #67e8f9;
       --zx-border: rgba(148, 163, 184, 0.16);
       --zx-text: #f1f5f9;
       --zx-canvas: #f4f7fa;
@@ -2279,32 +2289,33 @@
     .zxd-tour-ring {
       position: fixed;
       border-radius: 12px;
-      border: 2px solid #22d3ee;
-      box-shadow: 0 0 0 4px rgba(6, 188, 211, 0.24), 0 0 22px rgba(6, 188, 211, 0.45);
+      border: 2px solid var(--zx-g-primary, #06bcd3);
+      box-shadow: 0 0 0 4px rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.28), 0 0 24px rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.44);
       pointer-events: none;
+      z-index: 91;
       transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .zxd-tour-card {
       position: fixed;
-      width: 420px;
+      width: 440px;
       max-width: calc(100vw - 32px);
-      max-height: calc(100vh - 76px);
+      max-height: calc(100vh - 72px);
       display: flex;
       flex-direction: column;
-      border-radius: 15px;
+      border-radius: 18px;
       background: #ffffff;
       border: 1px solid #dbe4ef;
-      border-top: 3px solid #06bcd3;
-      box-shadow: 0 22px 54px rgba(9, 21, 29, 0.36);
+      border-top: 3.5px solid var(--zx-g-primary, #06bcd3);
+      box-shadow: 0 22px 54px rgba(9, 21, 29, 0.34);
       color: #0f172a;
-      padding: 14px 16px 13px;
+      padding: 16px 18px 15px;
       z-index: 92;
       transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     html[data-zx-theme="dark"] .zxd-tour-card {
       background: #122330;
       border-color: #243c4f;
-      border-top-color: #06bcd3;
+      border-top-color: var(--zx-g-dark-border, var(--zx-g-primary, #06bcd3));
       color: #f1f5f9;
       box-shadow: 0 24px 58px rgba(0, 0, 0, 0.62);
     }
@@ -2318,63 +2329,49 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      min-height: 34px;
+      margin-bottom: 10px;
       flex-shrink: 0;
     }
     .zxd-tour-top-l {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
     }
-    .zxd-tour-vera-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #e6f9fc;
-      border: 1px solid #a6e6ee;
+    .zxd-tour-dot-ico {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--zx-g-primary, #06bcd3);
       flex-shrink: 0;
     }
-    .zxd-tour-vera-badge svg { width: 16px; height: 16px; display: block; }
-    html[data-zx-theme="dark"] .zxd-tour-vera-badge {
-      background: rgba(6, 188, 211, 0.16);
-      border-color: rgba(103, 232, 249, 0.38);
+    html[data-zx-theme="dark"] .zxd-tour-dot-ico {
+      background: var(--zx-g-dark-border, var(--zx-g-primary, #67e8f9));
     }
     .zxd-tour-kicker {
       display: inline-flex;
       align-items: center;
-      height: 24px;
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #0369a1;
-      background: #e3f7fa;
-      border: 1px solid #a6e6ee;
-      padding: 0 8px;
-      border-radius: 999px;
+      letter-spacing: 0.04em;
+      color: var(--zx-g-soft-txt, #0369a1);
       white-space: nowrap;
-      box-sizing: border-box;
     }
     html[data-zx-theme="dark"] .zxd-tour-kicker {
-      background: rgba(6, 188, 211, 0.16);
-      border-color: rgba(103, 232, 249, 0.38);
-      color: #67e8f9;
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     .zxd-tour-top-acts {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .zxd-tour-vseg {
       display: inline-flex;
-      align-items: center;
-      height: 26px;
-      border-radius: 8px;
+      align-items: stretch;
+      height: 34px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       overflow: hidden;
@@ -2389,41 +2386,57 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 8px;
+      gap: 6px;
+      height: 100%;
       border: none;
       background: transparent;
-      color: #475569;
+      color: #334155;
       font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
       line-height: 1;
       white-space: nowrap;
+      box-sizing: border-box;
       cursor: pointer;
       transition: background-color 0.14s ease, color 0.14s ease;
     }
     .zxd-tour-lang {
+      min-width: 42px;
+      padding: 0 10px;
+      background: #ffffff;
       border-right: 1px solid #dbe4ef;
-      min-width: 34px;
     }
-    .zxd-tour-voice svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .zxd-tour-voice { padding: 0 11px; }
+    .zxd-tour-voice svg { width: 13px; height: 13px; flex-shrink: 0; }
     .zxd-tour-lang:hover,
-    .zxd-tour-voice:hover { background: #e6f9fc; color: #0369a1; }
-    .zxd-tour-voice.is-on { background: #e3f7fa; color: #0369a1; }
-    .zxd-tour-voice.is-speaking { background: #06bcd3; color: #ffffff; }
-    .zxd-tour-voice.is-loading { opacity: 0.78; }
-    html[data-zx-theme="dark"] .zxd-tour-lang { border-right-color: #243c4f; color: #cbd5e1; }
+    .zxd-tour-voice:hover {
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .zxd-tour-voice.is-on,
+    .zxd-tour-voice.is-speaking {
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .zxd-tour-voice.is-loading { opacity: 0.76; }
+    html[data-zx-theme="dark"] .zxd-tour-lang {
+      background: #162b3b;
+      border-right-color: #2b475d;
+      color: #e2e8f0;
+    }
     html[data-zx-theme="dark"] .zxd-tour-voice { color: #cbd5e1; }
     html[data-zx-theme="dark"] .zxd-tour-lang:hover,
-    html[data-zx-theme="dark"] .zxd-tour-voice:hover { background: rgba(6, 188, 211, 0.16); color: #67e8f9; }
-    html[data-zx-theme="dark"] .zxd-tour-voice.is-on { background: rgba(6, 188, 211, 0.18); color: #67e8f9; }
-    html[data-zx-theme="dark"] .zxd-tour-voice.is-speaking { background: #06bcd3; color: #06212c; }
+    html[data-zx-theme="dark"] .zxd-tour-voice:hover,
+    html[data-zx-theme="dark"] .zxd-tour-voice.is-on,
+    html[data-zx-theme="dark"] .zxd-tour-voice.is-speaking {
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
     .zxd-tour-wave {
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      height: 11px;
+      height: 12px;
     }
     .zxd-tour-wave i {
       display: block;
@@ -2433,7 +2446,7 @@
       background: currentColor;
       animation: zxdTourWave 0.72s ease-in-out infinite;
     }
-    .zxd-tour-wave i:nth-child(2) { height: 10px; animation-delay: 0.14s; }
+    .zxd-tour-wave i:nth-child(2) { height: 11px; animation-delay: 0.14s; }
     .zxd-tour-wave i:nth-child(3) { height: 7px; animation-delay: 0.28s; }
     @keyframes zxdTourWave {
       0%, 100% { transform: scaleY(0.45); }
@@ -2443,32 +2456,33 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 26px;
-      border: none;
+      height: 34px;
+      border: 1px solid transparent;
       background: transparent;
       color: #64748b;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      padding: 0 7px;
-      border-radius: 7px;
+      padding: 0 10px;
+      border-radius: 10px;
       white-space: nowrap;
+      box-sizing: border-box;
     }
-    .zxd-tour-skip:hover { color: #0f172a; background: #f1f5f9; }
+    .zxd-tour-skip:hover { color: #0f172a; background: #f1f5f9; border-color: #dbe4ef; }
     html[data-zx-theme="dark"] .zxd-tour-skip { color: #94a3b8; }
-    html[data-zx-theme="dark"] .zxd-tour-skip:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
+    html[data-zx-theme="dark"] .zxd-tour-skip:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); border-color: #2b465c; }
     .zxd-tour-title {
-      margin: 2px 0 5px;
-      font-size: 15.5px;
+      margin: 0 0 6px;
+      font-size: 16px;
       font-weight: 800;
-      letter-spacing: -0.01em;
-      line-height: 1.25;
+      letter-spacing: -0.012em;
+      line-height: 1.28;
     }
     .zxd-tour-desc {
-      margin: 0 0 11px;
-      font-size: 12.6px;
-      line-height: 1.5;
+      margin: 0 0 13px;
+      font-size: 13.1px;
+      line-height: 1.52;
       color: #475569;
     }
     html[data-zx-theme="dark"] .zxd-tour-desc { color: #cbd5e1; }
@@ -2485,20 +2499,27 @@
     html[data-zx-theme="dark"] .zxd-tour-desc kbd {
       background: #0f1f2b;
       border-color: #2b465c;
-      color: #67e8f9;
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
 
-    /* Interactive Ask Vera Follow-Up Panel (Strict Alignment) */
+    /* Interactive Ask Vera Follow-Up Panel (Matches Mobile Tour Parity + Spacious Prompt Cards + Native Mic) */
     .zxd-tour-qa {
-      margin: 0 0 11px;
-      border-radius: 11px;
+      margin: 0 0 13px;
+      border-radius: 13px;
       border: 1px solid #dbe4ef;
       background: #f8fafc;
       overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+    .zxd-tour-qa.is-open {
+      border-color: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.5);
     }
     html[data-zx-theme="dark"] .zxd-tour-qa {
       background: #0d1c27;
       border-color: #243c4f;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa.is-open {
+      border-color: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.55);
     }
     .zxd-tour-qa-trig {
       width: 100%;
@@ -2506,129 +2527,162 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      height: 34px;
-      padding: 0 11px;
+      min-height: 40px;
+      padding: 0 13px;
       border: none;
-      background: transparent;
-      color: #0369a1;
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      color: var(--zx-g-soft-txt, #0369a1);
       font-family: inherit;
-      font-size: 11.8px;
-      font-weight: 700;
+      font-size: 12.8px;
+      font-weight: 800;
       cursor: pointer;
       box-sizing: border-box;
       text-align: left;
+      transition: background-color 0.14s ease;
     }
-    .zxd-tour-qa-trig:hover { background: rgba(6, 188, 211, 0.08); }
-    html[data-zx-theme="dark"] .zxd-tour-qa-trig { color: #67e8f9; }
-    html[data-zx-theme="dark"] .zxd-tour-qa-trig:hover { background: rgba(6, 188, 211, 0.12); }
+    .zxd-tour-qa-trig:hover { background: var(--zx-g-soft-hover, #d2f4fb); }
+    html[data-zx-theme="dark"] .zxd-tour-qa-trig {
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.16));
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
     .zxd-tour-qa-trigl {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
     }
     .zxd-tour-qa-trigl svg,
-    .zxd-tour-qa-chev { width: 13px; height: 13px; flex-shrink: 0; }
-    .zxd-tour-qa-chev { transition: transform 0.16s ease; }
+    .zxd-tour-qa-chev { width: 15px; height: 15px; flex-shrink: 0; }
+    .zxd-tour-qa-chev { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
     .zxd-tour-qa.is-open .zxd-tour-qa-chev { transform: rotate(180deg); }
     .zxd-tour-qa-panel {
       display: none;
-      padding: 0 10px 10px;
-      border-top: 1px solid #e5edf5;
+      padding: 11px 12px 12px;
+      border-top: 1px solid #e2e8f0;
     }
     .zxd-tour-qa.is-open .zxd-tour-qa-panel { display: block; }
     html[data-zx-theme="dark"] .zxd-tour-qa-panel { border-top-color: #203546; }
+
+    /* Bigger, Spacious Full-Width Prompt Cards (Replaces Cramped Side-by-Side Pills) */
     .zxd-tour-qa-chips {
       display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin: 8px 0;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 0 11px;
     }
     .zxd-tour-qa-chip {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 4px;
-      min-height: 26px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid #cbd5e1;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid #dbe4ef;
       background: #ffffff;
-      color: #334155;
+      color: #1e293b;
       font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.25;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      line-height: 1.35;
+      box-sizing: border-box;
       cursor: pointer;
-      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
     }
-    .zxd-tour-qa-chip:hover { border-color: #06bcd3; color: #0369a1; background: #f0fbfe; }
+    .zxd-tour-qa-chip span { flex: 1 1 auto; min-width: 0; }
+    .zxd-tour-chip-arr { width: 14px; height: 14px; flex-shrink: 0; color: #94a3b8; transition: transform 0.14s ease, color 0.14s ease; }
+    .zxd-tour-qa-chip:hover {
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: var(--zx-g-soft-txt, #0369a1);
+      background: var(--zx-g-soft-bg, #e6f9fc);
+    }
+    .zxd-tour-qa-chip:hover .zxd-tour-chip-arr {
+      color: var(--zx-g-soft-txt, #0369a1);
+      transform: translateX(2px);
+    }
     html[data-zx-theme="dark"] .zxd-tour-qa-chip {
-      background: #142838;
-      border-color: #2b465c;
-      color: #cbd5e1;
+      background: #162b3b;
+      border-color: #2b475d;
+      color: #e2e8f0;
     }
     html[data-zx-theme="dark"] .zxd-tour-qa-chip:hover {
-      border-color: #67e8f9;
-      color: #67e8f9;
-      background: rgba(6, 188, 211, 0.16);
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
+      background: #1b3346;
     }
+    html[data-zx-theme="dark"] .zxd-tour-qa-chip:hover .zxd-tour-chip-arr {
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
+
     .zxd-tour-qa-ans {
       display: none;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
-      margin: 0 0 8px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid #bae6fd;
-      background: #f0fbfe;
+      gap: 9px;
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--zx-g-soft-bdr, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.35));
+      background: var(--zx-g-soft-bg, #e6f9fc);
       color: #0f172a;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 12.5px;
+      line-height: 1.5;
     }
     .zxd-tour-qa-ans.is-show { display: flex; }
-    .zxd-tour-qa-ans.is-loading { color: #475569; font-style: italic; }
+    .zxd-tour-qa-ans.is-loading { color: var(--zx-g-soft-txt, #0369a1); font-weight: 700; }
     .zxd-tour-qa-ans.is-err {
       border-color: #fecdd3;
       background: #fff1f2;
       color: #be123c;
     }
     html[data-zx-theme="dark"] .zxd-tour-qa-ans {
-      background: rgba(6, 188, 211, 0.12);
-      border-color: rgba(103, 232, 249, 0.34);
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.16));
+      border-color: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.42);
       color: #e2e8f0;
     }
-    html[data-zx-theme="dark"] .zxd-tour-qa-ans.is-loading { color: #94a3b8; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-ans.is-loading { color: var(--zx-g-dark-txt, #67e8f9); }
     html[data-zx-theme="dark"] .zxd-tour-qa-ans.is-err {
       background: rgba(225, 29, 72, 0.16);
       border-color: rgba(251, 113, 133, 0.42);
       color: #fda4af;
     }
     .zxd-tour-qa-anstxt { flex: 1; min-width: 0; }
+    .zxd-tour-qa-heard {
+      display: block;
+      font-size: 11.4px;
+      color: #64748b;
+      margin-bottom: 4px;
+      font-style: italic;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-heard { color: #94a3b8; }
     .zxd-tour-qa-play {
-      width: 28px;
-      height: 28px;
+      width: 34px;
+      height: 34px;
       padding: 0;
-      border-radius: 8px;
-      border: 1px solid #a6e6ee;
+      border-radius: 9px;
+      border: 1px solid var(--zx-g-soft-bdr, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.45));
       background: #ffffff;
-      color: #0369a1;
+      color: var(--zx-g-soft-txt, #0369a1);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       cursor: pointer;
     }
-    .zxd-tour-qa-play:hover { background: #e3f7fa; }
-    .zxd-tour-qa-play svg { width: 13px; height: 13px; }
+    .zxd-tour-qa-play:hover { background: var(--zx-g-soft-hover, #d2f4fb); }
+    .zxd-tour-qa-play svg { width: 15px; height: 15px; }
     html[data-zx-theme="dark"] .zxd-tour-qa-play {
       background: #122330;
-      border-color: rgba(103, 232, 249, 0.38);
-      color: #67e8f9;
+      border-color: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.45);
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
+
+    /* Aligned 40px Follow-Up Form: Input + Native Mic + Send */
     .zxd-tour-qa-form {
       display: flex;
-      align-items: stretch;
+      align-items: center;
       gap: 6px;
       width: 100%;
       margin: 0;
@@ -2636,21 +2690,21 @@
     .zxd-tour-qa-in {
       flex: 1 1 auto;
       min-width: 0;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 9px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #0f172a;
       font-family: inherit;
-      font-size: 12px;
-      line-height: 32px;
+      font-size: 13px;
+      line-height: 38px;
       box-sizing: border-box;
       outline: none;
     }
     .zxd-tour-qa-in:focus {
-      border-color: #06bcd3;
-      box-shadow: 0 0 0 2px rgba(6, 188, 211, 0.18);
+      border-color: var(--zx-g-primary, #06bcd3);
+      box-shadow: 0 0 0 2px rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.18);
     }
     html[data-zx-theme="dark"] .zxd-tour-qa-in {
       background: #122330;
@@ -2658,39 +2712,95 @@
       color: #f8fafc;
     }
     html[data-zx-theme="dark"] .zxd-tour-qa-in::placeholder { color: #64748b; }
+    .zxd-tour-qa-mic,
     .zxd-tour-qa-send {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      height: 34px;
-      min-width: 66px;
-      padding: 0 12px;
-      border-radius: 9px;
-      border: 1px solid #089eb2;
-      background: #06bcd3;
-      color: #ffffff;
+      gap: 4px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 10px;
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11.5px;
+      font-weight: 800;
       line-height: 1;
       white-space: nowrap;
       flex-shrink: 0;
       box-sizing: border-box;
       cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
-    .zxd-tour-qa-send:hover { background: #089eb2; }
+    .zxd-tour-qa-mic {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+    }
+    .zxd-tour-qa-mic:hover {
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: var(--zx-g-soft-txt, #0369a1);
+      background: var(--zx-g-soft-bg, #e6f9fc);
+    }
+    .zxd-tour-qa-mic.is-rec {
+      width: auto;
+      padding: 0 11px;
+      background: #fff1f2;
+      border-color: #fb7185;
+      color: #e11d48;
+      animation: zxdMicPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes zxdMicPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.25); }
+      50% { box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.12); }
+    }
+    .zxd-tour-qa-mic svg,
+    .zxd-tour-qa-send svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .zxd-tour-qa-send {
+      border: 1px solid rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.55);
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .zxd-tour-qa-send:hover {
+      background: var(--zx-g-primary, #06bcd3);
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: #ffffff;
+    }
+    .zxd-tour-qa-mic:disabled,
     .zxd-tour-qa-send:disabled { opacity: 0.55; cursor: default; }
-    .zxd-tour-qa-send svg { width: 12px; height: 12px; flex-shrink: 0; }
-    html[data-zx-theme="dark"] .zxd-tour-qa-send { color: #06212c; }
+    html[data-zx-theme="dark"] .zxd-tour-qa-mic {
+      background: #162b3b;
+      border-color: #2b475d;
+      color: #e2e8f0;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-mic:hover {
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
+      background: #1b3346;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-mic.is-rec {
+      background: rgba(225, 29, 72, 0.2);
+      border-color: #fb7185;
+      color: #fda4af;
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-send {
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
+    html[data-zx-theme="dark"] .zxd-tour-qa-send:hover {
+      background: var(--zx-g-primary, #06bcd3);
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: #06212c;
+    }
 
     .zxd-tour-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #e5edf5;
+      padding-top: 12px;
+      border-top: 1px solid #eef2f7;
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .zxd-tour-foot { border-top-color: #22384a; }
@@ -2707,8 +2817,8 @@
     .zxd-tour-card.is-arrow-top .zxd-tour-caret {
       display: block;
       top: -8px;
-      border-top: 2px solid #06bcd3;
-      border-left: 2px solid #06bcd3;
+      border-top: 2px solid var(--zx-g-primary, #06bcd3);
+      border-left: 2px solid var(--zx-g-primary, #06bcd3);
     }
     .zxd-tour-card.is-arrow-left .zxd-tour-caret {
       display: block;
@@ -2739,13 +2849,13 @@
       border-radius: 999px;
       background: #cbd5e1;
       cursor: pointer;
-      transition: width 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, transform 0.12s ease;
     }
     .zxd-tour-dot:hover { background: #64748b; transform: scale(1.15); }
     html[data-zx-theme="dark"] .zxd-tour-dot { background: #2b465c; }
     html[data-zx-theme="dark"] .zxd-tour-dot:hover { background: #4c7391; }
-    .zxd-tour-dot.is-on { width: 16px; background: #06bcd3; }
-    .zxd-tour-dot.is-on:hover { background: #06bcd3; transform: none; }
+    .zxd-tour-dot.is-on { width: 16px; background: var(--zx-g-primary, #06bcd3); }
+    .zxd-tour-dot.is-on:hover { background: var(--zx-g-primary, #06bcd3); transform: none; }
     .zxd-tour-khint {
       font-size: 10.5px;
       font-weight: 700;
@@ -2757,50 +2867,63 @@
     .zxd-tour-btns {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       flex-shrink: 0;
     }
     .zxd-tour-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 32px;
-      min-width: 64px;
-      padding: 0 12px;
-      border-radius: 9px;
+      gap: 5px;
+      height: 38px;
+      min-width: 74px;
+      padding: 0 15px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: #334155;
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       line-height: 1;
       white-space: nowrap;
       box-sizing: border-box;
       cursor: pointer;
       transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
     }
-    .zxd-tour-btn:hover { border-color: #06bcd3; color: #0369a1; background: #f0fbfe; }
+    .zxd-tour-btn:hover {
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: var(--zx-g-soft-txt, #0369a1);
+      background: var(--zx-g-soft-bg, #e6f9fc);
+    }
     .zxd-tour-btn.is-pri {
-      background: #06bcd3;
-      border-color: #089eb2;
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border-color: var(--zx-g-primary, #06bcd3);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .zxd-tour-btn.is-pri:hover {
+      background: var(--zx-g-primary, #06bcd3);
+      border-color: var(--zx-g-primary, #06bcd3);
       color: #ffffff;
     }
-    .zxd-tour-btn.is-pri:hover { background: #089eb2; color: #ffffff; }
     html[data-zx-theme="dark"] .zxd-tour-btn {
       background: #162b3b;
-      border-color: #2b465c;
-      color: #cbd5e1;
+      border-color: #2b475d;
+      color: #e2e8f0;
     }
     html[data-zx-theme="dark"] .zxd-tour-btn:hover {
       background: #1e3a4f;
-      border-color: #67e8f9;
-      color: #67e8f9;
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     html[data-zx-theme="dark"] .zxd-tour-btn.is-pri {
-      background: #06bcd3;
-      border-color: #06bcd3;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
+    html[data-zx-theme="dark"] .zxd-tour-btn.is-pri:hover {
+      background: var(--zx-g-primary, #06bcd3);
+      border-color: var(--zx-g-primary, #06bcd3);
       color: #06212c;
     }
 
@@ -3600,14 +3723,8 @@
       <span id="zxd-tour-caret" class="zxd-tour-caret" aria-hidden="true"></span>
       <div class="zxd-tour-top">
         <div class="zxd-tour-top-l">
-          <span class="zxd-tour-vera-badge" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none">
-              <path d="M9 12.5C15.5 11.8 20.4 14.5 23.6 21.8L31.4 40.6C32.2 42.5 31.6 45 29.8 47.4L26.8 51.2C23.5 47.8 20.6 42.8 18.2 36.8L9 12.5Z" fill="#06bcd3"/>
-              <path d="M55 12.5C48.5 11.8 43.6 14.5 40.4 21.8L32.8 40.2C31.2 44.2 29.1 47.6 26.8 51.2C28.4 53.2 30.2 54.4 32 54.4C35.8 54.4 39.2 51.2 42.4 44.2L55 12.5Z" fill="#0284c7"/>
-              <path d="M32 12.2C33.8 20.8 36.4 23.4 45 25.2C36.4 27 33.8 29.6 32 38.2C30.2 29.6 27.6 27 19 25.2C27.6 23.4 30.2 20.8 32 12.2Z" fill="#f59e0b"/>
-            </svg>
-          </span>
-          <span id="zxd-tour-kicker" class="zxd-tour-kicker">Step 1 of 9</span>
+          <span class="zxd-tour-dot-ico" aria-hidden="true"></span>
+          <span id="zxd-tour-kicker" class="zxd-tour-kicker">1 / 9</span>
         </div>
         <div class="zxd-tour-top-acts">
           <div class="zxd-tour-vseg" role="group" aria-label="Vera voice narration controls">
@@ -3623,8 +3740,8 @@
         <div id="zxd-tour-qa" class="zxd-tour-qa">
           <button type="button" id="zxd-tour-qa-trig" class="zxd-tour-qa-trig" aria-expanded="false">
             <span class="zxd-tour-qa-trigl">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"></polygon></svg>
-              <span id="zxd-tour-qa-trig-lbl">Ask Vera a follow-up question</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <span id="zxd-tour-qa-trig-lbl">Ask Vera about this</span>
             </span>
             <svg class="zxd-tour-qa-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
@@ -3638,9 +3755,11 @@
             </div>
             <form id="zxd-tour-qa-form" class="zxd-tour-qa-form">
               <input type="text" id="zxd-tour-qa-in" class="zxd-tour-qa-in" maxlength="220" autocomplete="off" placeholder="Ask Vera about this step..." />
-              <button type="submit" id="zxd-tour-qa-send" class="zxd-tour-qa-send">
-                <span>Ask</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              <button type="button" id="zxd-tour-qa-mic" class="zxd-tour-qa-mic" title="Speak your follow-up question to Vera" aria-label="Speak your follow-up question">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              </button>
+              <button type="submit" id="zxd-tour-qa-send" class="zxd-tour-qa-send" title="Send question to Vera" aria-label="Send question">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
               </button>
             </form>
           </div>
@@ -5076,6 +5195,17 @@
         }
         if (st.theme === "dark" || st.theme === "light") {
           const tMode = st.themeMode || st.theme || "light";
+          if (st.brandTokens && typeof st.brandTokens === "object") {
+            const btKey = JSON.stringify(st.brandTokens);
+            if (prevShellSync.brandKey !== btKey) {
+              prevShellSync.brandKey = btKey;
+              Object.keys(st.brandTokens).forEach((k) => {
+                if (k.startsWith("--zx-g-") && typeof st.brandTokens[k] === "string") {
+                  document.documentElement.style.setProperty(k, st.brandTokens[k]);
+                }
+              });
+            }
+          }
           const tKey = st.theme + "|" + tMode;
           if (prevShellSync.themeKey !== tKey) {
             prevShellSync.themeKey = tKey;
@@ -5692,6 +5822,7 @@
       const tourQaPlay = document.getElementById("zxd-tour-qa-play");
       const tourQaForm = document.getElementById("zxd-tour-qa-form");
       const tourQaIn = document.getElementById("zxd-tour-qa-in");
+      const tourQaMic = document.getElementById("zxd-tour-qa-mic");
       const tourQaSend = document.getElementById("zxd-tour-qa-send");
 
       let tourActive = false;
@@ -5725,6 +5856,168 @@
       let tourLastAnswerAudio = "";
 
       const TOUR_ICO_VOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+      const TOUR_ICO_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>';
+      const TOUR_ICO_STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
+      const TOUR_CHIP_ARR = '<svg class="zxd-tour-chip-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+
+      // Native 16 kHz Mono PCM WAV Mic Recorder for Spotlight Tour Follow-Ups (works offline from Google Speech keys in Electron!)
+      let tourMicRec = false;
+      let tourMicStream = null;
+      let tourMicCtx = null;
+      let tourMicSrc = null;
+      let tourMicProc = null;
+      let tourMicGain = null;
+      let tourMicChunks = [];
+      let tourMicRate = 48000;
+      let tourMicSec = 0;
+      let tourMicTimer = null;
+
+      function encodeTourPcm16kWavBase64(chunks, inputRate) {
+        let total = 0;
+        for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+        const sr = (inputRate && inputRate >= 8000) ? inputRate : 48000;
+        if (total < Math.floor(sr * 0.28)) return "";
+        const merged = new Float32Array(total);
+        let off = 0;
+        for (let i = 0; i < chunks.length; i++) { merged.set(chunks[i], off); off += chunks[i].length; }
+        const targetRate = 16000;
+        const ratio = sr / targetRate;
+        const outLen = Math.max(1, Math.floor(total / ratio));
+        const pcm = new Int16Array(outLen);
+        let maxAbs = 0;
+        for (let i = 0; i < outLen; i++) {
+          const pos = i * ratio;
+          const idx = Math.floor(pos);
+          const frac = pos - idx;
+          const s0 = merged[idx] || 0;
+          const s1 = merged[Math.min(total - 1, idx + 1)] || s0;
+          const v = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+          if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+          pcm[i] = v < 0 ? Math.round(v * 0x8000) : Math.round(v * 0x7fff);
+        }
+        if (maxAbs < 0.008) return "";
+        const buf = new ArrayBuffer(44 + outLen * 2);
+        const dv = new DataView(buf);
+        const ws = (o, s) => { for (let k = 0; k < s.length; k++) dv.setUint8(o + k, s.charCodeAt(k)); };
+        ws(0, "RIFF");
+        dv.setUint32(4, 36 + outLen * 2, true);
+        ws(8, "WAVE");
+        ws(12, "fmt ");
+        dv.setUint32(16, 16, true);
+        dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true);
+        dv.setUint32(24, targetRate, true);
+        dv.setUint32(28, targetRate * 2, true);
+        dv.setUint16(32, 2, true);
+        dv.setUint16(34, 16, true);
+        ws(36, "data");
+        dv.setUint32(40, outLen * 2, true);
+        for (let i = 0; i < outLen; i++) dv.setInt16(44 + i * 2, pcm[i], true);
+        const u8 = new Uint8Array(buf);
+        let bin = "";
+        const chunkSz = 0x8000;
+        for (let i = 0; i < u8.length; i += chunkSz) {
+          bin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + chunkSz)));
+        }
+        return btoa(bin);
+      }
+
+      function updateTourMicUi() {
+        if (!tourQaMic) return;
+        tourQaMic.classList.toggle("is-rec", tourMicRec);
+        if (tourMicRec) {
+          tourQaMic.innerHTML = TOUR_ICO_STOP + "<span>0:" + (tourMicSec < 10 ? "0" : "") + tourMicSec + "</span>";
+          tourQaMic.title = "Recording... click to stop and send to Vera";
+          tourQaMic.setAttribute("aria-label", "Stop recording and send");
+        } else {
+          tourQaMic.innerHTML = TOUR_ICO_MIC;
+          tourQaMic.title = "Speak your follow-up question to Vera";
+          tourQaMic.setAttribute("aria-label", "Speak your follow-up question");
+        }
+      }
+
+      function stopTourMic(cancelOnly) {
+        const wasRec = tourMicRec;
+        const captured = tourMicChunks.slice();
+        const rate = tourMicRate;
+        tourMicRec = false;
+        tourMicChunks = [];
+        tourMicSec = 0;
+        if (tourMicTimer) { clearInterval(tourMicTimer); tourMicTimer = null; }
+        try { if (tourMicProc) { tourMicProc.onaudioprocess = null; tourMicProc.disconnect(); } } catch (_) {}
+        try { if (tourMicSrc) tourMicSrc.disconnect(); } catch (_) {}
+        try { if (tourMicGain) tourMicGain.disconnect(); } catch (_) {}
+        try { if (tourMicCtx) tourMicCtx.close(); } catch (_) {}
+        try { if (tourMicStream) tourMicStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+        tourMicProc = null; tourMicSrc = null; tourMicGain = null; tourMicCtx = null; tourMicStream = null;
+        updateTourMicUi();
+        if (!wasRec || cancelOnly || !tourActive) return;
+        const b64 = encodeTourPcm16kWavBase64(captured, rate);
+        if (!b64) {
+          if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-err";
+          if (tourQaAnsTxt) tourQaAnsTxt.textContent = tourLang === "tl"
+            ? "Walang narinig na boses. I-click ang mic, magsalita nang malinaw, at i-click ulit para i-send."
+            : "No speech detected. Click the mic, speak clearly, then click again to send.";
+          requestAnimationFrame(() => positionTourCard());
+          return;
+        }
+        askVeraOnTourStep("", { audioBase64: b64, audioMime: "audio/wav" });
+      }
+
+      async function startTourMic() {
+        if (tourMicRec || tourQaBusy || !tourActive) return;
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-err";
+          if (tourQaAnsTxt) tourQaAnsTxt.textContent = "Microphone access is unavailable on this device.";
+          return;
+        }
+        stopTourVoice();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+          if (!tourActive) { stream.getTracks().forEach((t) => t.stop()); return; }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AC();
+          if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+            await ctx.resume().catch(() => {});
+          }
+          const src = ctx.createMediaStreamSource(stream);
+          const proc = ctx.createScriptProcessor(2048, 1, 1);
+          const gain = ctx.createGain();
+          gain.gain.value = 0.00001;
+          tourMicStream = stream;
+          tourMicCtx = ctx;
+          tourMicSrc = src;
+          tourMicProc = proc;
+          tourMicGain = gain;
+          tourMicRate = ctx.sampleRate || 48000;
+          tourMicChunks = [];
+          tourMicSec = 0;
+          tourMicRec = true;
+          proc.onaudioprocess = (ev) => {
+            if (!tourMicRec) return;
+            const d = ev.inputBuffer.getChannelData(0);
+            if (d && d.length) tourMicChunks.push(new Float32Array(d));
+          };
+          src.connect(proc);
+          proc.connect(gain);
+          gain.connect(ctx.destination);
+          updateTourMicUi();
+          tourMicTimer = setInterval(() => {
+            if (!tourMicRec) return;
+            tourMicSec++;
+            updateTourMicUi();
+            if (tourMicSec >= 15) stopTourMic(false);
+          }, 1000);
+        } catch (err) {
+          stopTourMic(true);
+          if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-err";
+          const em = (err && err.name === "NotAllowedError")
+            ? "Microphone permission was denied. Allow mic access in OS settings and try again."
+            : "Could not access microphone. Check your audio input device and try again.";
+          if (tourQaAnsTxt) tourQaAnsTxt.textContent = em;
+          requestAnimationFrame(() => positionTourCard());
+        }
+      }
       const TOUR_ICO_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
       const TOUR_WAVE_HTML = '<span class="zxd-tour-wave" aria-hidden="true"><i></i><i></i><i></i></span>';
 
@@ -5733,7 +6026,7 @@
           tourLangBtn.textContent = tourLang === "tl" ? "Taglish" : "EN";
         }
         if (tourQaTrigLbl) {
-          tourQaTrigLbl.textContent = tourLang === "tl" ? "Magtanong kay Vera tungkol dito" : "Ask Vera a follow-up question";
+          tourQaTrigLbl.textContent = tourLang === "tl" ? "Magtanong kay Vera tungkol dito" : "Ask Vera about this";
         }
         if (tourQaIn) {
           tourQaIn.placeholder = tourLang === "tl" ? "Magtanong kay Vera tungkol sa step na ito..." : "Ask Vera about this step...";
@@ -6069,7 +6362,7 @@
       function positionTourCard() {
         if (!tourActive || !tourCard) return;
         const { rx, ry, rw, rh, zone } = tourLastRect;
-        const cw = Math.min(420, window.innerWidth - 32);
+        const cw = Math.min(440, window.innerWidth - 32);
         const ch = Math.min(tourCard.offsetHeight || 240, window.innerHeight - 76);
         let cx = rx;
         let cy = ry + rh + 16;
@@ -6122,16 +6415,20 @@
             const b = document.createElement("button");
             b.type = "button";
             b.className = "zxd-tour-qa-chip";
-            b.textContent = qTxt;
+            const sp = document.createElement("span");
+            sp.textContent = qTxt;
+            b.appendChild(sp);
+            b.insertAdjacentHTML("beforeend", TOUR_CHIP_ARR);
             b.addEventListener("click", () => askVeraOnTourStep(qTxt));
             tourQaChips.appendChild(b);
           });
         }
       }
 
-      async function askVeraOnTourStep(rawQ) {
+      async function askVeraOnTourStep(rawQ, voicePayload) {
         const q = String(rawQ || "").trim();
-        if (!q || tourQaBusy || !tourActive) return;
+        const hasAudio = !!(voicePayload && voicePayload.audioBase64);
+        if ((!q && !hasAudio) || tourQaBusy || !tourActive) return;
         const steps = buildTourSteps();
         const step = steps[tourStepIdx];
         if (!step) return;
@@ -6141,9 +6438,14 @@
         if (tourQaTrig) tourQaTrig.setAttribute("aria-expanded", "true");
         tourQaBusy = true;
         if (tourQaSend) tourQaSend.disabled = true;
+        if (tourQaMic) tourQaMic.disabled = true;
         if (tourQaPlay) tourQaPlay.style.display = "none";
         if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show is-loading";
-        if (tourQaAnsTxt) tourQaAnsTxt.textContent = tourLang === "tl" ? "Nag-iisip si Vera..." : "Vera is thinking...";
+        if (tourQaAnsTxt) {
+          tourQaAnsTxt.textContent = hasAudio
+            ? (tourLang === "tl" ? "Pinapakinggan at iniisip ni Vera..." : "Vera is listening and thinking...")
+            : (tourLang === "tl" ? "Nag-iisip si Vera..." : "Vera is thinking...");
+        }
         requestAnimationFrame(() => positionTourCard());
 
         const plainDesc = (tourDesc && tourDesc.textContent) ? tourDesc.textContent.trim() : step.title;
@@ -6151,13 +6453,18 @@
           if (typeof api.tourAsk !== "function") {
             throw new Error("Ask Vera is unavailable in this session.");
           }
-          const res = await api.tourAsk({
+          const reqPayload = {
             stepTitle: step.title,
             stepDesc: plainDesc,
             question: q,
             lang: tourLang,
             wantTts: tourVoiceOn
-          });
+          };
+          if (hasAudio) {
+            reqPayload.audioBase64 = voicePayload.audioBase64;
+            reqPayload.audioMime = voicePayload.audioMime || "audio/wav";
+          }
+          const res = await api.tourAsk(reqPayload);
           if (!tourActive) return;
           if (res && res.ok && res.answer) {
             tourLastAnswer = String(res.answer);
@@ -6165,6 +6472,12 @@
             if (tourQaAns) tourQaAns.className = "zxd-tour-qa-ans is-show";
             if (tourQaAnsTxt) {
               tourQaAnsTxt.innerHTML = "";
+              if (res.heard_transcript) {
+                const hEl = document.createElement("span");
+                hEl.className = "zxd-tour-qa-heard";
+                hEl.textContent = 'You: "' + String(res.heard_transcript) + '"';
+                tourQaAnsTxt.appendChild(hEl);
+              }
               const stEl = document.createElement("strong");
               stEl.textContent = "Vera: ";
               tourQaAnsTxt.appendChild(stEl);
@@ -6199,6 +6512,7 @@
         } finally {
           tourQaBusy = false;
           if (tourQaSend) tourQaSend.disabled = false;
+          if (tourQaMic) tourQaMic.disabled = false;
           requestAnimationFrame(() => positionTourCard());
         }
       }
@@ -6250,7 +6564,8 @@
         tourRing.style.width = rw + "px";
         tourRing.style.height = rh + "px";
 
-        tourKicker.textContent = "Step " + (tourStepIdx + 1) + " of " + steps.length;
+        stopTourMic(true);
+        tourKicker.textContent = (tourStepIdx + 1) + " / " + steps.length;
         tourTitle.textContent = step.title;
         tourDesc.innerHTML = step.html;
         tourPrev.style.display = tourStepIdx === 0 ? "none" : "inline-flex";
@@ -6292,6 +6607,7 @@
       }
 
       function closeTourUi(markDone) {
+        stopTourMic(true);
         stopTourVoice();
         tourActive = false;
         document.body.classList.remove("is-tour-open");
@@ -6348,9 +6664,16 @@
           });
         });
       }
+      if (tourQaMic) {
+        tourQaMic.addEventListener("click", () => {
+          if (tourMicRec) stopTourMic(false);
+          else startTourMic();
+        });
+      }
       if (tourQaForm) {
         tourQaForm.addEventListener("submit", (ev) => {
           ev.preventDefault();
+          if (tourMicRec) { stopTourMic(false); return; }
           const v = tourQaIn ? tourQaIn.value.trim() : "";
           if (v) askVeraOnTourStep(v);
         });
@@ -6423,6 +6746,7 @@
             document.body.classList.add("is-tour-open");
             requestAnimationFrame(() => renderTourStep());
           } else {
+            stopTourMic(true);
             stopTourVoice();
             tourActive = false;
             document.body.classList.remove("is-tour-open");
