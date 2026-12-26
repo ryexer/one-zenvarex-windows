@@ -148,7 +148,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
       ipcRenderer.on("zx-play-chime", (_ev, data) => cb(data));
     },
     toggleNotifPanel: (anchor) => ipcRenderer.send("zx-notif-panel-toggle", anchor || null),
-    closeNotifPanel: () => ipcRenderer.send("zx-notif-panel-dismiss"),
+    toggleFocusMute: () => ipcRenderer.send("zx-toggle-focus-mute"),
     openAlertTarget: () => ipcRenderer.send("zx-chat-alert-open-target"),
     dismissChatAlert: () => ipcRenderer.send("zx-chat-alert-dismiss"),
     setChatAlertHover: (hovered) => ipcRenderer.send("zx-chat-alert-hover", !!hovered),

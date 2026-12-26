@@ -586,9 +586,10 @@
       <div id="np-list" class="np-list" role="list"></div>
 
       <footer class="np-foot">
-        <button type="button" id="np-mute-btn" class="np-fbtn" title="Silence chimes &amp; OS pop-ups during live classes">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-          <span id="np-mute-lbl">Focus Mute</span>
+        <button type="button" id="np-mute-btn" class="np-fbtn" aria-pressed="false" title="Click to silence chimes &amp; OS pop-ups during live classes">
+          <svg id="np-mute-ico-on" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <svg id="np-mute-ico-off" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          <span id="np-mute-lbl">Focus Mute: OFF</span>
         </button>
         <span id="np-sync-meta" class="np-sync-meta">Live sync</span>
         <button type="button" id="np-settings-btn" class="np-fbtn" title="Open Desktop Notification Settings">
@@ -613,6 +614,8 @@
       const muteBar = document.getElementById("np-mute-bar");
       const unmuteBtn = document.getElementById("np-unmute");
       const muteBtn = document.getElementById("np-mute-btn");
+      const muteIcoOn = document.getElementById("np-mute-ico-on");
+      const muteIcoOff = document.getElementById("np-mute-ico-off");
       const muteLbl = document.getElementById("np-mute-lbl");
       const syncMetaEl = document.getElementById("np-sync-meta");
       const settingsBtn = document.getElementById("np-settings-btn");
@@ -706,7 +709,13 @@
         const muted = !!curState.focusMute;
         muteBar.classList.toggle("is-show", muted);
         muteBtn.classList.toggle("is-muted", muted);
-        muteLbl.textContent = muted ? "Focus Mute: ON" : "Focus Mute";
+        muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+        muteBtn.title = muted
+          ? "Focus Mute is ON — click to unmute chimes & pop-ups"
+          : "Focus Mute is OFF — click to silence chimes & OS pop-ups";
+        if (muteIcoOn) muteIcoOn.style.display = muted ? "none" : "";
+        if (muteIcoOff) muteIcoOff.style.display = muted ? "" : "none";
+        muteLbl.textContent = muted ? "Focus Mute: ON" : "Focus Mute: OFF";
         if (syncMetaEl) syncMetaEl.textContent = fmtSyncMeta(Number(curState.lastPollAt || 0));
 
         const counts = { all: items.length, proof: 0, queue: 0, chat: 0 };
@@ -803,6 +812,12 @@
         }
         render();
       });
+
+      setInterval(() => {
+        if (syncMetaEl && curState && curState.lastPollAt) {
+          syncMetaEl.textContent = fmtSyncMeta(Number(curState.lastPollAt || 0));
+        }
+      }, 15000);
 
       api.ready();
     })();

@@ -1060,7 +1060,7 @@ function updateAllViewBounds() {
     try { splitResizeView.setBounds(rect); } catch (_) {}
   }
   if (notifPanelOpen && notifPanelView && !settingsOpen && !shortcutsOpen && !tourOpen) {
-    try { mainWindow.contentView.addChildView(notifPanelView); } catch (_) {}
+    repositionNotifPanel();
   }
 }
 
@@ -2077,6 +2077,50 @@ function ensureNotifPanelView() {
   return notifPanelView;
 }
 
+function computeNotifPanelBounds() {
+  const [cw, ch] = mainWindow.getContentSize();
+  const panelW = Math.min(380, Math.max(300, cw - 20));
+  const topY = mainWindow.isFullScreen() ? 6 : TOPBAR_HEIGHT;
+  const maxAvailH = Math.max(260, ch - topY - 14);
+  const panelH = Math.min(490, maxAvailH);
+  let rightEdge = cw - 140;
+  if (notifPanelAnchor && isFinite(Number(notifPanelAnchor.right))) {
+    const aW = Number(notifPanelAnchor.winWidth || 0);
+    // Keep anchor locked relative to the right edge even after window resize or maximize!
+    if (aW > 0 && Math.abs(cw - aW) > 2) {
+      const offsetFromRight = aW - Math.round(Number(notifPanelAnchor.right));
+      rightEdge = cw - offsetFromRight + 10;
+    } else {
+      rightEdge = Math.round(Number(notifPanelAnchor.right)) + 10;
+    }
+  }
+  const panelX = Math.max(8, Math.min(cw - panelW - 8, rightEdge - panelW));
+  const panelY = Math.max(4, Math.min(ch - panelH - 8, topY));
+  return { x: panelX, y: panelY, width: panelW, height: panelH };
+}
+
+function repositionNotifPanel() {
+  if (!notifPanelOpen || !notifPanelView || !mainWindow || mainWindow.isDestroyed()) return;
+  if (settingsOpen || shortcutsOpen || tourOpen) return;
+  try {
+    mainWindow.contentView.addChildView(notifPanelView);
+    notifPanelView.setBounds(computeNotifPanelBounds());
+    notifPanelView.setVisible(true);
+  } catch (_) {}
+}
+
+function setFocusMuteState(nextMuted, showToast) {
+  appState.focusMute = !!nextMuted;
+  broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
+  saveAppState();
+  if (typeof trayRebuildFn === "function") trayRebuildFn();
+  pushNotifPanelState(false);
+  pushShellState();
+  if (showToast !== false) {
+    sendHudToast(appState.focusMute ? "Focus Mute ON — chimes & pop-ups silenced" : "Focus Mute OFF — live alerts resumed");
+  }
+}
+
 function openNotifPanel(anchor) {
   if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen || tourOpen) {
     hideNotifPanel(true);
@@ -2091,18 +2135,8 @@ function openNotifPanel(anchor) {
     pushShellState();
     return;
   }
-  const [cw, ch] = mainWindow.getContentSize();
-  const panelW = Math.min(376, Math.max(300, cw - 20));
-  const topY = mainWindow.isFullScreen() ? 6 : TOPBAR_HEIGHT;
-  const maxAvailH = Math.max(260, ch - topY - 14);
-  const panelH = Math.min(486, maxAvailH);
-  const rightEdge = (notifPanelAnchor && isFinite(Number(notifPanelAnchor.right)))
-    ? Math.round(Number(notifPanelAnchor.right)) + 10
-    : (cw - 140);
-  const panelX = Math.max(8, Math.min(cw - panelW - 8, rightEdge - panelW));
-  const panelY = Math.max(4, Math.min(ch - panelH - 8, topY));
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
-  view.setBounds({ x: panelX, y: panelY, width: panelW, height: panelH });
+  view.setBounds(computeNotifPanelBounds());
   notifPanelLastUsed = Date.now();
   notifOpenedAt = Date.now();
   view.setVisible(true);
@@ -4645,7 +4679,7 @@ function openPopoutChatWindow(opts) {
         } catch (_) {}
         const m = JSON.stringify(appState.themeMode || appState.theme || "light");
         const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
-        const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
+        const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute) ? "1" : "0";
         const lUri = JSON.stringify(logoDataUrl);
         wc.executeJavaScript(`(function(){try{document.documentElement.classList.add("zx-is-electron");document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";b.appendChild(img);b.appendChild(t);document.body.insertBefore(b,document.body.firstChild);}window.dispatchEvent(new Event("resize"));setTimeout(function(){window.dispatchEvent(new Event("resize"));},120);}catch(_){}})()`, false).catch(() => {});
       }
@@ -4714,7 +4748,7 @@ function popOutRouteWindow(routeKey) {
     if (isPrimarySiteUrl(curUrl)) {
       const m = JSON.stringify(appState.themeMode || appState.theme || "light");
       const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
-      const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false) ? "1" : "0";
+      const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute) ? "1" : "0";
       wc.executeJavaScript(`(function(){try{document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");}catch(_){}})()`, false).catch(() => {});
     }
   });
@@ -5304,7 +5338,6 @@ function createTabView(tabKey, overrideUrl) {
     if (input && input.type === "mouseDown") {
       markPaneFocused();
       if (splitMenuOpen) hideSplitMenu(true);
-      if (notifPanelOpen && (Date.now() - notifOpenedAt > 220)) hideNotifPanel(true);
     }
   });
   armRevealGuard(tabKey);
@@ -5759,7 +5792,7 @@ function configureSession(ses) {
       const r = resolveThemeFromMode(m);
       applyShellTheme(r, m);
       broadcastThemeToTabs(m, r, null);
-      broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+      broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
     }
   });
 
@@ -6203,9 +6236,17 @@ function createTray() {
         checked: appState.desktopNotifications !== false,
         click: (mi) => {
           appState.desktopNotifications = mi.checked;
-          broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+          broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
           saveAppState();
           pushShellState();
+        }
+      },
+      {
+        label: "Focus Mute (Silence Alerts)",
+        type: "checkbox",
+        checked: !!appState.focusMute,
+        click: (mi) => {
+          setFocusMuteState(mi.checked, true);
         }
       },
       {
@@ -6352,17 +6393,20 @@ function createWindow(startHidden) {
   const refreshBounds = () => {
     hideSplitTip();
     hideSplitMenu(false);
-    hideNotifPanel(false);
     updateAllViewBounds();
+    if (notifPanelOpen) repositionNotifPanel();
     pushShellState();
-    setTimeout(updateAllViewBounds, 60);
+    setTimeout(() => {
+      updateAllViewBounds();
+      if (notifPanelOpen) repositionNotifPanel();
+    }, 60);
   };
   let resizePushTimer = null;
   mainWindow.on("resize", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
-    if (notifPanelOpen) hideNotifPanel(true);
     updateAllViewBounds();
+    if (notifPanelOpen) repositionNotifPanel();
     if (splitTab && !resizePushTimer) {
       resizePushTimer = setTimeout(() => {
         resizePushTimer = null;
@@ -6373,7 +6417,6 @@ function createWindow(startHidden) {
   mainWindow.on("move", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
-    if (notifPanelOpen) hideNotifPanel(true);
   });
   mainWindow.on("minimize", () => resetTransientSplitUI(true));
   mainWindow.on("maximize", refreshBounds);
@@ -6394,13 +6437,6 @@ function createWindow(startHidden) {
     shortcutCaptureActive = false;
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
-    if (notifPanelOpen && (Date.now() - notifOpenedAt > 450)) {
-      setTimeout(() => {
-        if (notifPanelOpen && (Date.now() - notifOpenedAt > 450) && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
-          hideNotifPanel(true);
-        }
-      }, 160);
-    }
     if (!splitDragActive) return;
     setTimeout(() => {
       if (splitDragActive && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
@@ -7111,11 +7147,11 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
   if (patch.startupRoute === "home" || patch.startupRoute === "app") appState.startupRoute = patch.startupRoute;
   if (typeof patch.desktopNotifications === "boolean") {
     appState.desktopNotifications = patch.desktopNotifications;
-    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
   }
   if (typeof patch.liveChatAlerts === "boolean") {
     appState.liveChatAlerts = patch.liveChatAlerts;
-    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false);
+    broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
   }
   if (typeof patch.classReminders === "boolean") appState.classReminders = patch.classReminders;
   if (typeof patch.minimizeToTray === "boolean") appState.minimizeToTray = patch.minimizeToTray;
@@ -7234,9 +7270,9 @@ ipcMain.on("zx-notif-panel-toggle", (ev, anchor) => {
   toggleNotifPanel(anchor && typeof anchor === "object" ? anchor : null);
 });
 
-ipcMain.on("zx-notif-panel-dismiss", (ev) => {
+ipcMain.on("zx-toggle-focus-mute", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  if (notifPanelOpen && (Date.now() - notifOpenedAt > 220)) hideNotifPanel(true);
+  setFocusMuteState(!appState.focusMute, true);
 });
 
 ipcMain.on("zx-notif-panel-ready", (ev) => {
@@ -7274,11 +7310,7 @@ ipcMain.on("zx-notif-panel-mark-read", (ev) => {
 
 ipcMain.on("zx-notif-panel-toggle-mute", (ev) => {
   if (!isTrustedNotifPanelEvent(ev)) return;
-  appState.focusMute = !appState.focusMute;
-  saveAppState();
-  pushNotifPanelState(false);
-  pushShellState();
-  sendHudToast(appState.focusMute ? "Focus Mode ON — sounds & pop-ups muted" : "Focus Mode OFF — live alerts resumed");
+  setFocusMuteState(!appState.focusMute, true);
 });
 
 ipcMain.on("zx-notif-panel-open-settings", (ev) => {

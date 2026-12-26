@@ -193,8 +193,14 @@
       color: #67e8f9 !important;
     }
     .zxd-notif-tbtn.is-muted {
+      background: rgba(245, 158, 11, 0.16) !important;
       color: #fcd34d !important;
-      border-color: rgba(251, 191, 36, 0.36) !important;
+      border-color: rgba(251, 191, 36, 0.48) !important;
+    }
+    .zxd-notif-tbtn.is-active.is-muted {
+      background: rgba(245, 158, 11, 0.24) !important;
+      border-color: rgba(251, 191, 36, 0.65) !important;
+      color: #fde68a !important;
     }
     .zxd-top-notif-badge {
       position: absolute;
@@ -3233,7 +3239,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.4.5</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.3</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3997,7 +4003,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.2 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.3 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4822,17 +4828,18 @@
       if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
       if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
       if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
-      if (btnNotif) btnNotif.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (typeof api.toggleNotifPanel !== "function") return;
-        const r = btnNotif.getBoundingClientRect();
-        api.toggleNotifPanel({ right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) });
-      });
-      document.addEventListener("mousedown", (ev) => {
-        if (!btnNotif || !btnNotif.classList.contains("is-active")) return;
-        if (ev.target && ev.target.closest && ev.target.closest("#btn-notif")) return;
-        if (typeof api.closeNotifPanel === "function") api.closeNotifPanel();
-      });
+      if (btnNotif) {
+        btnNotif.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (typeof api.toggleNotifPanel !== "function") return;
+          const r = btnNotif.getBoundingClientRect();
+          api.toggleNotifPanel({ right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left), winWidth: window.innerWidth });
+        });
+        btnNotif.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          if (typeof api.toggleFocusMute === "function") api.toggleFocusMute();
+        });
+      }
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnSettings.addEventListener("click", () => api.toggleSettings());
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
@@ -5355,7 +5362,7 @@
           topNotifBadge.classList.toggle("is-amber", nMuted && nUnseen > 0);
           const scN = (st.settings && Array.isArray(st.settings.shortcuts)) ? st.settings.shortcuts.find((x) => x.id === "toggleNotif") : null;
           const scNTxt = scN ? scN.display : "Ctrl+Shift+N";
-          btnNotif.title = "Notifications (" + scNTxt + ")" + (nUnseen > 0 ? (" · " + nUnseen + " new") : (nTotal > 0 ? (" · " + nTotal + " pending") : " · All caught up")) + (nMuted ? " · Focus Mute ON" : "");
+          btnNotif.title = "Notifications (" + scNTxt + ")" + (nUnseen > 0 ? (" · " + nUnseen + " new") : (nTotal > 0 ? (" · " + nTotal + " pending") : " · All caught up")) + (nMuted ? " · Focus Mute ON (Right-click to unmute)" : " · Right-click to mute");
         }
         if (splitSel) {
           splitSel.classList.toggle("is-open", splitMenuIsOpen);
