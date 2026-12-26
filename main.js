@@ -3668,8 +3668,14 @@ function formatUpdaterError(err) {
 }
 
 function setUpdateState(patch) {
+  const prevStatus = updateState.status;
+  const prevPctBucket = Math.floor((Number(updateState.percent) || 0) / 20);
   updateState = Object.assign({}, updateState, patch || {});
   pushShellState();
+  const nextPctBucket = Math.floor((Number(updateState.percent) || 0) / 20);
+  if (typeof trayRebuildFn === "function" && (updateState.status !== prevStatus || (updateState.status === "downloading" && nextPctBucket !== prevPctBucket))) {
+    trayRebuildFn();
+  }
 }
 
 let fallbackCheckInFlight = false;
@@ -6248,13 +6254,25 @@ function createTray() {
     const qvLbl = formatShortcutForDisplay(scMap.quickVera || "CommandOrControl+Alt+V");
     const chatLbl = formatShortcutForDisplay(scMap.popoutChat || "CommandOrControl+Shift+C");
     const setLbl = formatShortcutForDisplay(scMap.openSettings || "CommandOrControl+,");
+
+    let updTrayLbl = "Check for Updates";
+    if (updateState.status === "checking") {
+      updTrayLbl = "Checking for Updates...";
+    } else if (updateState.status === "downloading") {
+      updTrayLbl = `Downloading Update (${Math.round(Number(updateState.percent) || 0)}%)...`;
+    } else if (updateState.status === "downloaded") {
+      updTrayLbl = `Install Update & Restart${updateState.version ? ` (v${updateState.version})` : ""}`;
+    } else if (updateState.status === "available") {
+      updTrayLbl = `Update Available${updateState.version ? ` (v${updateState.version})` : ""}`;
+    }
+
     const menu = Menu.buildFromTemplate([
-      { label: "Open One Zenvarex", click: () => showAndFocusMain() },
-      { label: `Pop Out Live Chat (${chatLbl})`, click: () => openPopoutChatWindow({}) },
-      { label: `Quick Vera Launcher (${qvLbl})`, click: () => toggleQuickVeraWindow(true) },
+      { label: "Open", click: () => showAndFocusMain() },
+      { label: `Live Chat (${chatLbl})`, click: () => openPopoutChatWindow({}) },
+      { label: `Quick Vera (${qvLbl})`, click: () => toggleQuickVeraWindow(true) },
       { type: "separator" },
       {
-        label: "Workspace Profile",
+        label: "Workspace",
         submenu: Object.values(PROFILES).map((p) => ({
           label: p.label,
           type: "radio",
@@ -6263,7 +6281,7 @@ function createTray() {
         }))
       },
       {
-        label: "Desktop Registration Alerts",
+        label: "Desktop Alerts",
         type: "checkbox",
         checked: appState.desktopNotifications !== false,
         click: (mi) => {
@@ -6274,7 +6292,7 @@ function createTray() {
         }
       },
       {
-        label: "Focus Mute (Silence Alerts)",
+        label: "Focus Mute",
         type: "checkbox",
         checked: !!appState.focusMute,
         click: (mi) => {
@@ -6288,15 +6306,43 @@ function createTray() {
         click: (mi) => { appState.launchAtLogin = mi.checked; applyLoginItemSettings(); saveAppState(); pushShellState(); }
       },
       {
-        label: "Minimize to Tray on Close",
+        label: "Minimize to Tray",
         type: "checkbox",
         checked: !!appState.minimizeToTray,
         click: (mi) => { appState.minimizeToTray = mi.checked; saveAppState(); pushShellState(); }
       },
-      { label: `Desktop Settings (${setLbl})`, click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
       { type: "separator" },
       {
-        label: "Quit One Zenvarex",
+        label: updTrayLbl,
+        enabled: updateState.status !== "checking",
+        click: () => {
+          if (updateState.status === "downloaded") {
+            performSilentInstallNow(true);
+            return;
+          }
+          if (updateState.status === "available" && !isPortableBuild && updateState.downloadUrl && updateState.downloadUrl.endsWith(".exe")) {
+            showAndFocusMain();
+            downloadFallbackInstallerInApp(updateState.downloadUrl, updateState.version);
+            return;
+          }
+          if (updateState.status === "downloading") {
+            showAndFocusMain();
+            resetTransientSplitUI(true);
+            shortcutsOpen = false;
+            settingsOpen = true;
+            collectDiagnostics();
+            updateAllViewBounds();
+            pushShellState();
+            return;
+          }
+          showAndFocusMain();
+          checkForUpdatesNow(true);
+        }
+      },
+      { label: `Settings (${setLbl})`, click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
+      { type: "separator" },
+      {
+        label: "Quit",
         click: () => {
           isQuitting = true;
           app.quit();
@@ -7522,7 +7568,7 @@ ipcMain.on("zx-reset-settings", (ev) => {
   appState.idleTabTrimMinutes = 30;
   appState.updateChannel = "stable";
   applyLoginItemSettings();
-  registerGlobalHotkeys();
+  syncGlobalShortcut();
   applyGlobalZoom(1.0);
   broadcastChatAlertsToTabs(true);
   saveAppState();
