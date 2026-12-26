@@ -136,6 +136,10 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
       ipcRenderer.removeAllListeners("zx-hud-toast");
       ipcRenderer.on("zx-hud-toast", (_ev, data) => cb(data));
     },
+    onSettingsTab: (cb) => {
+      ipcRenderer.removeAllListeners("zx-set-settings-tab");
+      ipcRenderer.on("zx-set-settings-tab", (_ev, tabKey) => cb(tabKey));
+    },
     onOfflineSnapshot: (cb) => {
       ipcRenderer.removeAllListeners("zx-offline-snapshot");
       ipcRenderer.on("zx-offline-snapshot", (_ev, data) => cb(data));

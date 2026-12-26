@@ -3448,7 +3448,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.7</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.8</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3895,7 +3895,7 @@
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
             <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
-              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.7</span>
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.8</span>
               <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
               <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
             </div>
@@ -4235,7 +4235,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.7 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.8 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4594,12 +4594,13 @@
       let dlTimer = null;
       let hudTimer = null;
 
-      function showHud(text) {
+      function showHud(text, durationMs) {
         if (!hudPill || !text) return;
         hudPill.textContent = text;
         hudPill.classList.add("is-show");
         if (hudTimer) clearTimeout(hudTimer);
-        hudTimer = setTimeout(() => hudPill.classList.remove("is-show"), 1900);
+        const ms = (typeof durationMs === "number" && durationMs >= 1000) ? Math.min(6000, durationMs) : 2400;
+        hudTimer = setTimeout(() => hudPill.classList.remove("is-show"), ms);
       }
 
       function resolvePrimaryTzId() {
@@ -6107,7 +6108,12 @@
 
       if (typeof api.onHudToast === "function") {
         api.onHudToast((msg) => {
-          if (msg && msg.text) showHud(msg.text);
+          if (msg && msg.text) showHud(msg.text, msg.durationMs);
+        });
+      }
+      if (typeof api.onSettingsTab === "function") {
+        api.onSettingsTab((tabKey) => {
+          if (typeof tabKey === "string" && tabKey) activateSettingsTab(tabKey);
         });
       }
 

@@ -3681,6 +3681,88 @@ function setUpdateState(patch) {
 let fallbackCheckInFlight = false;
 let fallbackDownloadInFlight = false;
 let lastProgressPushAt = 0;
+let manualUpdateOrigin = ""; // "" | "tray" | "settings"
+let manualUpdateTimer = null;
+
+function clearManualUpdateGuard() {
+  if (manualUpdateTimer) {
+    clearTimeout(manualUpdateTimer);
+    manualUpdateTimer = null;
+  }
+}
+
+function openSettingsToTab(tabKey) {
+  showAndFocusMain();
+  resetTransientSplitUI(true);
+  shortcutsOpen = false;
+  settingsOpen = true;
+  collectDiagnostics();
+  updateAllViewBounds();
+  pushShellState();
+  if (tabKey && mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+    try { mainWindow.webContents.send("zx-set-settings-tab", String(tabKey)); } catch (_) {}
+  }
+}
+
+function notifyManualUpdateOutcome(kind, opts) {
+  clearManualUpdateGuard();
+  const origin = manualUpdateOrigin;
+  manualUpdateOrigin = "";
+  if (!origin) return;
+
+  const o = (opts && typeof opts === "object") ? opts : {};
+  const winVisible = !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized());
+  const ver = o.version || updateState.version || app.getVersion();
+
+  let toastMsg = "";
+  let osTitle = "";
+  let osBody = "";
+  let clickAction = "settings";
+
+  if (kind === "up-to-date") {
+    toastMsg = `You're up to date · One Zenvarex v${app.getVersion()}`;
+    osTitle = "One Zenvarex is Up to Date";
+    osBody = `You're already running the latest version (v${app.getVersion()}).`;
+  } else if (kind === "downloading") {
+    toastMsg = `Update v${ver} found — downloading in background...`;
+    osTitle = `Update Found · v${ver}`;
+    osBody = "Downloading in background. Click to view progress in System & Updates.";
+  } else if (kind === "available") {
+    toastMsg = `Update v${ver} available on GitHub Releases`;
+    osTitle = `Update Available · v${ver}`;
+    osBody = o.note || "Click to open System & Updates and download.";
+  } else if (kind === "downloaded") {
+    toastMsg = `Update v${ver} ready — click Install & Restart`;
+    osTitle = `One Zenvarex v${ver} Ready`;
+    osBody = "Click to silently install the update and relaunch.";
+    clickAction = "install";
+  } else if (kind === "error") {
+    const errTxt = String(o.error || "Could not check for updates right now.");
+    toastMsg = errTxt;
+    osTitle = "Update Check Failed";
+    osBody = errTxt;
+  }
+
+  if (winVisible && toastMsg) {
+    sendHudToast(toastMsg, kind === "error" ? "warn" : "info", 3400);
+  }
+  // Always pop a crisp native OS notification when triggered from the System Tray (or when window is hidden/minimized)
+  if ((origin === "tray" || !winVisible) && osTitle && Notification.isSupported()) {
+    try {
+      const n = new Notification({
+        title: osTitle,
+        body: osBody,
+        icon: getPlatformIconPath(),
+        silent: false
+      });
+      n.on("click", () => {
+        if (clickAction === "install") performSilentInstallNow(true);
+        else openSettingsToTab("system");
+      });
+      n.show();
+    } catch (_) {}
+  }
+}
 
 function setUpdateTaskbarProgress(fraction) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -3892,8 +3974,10 @@ async function checkGitHubReleaseFallback(origErr) {
       const dlUrl = chosen.browser_download_url || RELEASES_PAGE_URL;
       if (remoteVer && compareSemver(remoteVer, app.getVersion()) > 0) {
         if (!isMac && !isPortableBuild && setupAsset && setupAsset.browser_download_url) {
+          notifyManualUpdateOutcome("downloading", { version: remoteVer });
           downloadFallbackInstallerInApp(setupAsset.browser_download_url, remoteVer);
         } else {
+          const avNote = isMac ? `macOS (${archTag}) installer ready on GitHub Releases.` : "Portable build ready on GitHub Releases.";
           setUpdateState({
             status: "available",
             version: remoteVer,
@@ -3902,10 +3986,11 @@ async function checkGitHubReleaseFallback(origErr) {
             total: 0,
             bytesPerSecond: 0,
             error: "",
-            note: isMac ? `macOS (${archTag}) installer ready on GitHub Releases.` : "Portable build ready on GitHub Releases.",
+            note: avNote,
             downloadUrl: dlUrl,
             localInstallerPath: ""
           });
+          notifyManualUpdateOutcome("available", { version: remoteVer, note: avNote });
         }
         return true;
       }
@@ -3923,6 +4008,7 @@ async function checkGitHubReleaseFallback(origErr) {
           downloadUrl: "",
           localInstallerPath: ""
         });
+        notifyManualUpdateOutcome("up-to-date", { version: remoteVer });
         return true;
       }
     }
@@ -3959,6 +4045,7 @@ function setupAutoUpdater() {
     updater.on("update-available", (info) => {
       const ver = (info && info.version) ? String(info.version) : "";
       if (!isPortableBuild) setUpdateTaskbarProgress(0.02);
+      const avNote = isPortableBuild ? "Portable update available on GitHub Releases." : "Downloading update in background...";
       setUpdateState({
         status: isPortableBuild ? "available" : "downloading",
         version: ver,
@@ -3967,14 +4054,16 @@ function setupAutoUpdater() {
         total: 0,
         bytesPerSecond: 0,
         error: "",
-        note: isPortableBuild ? "Portable update available on GitHub Releases." : "Downloading update in background...",
+        note: avNote,
         downloadUrl: "",
         localInstallerPath: ""
       });
+      notifyManualUpdateOutcome(isPortableBuild ? "available" : "downloading", { version: ver, note: avNote });
     });
     updater.on("update-not-available", () => {
       setUpdateTaskbarProgress(-1);
       setUpdateState({ status: "up-to-date", error: "", note: "", downloadUrl: "", localInstallerPath: "", percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
+      notifyManualUpdateOutcome("up-to-date");
     });
     updater.on("download-progress", (prog) => {
       const now = Date.now();
@@ -4012,38 +4101,85 @@ function setupAutoUpdater() {
         const handled = await checkGitHubReleaseFallback(err);
         if (handled) return;
       }
+      const fErr = formatUpdaterError(err);
       setUpdateTaskbarProgress(-1);
-      setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "", localInstallerPath: "", percent: 0, bytesPerSecond: 0 });
+      setUpdateState({ status: "error", error: fErr, note: "", downloadUrl: "", localInstallerPath: "", percent: 0, bytesPerSecond: 0 });
+      notifyManualUpdateOutcome("error", { error: fErr });
     });
   } catch (_) {}
   return updater;
 }
 
-function checkForUpdatesNow(manual) {
+function checkForUpdatesNow(manual, origin) {
+  const src = manual ? (origin || "settings") : "";
   if (updateState.status === "downloading" || fallbackDownloadInFlight) {
-    if (manual) sendHudToast(`Downloading v${updateState.version || "update"} (${updateState.percent || 0}%)...`);
+    if (manual) {
+      manualUpdateOrigin = src;
+      notifyManualUpdateOutcome("downloading", { version: updateState.version });
+    }
     return;
   }
   if (updateState.status === "downloaded") {
-    if (manual) sendHudToast(`v${updateState.version || "Update"} is ready — click Install & Restart`);
+    if (manual) {
+      manualUpdateOrigin = src;
+      notifyManualUpdateOutcome("downloaded", { version: updateState.version });
+    }
     pushShellState();
     return;
   }
   if (!app.isPackaged) {
     if (manual) {
-      setUpdateState({ status: "error", error: "Auto-updater runs only in installed Windows builds." });
+      const msg = "Auto-updater runs only in installed builds.";
+      setUpdateState({ status: "error", error: msg });
+      manualUpdateOrigin = src;
+      notifyManualUpdateOutcome("error", { error: msg });
     }
     return;
   }
   if (net && typeof net.isOnline === "function" && !net.isOnline()) {
-    if (manual) setUpdateState({ status: "error", error: "Offline — connect to check for updates." });
+    if (manual) {
+      const msg = "Offline — connect to the internet to check for updates.";
+      setUpdateState({ status: "error", error: msg });
+      manualUpdateOrigin = src;
+      notifyManualUpdateOutcome("error", { error: msg });
+    }
     return;
   }
+
+  // Instant 0ms synchronous visual state before async network / electron-updater I/O
+  if (manual) {
+    manualUpdateOrigin = src;
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()) {
+      sendHudToast("Checking for updates...", "info", 2200);
+    }
+  }
+  setUpdateState({ status: "checking", error: "", note: "", downloadUrl: "", localInstallerPath: "", percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
+
+  clearManualUpdateGuard();
+  if (manual) {
+    manualUpdateTimer = setTimeout(async () => {
+      manualUpdateTimer = null;
+      if (updateState.status === "checking") {
+        const handled = await checkGitHubReleaseFallback(new Error("timeout"));
+        if (!handled && updateState.status === "checking") {
+          const msg = "Update server took too long to respond — please try again.";
+          setUpdateState({ status: "error", error: msg });
+          notifyManualUpdateOutcome("error", { error: msg });
+        }
+      }
+    }, 12000);
+  }
+
   const updater = setupAutoUpdater();
   if (!updater) {
-    if (manual) {
-      setUpdateState({ status: "error", error: "Auto-updater module unavailable in this build." });
-    }
+    // Fast direct GitHub API fallback when electron-updater is unavailable
+    checkGitHubReleaseFallback(new Error("updater-unavailable")).then((handled) => {
+      if (!handled && manual) {
+        const msg = "Auto-updater module unavailable in this build.";
+        setUpdateState({ status: "error", error: msg });
+        notifyManualUpdateOutcome("error", { error: msg });
+      }
+    });
     return;
   }
   try {
@@ -4054,19 +4190,28 @@ function checkForUpdatesNow(manual) {
         if (handled) return;
       }
       if (manual) {
+        const fErr = formatUpdaterError(err);
         setUpdateTaskbarProgress(-1);
-        setUpdateState({ status: "error", error: formatUpdaterError(err), note: "", downloadUrl: "", localInstallerPath: "" });
+        setUpdateState({ status: "error", error: fErr, note: "", downloadUrl: "", localInstallerPath: "" });
+        notifyManualUpdateOutcome("error", { error: fErr });
       }
     });
-  } catch (_) {}
+  } catch (err) {
+    if (manual) {
+      const fErr = formatUpdaterError(err);
+      setUpdateState({ status: "error", error: fErr });
+      notifyManualUpdateOutcome("error", { error: fErr });
+    }
+  }
 }
 
-function sendHudToast(text, tone) {
+function sendHudToast(text, tone, durationMs) {
   if (!mainWindow || mainWindow.isDestroyed() || !text) return;
   try {
     mainWindow.webContents.send("zx-hud-toast", {
       text: String(text),
-      tone: tone || "info"
+      tone: tone || "info",
+      durationMs: typeof durationMs === "number" ? durationMs : 2400
     });
   } catch (_) {}
 }
@@ -6321,22 +6466,16 @@ function createTray() {
             return;
           }
           if (updateState.status === "available" && !isPortableBuild && updateState.downloadUrl && updateState.downloadUrl.endsWith(".exe")) {
-            showAndFocusMain();
+            openSettingsToTab("system");
             downloadFallbackInstallerInApp(updateState.downloadUrl, updateState.version);
             return;
           }
           if (updateState.status === "downloading") {
-            showAndFocusMain();
-            resetTransientSplitUI(true);
-            shortcutsOpen = false;
-            settingsOpen = true;
-            collectDiagnostics();
-            updateAllViewBounds();
-            pushShellState();
+            openSettingsToTab("system");
             return;
           }
-          showAndFocusMain();
-          checkForUpdatesNow(true);
+          // Instant background check directly from the tray — never redirects to Home!
+          checkForUpdatesNow(true, "tray");
         }
       },
       { label: `Settings (${setLbl})`, click: () => { showAndFocusMain(); resetTransientSplitUI(true); shortcutsOpen = false; settingsOpen = true; collectDiagnostics(); updateAllViewBounds(); pushShellState(); } },
@@ -7293,18 +7432,13 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
 
 ipcMain.on("zx-check-updates", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  checkForUpdatesNow(true);
+  checkForUpdatesNow(true, "settings");
 });
 
 ipcMain.on("zx-install-update", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   if (updateState.status === "downloading") {
-    resetTransientSplitUI(true);
-    settingsOpen = true;
-    shortcutsOpen = false;
-    collectDiagnostics();
-    updateAllViewBounds();
-    pushShellState();
+    openSettingsToTab("system");
     return;
   }
   if (updateState.status === "downloaded") {
