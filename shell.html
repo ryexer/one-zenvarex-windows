@@ -3351,12 +3351,55 @@
     .zxd-set-srch-empty.is-show { display: block; }
     html[data-zx-theme="dark"] .zxd-set-srch-empty { background: #122330; border-color: #243c4f; color: #94a3b8; }
 
-    /* Search Active Mode: Flatten All Panes & Show Only Matching Cards/Rows */
+    /* Search Active Mode: Clean Full-Width Filtered Results with Zero Empty Gaps */
+    .zxd-set-srch-meta {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border: 1px solid var(--zx-g-soft-bdr, #bae6fd);
+      color: var(--zx-g-soft-txt, #0369a1);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .zxd-set-srch-meta.is-show { display: flex; }
+    .zxd-set-srch-reset {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(6, 188, 211, 0.45);
+      background: #ffffff;
+      color: #0369a1;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .zxd-set-srch-reset:hover { background: #f0fbfe; border-color: #06bcd3; }
+    html[data-zx-theme="dark"] .zxd-set-srch-meta {
+      background: rgba(6, 188, 211, 0.16);
+      border-color: rgba(103, 232, 249, 0.34);
+      color: #67e8f9;
+    }
+    html[data-zx-theme="dark"] .zxd-set-srch-reset {
+      background: #162b3b;
+      border-color: rgba(103, 232, 249, 0.45);
+      color: #67e8f9;
+    }
     #zxd-settings-panel.is-searching .zxd-set-pane { display: block !important; margin-bottom: 12px; }
+    #zxd-settings-panel.is-searching .zxd-set-pane:last-of-type { margin-bottom: 0; }
+    #zxd-settings-panel.is-searching .zxd-set-grid { grid-template-columns: 1fr !important; }
     #zxd-settings-panel.is-searching .zxd-set-tabs { opacity: 0.55; pointer-events: none; }
     #zxd-settings-panel.is-searching .zxd-set-row.is-srch-hide,
     #zxd-settings-panel.is-searching .zxd-set-card.is-srch-hide,
+    #zxd-settings-panel.is-searching .zxd-set-col.is-srch-hide,
+    #zxd-settings-panel.is-searching .zxd-set-pane.is-srch-hide,
     #zxd-settings-panel.is-searching .zxd-set-details.is-srch-hide { display: none !important; }
+    #zxd-settings-panel.is-searching .zxd-set-row.is-srch-last { border-bottom: none !important; padding-bottom: 2px !important; }
 
     /* Equal-Height Cards & Subtle Hover Elevation */
     #zxd-settings-panel .zxd-set-card {
@@ -3405,7 +3448,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.4</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.6</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3852,7 +3895,7 @@
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
             <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
-              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.4</span>
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.6</span>
               <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
               <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
             </div>
@@ -3892,7 +3935,11 @@
           <button type="button" id="zxd-set-search-x" class="zxd-set-srch-x" aria-label="Clear filter">&times;</button>
         </div>
       </div>
-      <div id="zxd-set-srch-empty" class="zxd-set-srch-empty">No matching settings found. Try searching for "mute", "zoom", "tray", "clock", or "update".</div>
+      <div id="zxd-set-srch-meta" class="zxd-set-srch-meta" role="status" aria-live="polite">
+        <span id="zxd-set-srch-cnt">Showing results</span>
+        <button type="button" id="zxd-set-srch-reset" class="zxd-set-srch-reset">Clear filter</button>
+      </div>
+      <div id="zxd-set-srch-empty" class="zxd-set-srch-empty">No matching settings found. Try searching for "windows", "mute", "zoom", "tray", "clock", "cache", or "update".</div>
 
       <!-- TAB 1: GENERAL -->
       <div class="zxd-set-pane is-active" data-set-pane="general" role="tabpanel">
@@ -3999,13 +4046,7 @@
                   <strong>Live Chat Alerts &amp; Chime</strong>
                   <span>Popup &amp; sound for Direct &amp; Team chat (incl. minimized)</span>
                 </div>
-                <div class="zxd-set-ctrl-pair">
-                  <button type="button" class="zxd-set-btn" id="btn-test-chat-alert" title="Send a test Live Chat notification">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                    <span>Test</span>
-                  </button>
-                  <label class="zxd-sw"><input type="checkbox" id="set-chat-alerts" /><i></i></label>
-                </div>
+                <label class="zxd-sw"><input type="checkbox" id="set-chat-alerts" /><i></i></label>
               </div>
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
@@ -4040,13 +4081,7 @@
                   <strong id="set-qv-hk-title">Floating Quick-Vera Launcher (Ctrl+Alt+V)</strong>
                   <span>Summon Vera over any app with clipboard &amp; receipt triage</span>
                 </div>
-                <div class="zxd-set-ctrl-pair">
-                  <button type="button" class="zxd-set-btn is-primary" id="btn-launch-qv">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                    <span>Launch</span>
-                  </button>
-                  <label class="zxd-sw"><input type="checkbox" id="set-qv-hk" /><i></i></label>
-                </div>
+                <label class="zxd-sw"><input type="checkbox" id="set-qv-hk" /><i></i></label>
               </div>
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
@@ -4058,6 +4093,19 @@
                   <span>Customize</span>
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div class="zxd-set-card is-full" style="padding:11px 16px;">
+            <div class="zxd-set-row" style="padding:2px 0;border:none;">
+              <div class="zxd-set-row-l">
+                <strong>Reset Desktop Preferences</strong>
+                <span>Restore startup, alerts, Focus Mute, zoom, and World Clock settings to defaults &middot; Does not change your app version or sign you out</span>
+              </div>
+              <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" title="Reset Desktop Preferences to recommended defaults">
+                <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                <span>Reset Preferences</span>
+              </button>
             </div>
           </div>
         </div>
@@ -4136,10 +4184,8 @@
                 <option value="Asia/Tokyo">Tokyo (JST)</option>
                 <option value="Australia/Sydney">Sydney (AEST/AEDT)</option>
                 <option value="Asia/Dubai">Dubai (GST)</option>
-                <option value="Asia/Kolkata">India (IST)</option>
                 <option value="Europe/London">London (GMT/BST)</option>
                 <option value="Europe/Berlin">Central Europe (CET)</option>
-                <option value="America/Toronto">Canada — Toronto (ET)</option>
                 <option value="America/New_York">New York (ET)</option>
                 <option value="America/Los_Angeles">San Francisco (PT)</option>
               </select>
@@ -4189,7 +4235,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.4 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.6 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4211,10 +4257,7 @@
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
                   <span>Clear Cache</span>
                 </button>
-                <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" title="Reset Desktop Settings to recommended defaults (keeps sign-in &amp; data)">
-                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-                  <span>Reset Defaults</span>
-                </button>
+
               </div>
             </div>
           </div>
@@ -4468,7 +4511,6 @@
       const setStartApp = document.getElementById("set-start-app");
       const setNotif = document.getElementById("set-notif");
       const setChatAlerts = document.getElementById("set-chat-alerts");
-      const btnTestChatAlert = document.getElementById("btn-test-chat-alert");
       const shortcutsGrid = document.getElementById("zxd-shortcuts-grid");
       const btnShortcutsResetAll = document.getElementById("btn-shortcuts-reset-all");
       const scTabBtns = Array.from(document.querySelectorAll(".zxd-set-tab[data-sc-tab]"));
@@ -4483,7 +4525,6 @@
       const setClassRem = document.getElementById("set-class-rem");
       const setGlobalHk = document.getElementById("set-global-hk");
       const setQvHk = document.getElementById("set-qv-hk");
-      const btnLaunchQv = document.getElementById("btn-launch-qv");
       const setOffSnap = document.getElementById("set-off-snap");
       const setOffSnapStatus = document.getElementById("set-off-snap-status");
       const btnClearSnap = document.getElementById("btn-clear-snap");
@@ -4539,17 +4580,15 @@
         { id: "Asia/Tokyo", city: "Tokyo", abbr: "JST" },
         { id: "Australia/Sydney", city: "Sydney", abbr: "SYD" },
         { id: "Asia/Dubai", city: "Dubai", abbr: "GST" },
-        { id: "Asia/Kolkata", city: "India", abbr: "IST" },
         { id: "Europe/London", city: "London", abbr: "LON" },
         { id: "Europe/Berlin", city: "Europe", abbr: "CET" },
-        { id: "America/Toronto", city: "Toronto", pillLabel: "Toronto, CA", abbr: "ET" },
         { id: "America/New_York", city: "New York", abbr: "ET" },
         { id: "America/Los_Angeles", city: "San Francisco", abbr: "PT" }
       ];
       const WC_SVG_SUN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4.5"></line><line x1="12" y1="19.5" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4.5" y2="12"></line><line x1="19.5" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line></svg>';
       const WC_SVG_MOON = '<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
       let curPrimaryTz = "Asia/Manila";
-      let curWorldZones = ["Asia/Manila", "Europe/London", "America/Toronto", "America/New_York", "America/Los_Angeles"];
+      let curWorldZones = ["Asia/Manila", "Asia/Tokyo", "Australia/Sydney", "Asia/Dubai", "Europe/London", "America/Los_Angeles"];
 
       let lastDlPath = "";
       let dlTimer = null;
@@ -5081,61 +5120,120 @@
       const setMpVer = document.getElementById("zxd-set-mp-ver");
       const setMpProf = document.getElementById("zxd-set-mp-prof");
       const setMpMute = document.getElementById("zxd-set-mp-mute");
+      const settingsPanel = document.getElementById("zxd-settings-panel");
       const setSearchIn = document.getElementById("zxd-set-search");
       const setSearchClr = document.getElementById("zxd-set-search-x");
+      const setSearchMeta = document.getElementById("zxd-set-srch-meta");
+      const setSearchCnt = document.getElementById("zxd-set-srch-cnt");
+      const setSearchReset = document.getElementById("zxd-set-srch-reset");
       const setSearchEmpty = document.getElementById("zxd-set-srch-empty");
       if (setFocusMute) {
         setFocusMute.addEventListener("change", () => api.updateSettings({ focusMute: !!setFocusMute.checked }));
       }
       if (setResetDefaults) {
         setResetDefaults.addEventListener("click", () => {
-          showDesktopConfirm({
+          confirmShellDialog({
             tone: "warn",
-            kicker: "Desktop Settings",
-            title: "Reset to Recommended Defaults?",
-            message: "This resets startup, alerts, Focus Mute, zoom, world clock, and tab hibernation settings. Your signed-in session and LMS data will remain untouched.",
-            confirmText: "Reset Settings",
+            kicker: "Desktop Preferences",
+            title: "Reset Desktop Preferences?",
+            message: "This resets startup, alerts, Focus Mute, display zoom, World Clock hubs, and tab hibernation back to recommended defaults. Your app version, signed-in session, and LMS data remain untouched.",
+            confirmText: "Reset Preferences",
             cancelText: "Cancel"
           }).then((ok) => {
             if (ok && typeof api.resetSettings === "function") api.resetSettings();
           });
         });
       }
+      function clearSettingsSearch(refocus) {
+        if (!setSearchIn) return;
+        setSearchIn.value = "";
+        runSettingsFilter();
+        if (refocus) setSearchIn.focus();
+      }
       function runSettingsFilter() {
         if (!settingsPanel || !setSearchIn) return;
-        const q = String(setSearchIn.value || "").trim().toLowerCase();
-        if (setSearchClr) setSearchClr.classList.toggle("is-show", q.length > 0);
-        settingsPanel.classList.toggle("is-searching", q.length > 0);
-        if (!q) {
+        const rawQ = String(setSearchIn.value || "").trim();
+        const q = rawQ.toLowerCase();
+        const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+        if (setSearchClr) setSearchClr.classList.toggle("is-show", tokens.length > 0);
+        settingsPanel.classList.toggle("is-searching", tokens.length > 0);
+        if (!tokens.length) {
           settingsPanel.querySelectorAll(".is-srch-hide").forEach((el) => el.classList.remove("is-srch-hide"));
+          settingsPanel.querySelectorAll(".is-srch-last").forEach((el) => el.classList.remove("is-srch-last"));
+          settingsPanel.querySelectorAll(".zxd-set-details[data-srch-opened]").forEach((det) => {
+            det.open = false;
+            det.removeAttribute("data-srch-opened");
+          });
+          if (setSearchMeta) setSearchMeta.classList.remove("is-show");
           if (setSearchEmpty) setSearchEmpty.classList.remove("is-show");
           return;
         }
+        const matchTokens = (haystack) => tokens.every((tk) => haystack.includes(tk));
         let totalMatches = 0;
+
         settingsPanel.querySelectorAll(".zxd-set-card").forEach((card) => {
           const titleTxt = (card.querySelector(".zxd-set-card-t")?.textContent || "").toLowerCase();
-          const cardMatch = titleTxt.includes(q);
+          const cardTitleHit = matchTokens(titleTxt);
+          const rows = Array.from(card.querySelectorAll(".zxd-set-row"));
           let rowsShown = 0;
-          card.querySelectorAll(".zxd-set-row").forEach((row) => {
-            const rowTxt = (row.textContent || "").toLowerCase();
-            const hit = cardMatch || rowTxt.includes(q);
+          let lastVisibleRow = null;
+          rows.forEach((row) => {
+            row.classList.remove("is-srch-last");
+            const optTxt = Array.from(row.querySelectorAll("option")).map((o) => o.textContent || "").join(" ");
+            const hay = (titleTxt + " " + (row.textContent || "") + " " + optTxt).toLowerCase();
+            const hit = cardTitleHit || matchTokens(hay);
             row.classList.toggle("is-srch-hide", !hit);
-            if (hit) rowsShown++;
+            if (hit) {
+              rowsShown++;
+              lastVisibleRow = row;
+            }
           });
-          const hasKpis = !!card.querySelector(".zxd-diag-kpis") && (cardMatch || (card.textContent || "").toLowerCase().includes(q));
-          const showCard = rowsShown > 0 || hasKpis;
+          if (lastVisibleRow) lastVisibleRow.classList.add("is-srch-last");
+          const kpiEl = card.querySelector(".zxd-diag-kpis");
+          const kpiHit = !!(kpiEl && matchTokens((titleTxt + " " + (kpiEl.textContent || "")).toLowerCase()));
+          const showCard = rowsShown > 0 || kpiHit;
           card.classList.toggle("is-srch-hide", !showCard);
           if (showCard) totalMatches += Math.max(1, rowsShown);
         });
+
         settingsPanel.querySelectorAll(".zxd-set-details").forEach((det) => {
-          const hit = (det.textContent || "").toLowerCase().includes(q);
+          const hit = matchTokens((det.textContent || "").toLowerCase());
           det.classList.toggle("is-srch-hide", !hit);
-          if (hit) totalMatches++;
+          if (hit) {
+            if (!det.open) { det.open = true; det.setAttribute("data-srch-opened", "1"); }
+            totalMatches++;
+          }
         });
+
+        // Hide empty columns & empty panes so filtered results have zero dead gaps
+        settingsPanel.querySelectorAll(".zxd-set-col").forEach((col) => {
+          const anyVis = !!col.querySelector(".zxd-set-card:not(.is-srch-hide)");
+          col.classList.toggle("is-srch-hide", !anyVis);
+        });
+        settingsPanel.querySelectorAll(".zxd-set-pane").forEach((pane) => {
+          const anyVis = !!pane.querySelector(".zxd-set-card:not(.is-srch-hide), .zxd-set-details:not(.is-srch-hide)");
+          pane.classList.toggle("is-srch-hide", !anyVis);
+        });
+
+        if (setSearchMeta && setSearchCnt) {
+          setSearchMeta.classList.toggle("is-show", totalMatches > 0);
+          setSearchCnt.textContent = "Showing " + totalMatches + " matching setting" + (totalMatches === 1 ? "" : "s") + ' for "' + rawQ + '"';
+        }
         if (setSearchEmpty) setSearchEmpty.classList.toggle("is-show", totalMatches === 0);
       }
-      if (setSearchIn) setSearchIn.addEventListener("input", runSettingsFilter);
-      if (setSearchClr) setSearchClr.addEventListener("click", () => { if (setSearchIn) { setSearchIn.value = ""; runSettingsFilter(); setSearchIn.focus(); } });
+      if (setSearchIn) {
+        setSearchIn.addEventListener("input", runSettingsFilter);
+        setSearchIn.addEventListener("search", runSettingsFilter);
+        setSearchIn.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape" && setSearchIn.value) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            clearSettingsSearch(true);
+          }
+        });
+      }
+      if (setSearchClr) setSearchClr.addEventListener("click", () => clearSettingsSearch(true));
+      if (setSearchReset) setSearchReset.addEventListener("click", () => clearSettingsSearch(true));
 
       function stopShortcutRecording() {
         if (!recordingShortcutId) return;
@@ -5494,16 +5592,12 @@
           playDesktopAlertChime(data && data.kind ? data.kind : "chat");
         });
       }
-      if (btnTestChatAlert) btnTestChatAlert.addEventListener("click", () => {
-        try { getZxdAudioCtx(); } catch (_) {}
-        if (typeof api.testChatAlert === "function") api.testChatAlert();
-      });
+
 
 
       setClassRem.addEventListener("change", () => api.updateSettings({ classReminders: !!setClassRem.checked }));
       setGlobalHk.addEventListener("change", () => api.updateSettings({ globalShortcutEnabled: !!setGlobalHk.checked }));
       if (setQvHk) setQvHk.addEventListener("change", () => api.updateSettings({ quickVeraHotkeyEnabled: !!setQvHk.checked }));
-      if (btnLaunchQv) btnLaunchQv.addEventListener("click", () => api.openQuickVera());
       if (setOffSnap) setOffSnap.addEventListener("change", () => api.updateSettings({ offlineSnapshotEnabled: !!setOffSnap.checked }));
       if (btnClearSnap) btnClearSnap.addEventListener("click", () => {
         confirmShellDialog({ tone: "danger", kicker: "Offline Resilience", title: "Clear Encrypted Snapshot?", message: "Erase the locally cached read-only Home & Queue snapshot from this PC? A fresh snapshot will be captured on your next online visit.", confirmText: "Clear Snapshot" }).then((ok) => {
@@ -5575,6 +5669,7 @@
         btnCollapse.title = st.sidebarCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse Sidebar (Ctrl+B)";
         document.body.classList.toggle("is-fullscreen", !!st.isFullscreen);
         document.body.classList.toggle("is-settings-open", !!st.settingsOpen);
+        if (!st.settingsOpen && setSearchIn && setSearchIn.value) clearSettingsSearch(false);
         document.body.classList.toggle("is-shortcuts-open", !!st.shortcutsOpen);
         document.body.classList.toggle("is-find-open", !!st.findBarOpen);
         const wcNowOpen = !!st.worldClockOpen;

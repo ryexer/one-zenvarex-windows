@@ -20,7 +20,7 @@
     .np-frame {
       width: 100%;
       height: 100%;
-      padding: 0 0 0 12px;
+      padding: 0 0 0 24px;
       display: flex;
       flex-direction: column;
     }
@@ -29,34 +29,42 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      border-radius: 16px 0 0 16px;
+      border-radius: 18px 0 0 18px;
       background: #f4f7fa;
       border-left: 1px solid #dbe4ef;
-      box-shadow: -14px 0 36px rgba(12, 27, 36, 0.16), -2px 0 8px rgba(12, 27, 36, 0.06);
+      box-shadow: -18px 0 50px rgba(12, 27, 36, 0.22);
       color: #0f172a;
       overflow: hidden;
-      animation: npSlideIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .np-drawer.is-open {
+      transform: translateX(0);
+    }
+    .np-drawer.is-closing {
+      transform: translateX(100%);
+      transition: transform 0.18s cubic-bezier(0.4, 0, 1, 1);
     }
     html[data-zx-theme="dark"] .np-drawer {
       background: #0c1b24;
       border-left-color: #243c4f;
-      box-shadow: -18px 0 44px rgba(0, 0, 0, 0.58);
+      box-shadow: -18px 0 50px rgba(0, 0, 0, 0.62);
       color: #f1f5f9;
     }
-    @keyframes npSlideIn {
-      from { opacity: 0; transform: translateX(18px); }
-      to { opacity: 1; transform: translateX(0); }
+    @media (prefers-reduced-motion: reduce) {
+      .np-drawer, .np-drawer.is-closing { transition: none !important; }
     }
 
-    /* Header (Matches Vera Drawer 1:1) */
+    /* Header (Exact 1:1 Mirror of Vera .zx-vcmd-hd!) */
     .np-head {
-      padding: 13px 14px 12px;
+      padding: 12px 15px 12px 16px;
       background: #ffffff;
-      border-bottom: 1px solid #e6edf5;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .np-head {
@@ -71,12 +79,13 @@
       flex: 1;
     }
     .np-hbadge-ico {
-      width: 38px;
-      height: 38px;
-      min-width: 38px;
-      border-radius: 12px;
-      background: var(--zx-g-soft-bg, #e6f9fc);
-      border: 1px solid var(--zx-g-soft-bdr, #bae6fd);
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, var(--zx-g-soft-bg, #f0fbfe) 0%, #eef2ff 100%);
+      border: 1.5px solid rgba(var(--zx-g-primary-rgb, 21, 189, 211), 0.48);
+      box-shadow: 0 2px 8px rgba(12, 27, 36, 0.06);
       color: var(--zx-g-soft-txt, #0369a1);
       display: inline-flex;
       align-items: center;
@@ -1095,12 +1104,28 @@
         }
       });
 
+      const drawerEl = document.querySelector(".np-drawer");
       api.onState((st) => {
         if (!st || typeof st !== "object") return;
+        if (st.closing) {
+          if (drawerEl) {
+            drawerEl.classList.remove("is-open");
+            drawerEl.classList.add("is-closing");
+          }
+          return;
+        }
         curState = st;
         if (st.justOpened) {
           setActiveTab("all");
           listEl.scrollTop = 0;
+          if (drawerEl) {
+            drawerEl.classList.remove("is-open", "is-closing");
+            void drawerEl.offsetWidth;
+            requestAnimationFrame(() => drawerEl.classList.add("is-open"));
+          }
+        } else if (drawerEl && !drawerEl.classList.contains("is-open")) {
+          drawerEl.classList.remove("is-closing");
+          drawerEl.classList.add("is-open");
         }
         render();
       });

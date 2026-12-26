@@ -89,11 +89,11 @@ const PROFILES = {
   staging: { id: "staging", label: "Secondary / Sandbox", shortLabel: "Sandbox", partition: "persist:zx-profile-staging" }
 };
 const DEEP_LINK_PROTOCOL = "onezenvarex";
-const DEFAULT_WORLD_CLOCK_ZONES = ["Asia/Manila", "Europe/London", "America/Toronto", "America/New_York", "America/Los_Angeles"];
+const DEFAULT_WORLD_CLOCK_ZONES = ["Asia/Manila", "Asia/Tokyo", "Australia/Sydney", "Asia/Dubai", "Europe/London", "America/Los_Angeles"];
 const ALLOWED_WORLD_CLOCK_ZONES = new Set([
   "Asia/Manila", "Asia/Tokyo", "Australia/Sydney",
-  "Asia/Dubai", "Asia/Kolkata", "Europe/London", "Europe/Berlin",
-  "America/Toronto", "America/New_York", "America/Los_Angeles"
+  "Asia/Dubai", "Europe/London", "Europe/Berlin",
+  "America/New_York", "America/Los_Angeles"
 ]);
 const SAFE_DEEP_LINK_PARAMS = new Set([
   "status", "tab", "zx_tab", "reg_id", "belt", "batch", "search", "s", "view", "filter", "sub", "id", "thread"
@@ -1900,6 +1900,7 @@ let notifPanelOpen = false;
 let notifPanelAnchor = null;
 let notifPanelLastUsed = 0;
 let notifOpenedAt = 0;
+let notifHideTimer = null;
 let liveNotifItems = [];
 let livePendingRegs = [];
 let livePendingRegTotal = 0;
@@ -2022,11 +2023,26 @@ function getUnseenNotifCount() {
   return getMergedNotifItems().reduce((acc, it) => acc + (it.unseen ? 1 : 0), 0);
 }
 
-function hideNotifPanel(notifyShell) {
+function hideNotifPanel(notifyShell, immediate) {
   const wasOpen = notifPanelOpen;
   notifPanelOpen = false;
+  if (notifHideTimer) {
+    clearTimeout(notifHideTimer);
+    notifHideTimer = null;
+  }
   if (notifPanelView) {
-    try { notifPanelView.setVisible(false); } catch (_) {}
+    if (immediate || !wasOpen || !notifPanelReady || notifPanelView.webContents.isDestroyed()) {
+      try { notifPanelView.setVisible(false); } catch (_) {}
+    } else {
+      try { notifPanelView.webContents.send("zx-notif-panel-state", { closing: true }); } catch (_) {}
+      const targetView = notifPanelView;
+      notifHideTimer = setTimeout(() => {
+        notifHideTimer = null;
+        if (!notifPanelOpen && targetView) {
+          try { targetView.setVisible(false); } catch (_) {}
+        }
+      }, 190);
+    }
   }
   if (wasOpen && notifyShell !== false) {
     pushShellState();
@@ -2089,7 +2105,10 @@ function ensureNotifPanelView() {
 function computeNotifPanelBounds() {
   const [cw, ch] = mainWindow.getContentSize();
   const topY = mainWindow.isFullScreen() ? 0 : TOPBAR_HEIGHT;
-  const panelW = Math.min(436, Math.max(336, cw - 24));
+  // Exact 440px drawer matching Vera (.zx-vcmd-drawer) + 24px transparent left shadow gutter
+  const shadowGutter = 24;
+  const drawerW = Math.min(440, Math.round(cw * 0.92));
+  const panelW = Math.min(cw, drawerW + shadowGutter);
   const panelH = Math.max(320, ch - topY);
   const panelX = Math.max(0, cw - panelW);
   return { x: panelX, y: topY, width: panelW, height: panelH };
@@ -2137,6 +2156,7 @@ function openNotifPanel(anchor) {
       curE.view.webContents.executeJavaScript('(function(){var c=document.getElementById("zx-vc-close")||document.getElementById("zxm-ops-close");if(c)c.click();})()', false).catch(() => {});
     } catch (_) {}
   }
+  if (notifHideTimer) { clearTimeout(notifHideTimer); notifHideTimer = null; }
   if (anchor && typeof anchor === "object") notifPanelAnchor = anchor;
   notifPanelOpen = true;
   const view = ensureNotifPanelView();
@@ -4869,7 +4889,7 @@ const VERA_TOGGLE_JS = `(function(){
 })()`;
 
 function openVeraInActiveTab() {
-  if (notifPanelOpen) hideNotifPanel(false);
+  if (notifPanelOpen) hideNotifPanel(false, true);
   const wasOverlay = !!(settingsOpen || shortcutsOpen);
   if (wasOverlay) {
     settingsOpen = false;
@@ -7331,7 +7351,7 @@ ipcMain.on("zx-notif-panel-toggle-mute", (ev) => {
 
 ipcMain.on("zx-notif-panel-open-settings", (ev) => {
   if (!isTrustedNotifPanelEvent(ev)) return;
-  hideNotifPanel(false);
+  hideNotifPanel(false, true);
   resetTransientSplitUI(false);
   settingsOpen = true;
   shortcutsOpen = false;
@@ -7344,7 +7364,7 @@ ipcMain.on("zx-notif-panel-open-item", (ev, item) => {
   if (!isTrustedNotifPanelEvent(ev)) return;
   const it = (item && typeof item === "object") ? item : {};
   if (it.uid) markNotifUidsSeen([String(it.uid)]);
-  hideNotifPanel(false);
+  hideNotifPanel(false, true);
   showAndFocusMain();
   const t = String(it.type || "").toLowerCase();
   const tid = Number(it.target_id || 0);
