@@ -186,6 +186,44 @@
     .zxd-top-chat-badge.is-show { display: inline-block; }
     .zxd-chat-tbtn { position: relative; width: auto !important; padding: 0 10px !important; gap: 6px; }
     .zxd-chat-tbtn-lbl { font-size: 11.8px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+    .zxd-notif-tbtn { position: relative; }
+    .zxd-notif-tbtn.is-active {
+      background: rgba(6, 188, 211, 0.24) !important;
+      border-color: rgba(103, 232, 249, 0.5) !important;
+      color: #67e8f9 !important;
+    }
+    .zxd-notif-tbtn.is-muted {
+      color: #fcd34d !important;
+      border-color: rgba(251, 191, 36, 0.36) !important;
+    }
+    .zxd-top-notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3.5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 14px;
+      text-align: center;
+      box-shadow: 0 0 0 1.5px #0f213d;
+      display: none;
+      pointer-events: none;
+    }
+    .zxd-top-notif-badge.is-show { display: inline-block; }
+    .zxd-top-notif-badge.is-amber { background: #f59e0b; color: #0f172a; }
+    .zxd-chat-alert-bar.is-proof {
+      background: linear-gradient(90deg, #0b2e26 0%, #0d3a32 55%, #11453c 100%);
+      border-bottom-color: rgba(52, 211, 153, 0.52);
+    }
+    .zxd-chat-alert-bar.is-proof .zxd-ca-dot {
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.32);
+    }
     @media (max-width: 1120px) {
       .zxd-chat-tbtn { width: 28px !important; padding: 0 !important; }
       .zxd-chat-tbtn-lbl { display: none; }
@@ -3013,6 +3051,11 @@
         <span class="zxd-chat-tbtn-lbl">Live Chat</span>
         <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
       </button>
+      <button type="button" id="btn-notif" class="zxd-tbtn zxd-notif-tbtn" aria-label="Notifications" aria-expanded="false" aria-haspopup="dialog" title="Notifications — Receipts, Queue &amp; Alerts (Ctrl+Shift+N)">
+        <svg id="zxd-notif-ico-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        <svg id="zxd-notif-ico-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+        <span id="zxd-top-notif-badge" class="zxd-top-notif-badge" aria-hidden="true"></span>
+      </button>
       <button type="button" id="btn-split" class="zxd-tbtn" title="Toggle In-Window Split View (Ctrl+\)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
       </button>
@@ -3843,6 +3886,10 @@
       const btnVera = document.getElementById("btn-vera");
       const btnPopoutChat = document.getElementById("btn-popout-chat");
       const topChatBadge = document.getElementById("zxd-top-chat-badge");
+      const btnNotif = document.getElementById("btn-notif");
+      const topNotifBadge = document.getElementById("zxd-top-notif-badge");
+      const notifIcoOn = document.getElementById("zxd-notif-ico-on");
+      const notifIcoOff = document.getElementById("zxd-notif-ico-off");
       const btnSplit = document.getElementById("btn-split");
       const profPill = document.getElementById("zxd-prof-pill");
       const splitDivider = document.getElementById("zxd-split-divider");
@@ -4432,6 +4479,11 @@
       if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
       if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
       if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
+      if (btnNotif) btnNotif.addEventListener("click", () => {
+        if (typeof api.toggleNotifPanel !== "function") return;
+        const r = btnNotif.getBoundingClientRect();
+        api.toggleNotifPanel({ right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) });
+      });
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnSettings.addEventListener("click", () => api.toggleSettings());
       btnSettingsClose.addEventListener("click", () => api.toggleSettings(false));
@@ -4688,8 +4740,12 @@
       const chatAlertOpenBtn = document.getElementById("zxd-ca-open");
       const chatAlertCloseBtn = document.getElementById("zxd-ca-x");
       if (chatAlertOpenBtn) chatAlertOpenBtn.addEventListener("click", () => {
-        if (typeof api.dismissChatAlert === "function") api.dismissChatAlert();
-        if (typeof api.openPopoutChat === "function") api.openPopoutChat();
+        if (typeof api.openAlertTarget === "function") {
+          api.openAlertTarget();
+        } else {
+          if (typeof api.dismissChatAlert === "function") api.dismissChatAlert();
+          if (typeof api.openPopoutChat === "function") api.openPopoutChat();
+        }
       });
       if (chatAlertCloseBtn) chatAlertCloseBtn.addEventListener("click", () => {
         if (typeof api.dismissChatAlert === "function") api.dismissChatAlert();
@@ -4701,10 +4757,13 @@
       if (typeof api.onChatAlert === "function") {
         api.onChatAlert((data) => {
           if (!data || !chatAlertBar) return;
-          if (chatAlertTitle) chatAlertTitle.textContent = data.title || "Live Chat";
-          if (chatAlertBody) chatAlertBody.textContent = data.body || "New Live Chat message";
+          if (chatAlertTitle) chatAlertTitle.textContent = data.title || "Notification";
+          if (chatAlertBody) chatAlertBody.textContent = data.body || "";
           chatAlertBar.classList.toggle("is-call", data.kind === "call");
-          if (chatAlertOpenBtn) chatAlertOpenBtn.textContent = data.kind === "call" ? "Answer Call" : "Open Chat";
+          chatAlertBar.classList.toggle("is-proof", data.kind === "proof" || data.kind === "reg");
+          if (chatAlertOpenBtn) {
+            chatAlertOpenBtn.textContent = data.ctaLabel || (data.kind === "call" ? "Answer Call" : (data.kind === "proof" ? "Review Proof →" : (data.kind === "reg" ? "Review Reg →" : "Open Chat")));
+          }
         });
       }
 
@@ -4931,6 +4990,23 @@
           const cUnr = Number((st.badges && st.badges.chat) || 0);
           topChatBadge.textContent = cUnr > 99 ? "99+" : (cUnr > 0 ? String(cUnr) : "");
           topChatBadge.classList.toggle("is-show", cUnr > 0);
+        }
+        if (btnNotif && topNotifBadge) {
+          const nUnseen = Number(st.notifUnseenCount || 0);
+          const nTotal = Number(st.notifTotalCount || 0);
+          const nOpen = !!st.notifPanelOpen;
+          const nMuted = !!st.focusMute;
+          btnNotif.classList.toggle("is-active", nOpen);
+          btnNotif.classList.toggle("is-muted", nMuted);
+          btnNotif.setAttribute("aria-expanded", nOpen ? "true" : "false");
+          if (notifIcoOn) notifIcoOn.style.display = nMuted ? "none" : "";
+          if (notifIcoOff) notifIcoOff.style.display = nMuted ? "" : "none";
+          topNotifBadge.textContent = nUnseen > 99 ? "99+" : (nUnseen > 0 ? String(nUnseen) : "");
+          topNotifBadge.classList.toggle("is-show", nUnseen > 0);
+          topNotifBadge.classList.toggle("is-amber", nMuted && nUnseen > 0);
+          const scN = (st.settings && Array.isArray(st.settings.shortcuts)) ? st.settings.shortcuts.find((x) => x.id === "toggleNotif") : null;
+          const scNTxt = scN ? scN.display : "Ctrl+Shift+N";
+          btnNotif.title = "Notifications (" + scNTxt + ")" + (nUnseen > 0 ? (" · " + nUnseen + " new") : (nTotal > 0 ? (" · " + nTotal + " pending") : " · All caught up")) + (nMuted ? " · Focus Mute ON" : "");
         }
         if (splitSel) {
           splitSel.classList.toggle("is-open", splitMenuIsOpen);

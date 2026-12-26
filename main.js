@@ -492,6 +492,7 @@ const SHORTCUT_DEFS = [
   { id: "quickVera",        group: "global", label: "Floating Quick-Vera Launcher", desc: "Spotlight-style AI command & clipboard triage anywhere",      def: "CommandOrControl+Alt+V",       isGlobal: true },
   // Live Chat, Vera & Multitasking
   { id: "popoutChat",       group: "core",   label: "Pop Out Live Chat Window",     desc: "Open or focus standalone Live Chat (notifies when minimized)", def: "CommandOrControl+Shift+C" },
+  { id: "toggleNotif",      group: "core",   label: "Toggle Notification Center",   desc: "Open live receipts, registrations, coaching & chat bell",      def: "CommandOrControl+Shift+N" },
   { id: "openVera",         group: "core",   label: "Open Vera Command AI",         desc: "Summon Vera drawer inside the active module",                def: "CommandOrControl+K" },
   { id: "toggleSplit",      group: "core",   label: "Toggle In-Window Split View",  desc: "Open or close side-by-side multitasking workspace",          def: "CommandOrControl+\\" },
   { id: "swapSplit",        group: "core",   label: "Swap Split View Panes",        desc: "Flip left and right modules in Split View",                  def: "CommandOrControl+Shift+S" },
@@ -623,6 +624,8 @@ let appState = {
   desktopNotifications: true,
   liveChatAlerts: true,
   classReminders: true,
+  focusMute: false,
+  seenNotifUids: {},
   customShortcuts: {},
   minimizeToTray: false,
   launchAtLogin: false,
@@ -731,6 +734,16 @@ function loadAppState() {
       }
       const loadedBT = sanitizeBrandTokens(parsed.brandTokens);
       if (loadedBT) appState.brandTokens = loadedBT;
+      if (typeof parsed.focusMute === "boolean") appState.focusMute = parsed.focusMute;
+      if (parsed.seenNotifUids && typeof parsed.seenNotifUids === "object" && !Array.isArray(parsed.seenNotifUids)) {
+        const cleanSeen = {};
+        for (const pk of Object.keys(PROFILES)) {
+          if (Array.isArray(parsed.seenNotifUids[pk])) {
+            cleanSeen[pk] = parsed.seenNotifUids[pk].filter((x) => typeof x === "string" && x.length <= 80).slice(-120);
+          }
+        }
+        appState.seenNotifUids = cleanSeen;
+      }
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
     }
   } catch (_) {}
@@ -755,6 +768,8 @@ function flushAppStateToDisk(sync) {
       desktopNotifications: appState.desktopNotifications !== false,
       liveChatAlerts: appState.liveChatAlerts !== false,
       classReminders: appState.classReminders !== false,
+      focusMute: !!appState.focusMute,
+      seenNotifUids: appState.seenNotifUids || {},
       customShortcuts: appState.customShortcuts || {},
       minimizeToTray: !!appState.minimizeToTray,
       launchAtLogin: !!appState.launchAtLogin,
@@ -1122,6 +1137,10 @@ function flushShellStateNow() {
     findBarOpen: !!findBarOpen,
     worldClockOpen: !!worldClockOpen,
     chatAlertOpen: !!chatAlertOpen,
+    notifPanelOpen: !!notifPanelOpen,
+    notifUnseenCount: getUnseenNotifCount(),
+    notifTotalCount: getMergedNotifItems().length,
+    focusMute: !!appState.focusMute,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
     popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()),
     settings: {
@@ -1221,6 +1240,9 @@ function flushShellStateNow() {
   }
   if (splitMenuOpen) {
     pushSplitMenuState(false);
+  }
+  if (notifPanelOpen) {
+    pushNotifPanelState(false);
   }
 }
 
@@ -1532,6 +1554,7 @@ async function startSpotlightTour() {
     quickVeraWindow.hide();
   }
   if (splitMenuOpen) hideSplitMenu(false);
+  if (notifPanelOpen) hideNotifPanel(false);
   if (splitDragActive) endSplitDrag(false);
   if (findBarOpen) closeFindBar(false);
   if (worldClockOpen) worldClockOpen = false;
@@ -1862,13 +1885,199 @@ function hideSplitMenu(notifyShell) {
   }
 }
 
+let notifPanelView = null;
+let notifPanelReady = false;
+let notifPanelOpen = false;
+let notifPanelAnchor = null;
+let liveNotifItems = [];
+let liveUpcomingItems = [];
+let activeAlertAction = { kind: "chat", regId: 0 };
+
+function getActiveProfileKey() {
+  return Object.prototype.hasOwnProperty.call(PROFILES, appState.activeProfile) ? appState.activeProfile : "primary";
+}
+
+function getSeenNotifSet() {
+  const pk = getActiveProfileKey();
+  const arr = (appState.seenNotifUids && Array.isArray(appState.seenNotifUids[pk])) ? appState.seenNotifUids[pk] : [];
+  return new Set(arr);
+}
+
+function markNotifUidsSeen(uids) {
+  if (!Array.isArray(uids) || !uids.length) return;
+  const pk = getActiveProfileKey();
+  if (!appState.seenNotifUids || typeof appState.seenNotifUids !== "object") appState.seenNotifUids = {};
+  const existing = Array.isArray(appState.seenNotifUids[pk]) ? appState.seenNotifUids[pk].slice() : [];
+  const seenSet = new Set(existing);
+  let changed = false;
+  for (const u of uids) {
+    const s = String(u || "").trim().slice(0, 80);
+    if (s && !seenSet.has(s)) {
+      seenSet.add(s);
+      existing.push(s);
+      changed = true;
+    }
+  }
+  if (changed) {
+    appState.seenNotifUids[pk] = existing.slice(-120);
+    saveAppState();
+  }
+}
+
+function getMergedNotifItems() {
+  const seen = getSeenNotifSet();
+  const out = [];
+  for (const up of (Array.isArray(liveUpcomingItems) ? liveUpcomingItems : [])) {
+    if (!up || !up.key) continue;
+    const uid = "soon-" + String(up.key);
+    out.push({
+      uid,
+      type: "upcoming",
+      target_id: 0,
+      route: up.route === "coaching" ? "coaching" : "attendance",
+      title: String(up.title || "Upcoming Session"),
+      subtitle: String(up.subtitle || "Starting soon"),
+      badge: up.starts_in_min ? ("In " + up.starts_in_min + "m") : "Soon",
+      time_ago: "Upcoming",
+      unseen: !seen.has(uid)
+    });
+  }
+  for (const it of (Array.isArray(liveNotifItems) ? liveNotifItems : [])) {
+    if (!it || !it.uid) continue;
+    const uid = String(it.uid);
+    out.push({
+      uid,
+      type: String(it.type || "registration"),
+      target_id: Number(it.target_id || 0),
+      title: String(it.title || "Notification"),
+      subtitle: String(it.subtitle || ""),
+      badge: String(it.badge || ""),
+      time_ago: String(it.time_ago || ""),
+      unseen: !seen.has(uid)
+    });
+  }
+  return out;
+}
+
+function getUnseenNotifCount() {
+  return getMergedNotifItems().reduce((acc, it) => acc + (it.unseen ? 1 : 0), 0);
+}
+
+function hideNotifPanel(notifyShell) {
+  const wasOpen = notifPanelOpen;
+  notifPanelOpen = false;
+  if (notifPanelView) {
+    try { notifPanelView.setVisible(false); } catch (_) {}
+  }
+  if (wasOpen && notifyShell !== false) {
+    pushShellState();
+  }
+}
+
+function pushNotifPanelState(justOpened) {
+  if (!notifPanelView || !notifPanelReady) return;
+  try {
+    if (notifPanelView.webContents.isDestroyed()) return;
+    const items = getMergedNotifItems();
+    const unseenCount = items.reduce((acc, it) => acc + (it.unseen ? 1 : 0), 0);
+    notifPanelView.webContents.send("zx-notif-panel-state", {
+      theme: appState.theme === "dark" ? "dark" : "light",
+      brandTokens: appState.brandTokens || {},
+      items,
+      unseenCount,
+      focusMute: !!appState.focusMute,
+      justOpened: !!justOpened
+    });
+  } catch (_) {}
+}
+
+function ensureNotifPanelView() {
+  if (notifPanelView || !mainWindow || mainWindow.isDestroyed()) return notifPanelView;
+  notifPanelView = new WebContentsView({
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      v8CacheOptions: "bypassHeatCheck"
+    }
+  });
+  notifPanelView.setBackgroundColor("#00000000");
+  notifPanelView.setVisible(false);
+  notifPanelView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  notifPanelView.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  notifPanelView.webContents.once("did-finish-load", () => {
+    notifPanelReady = true;
+    if (notifPanelOpen) {
+      openNotifPanel(notifPanelAnchor);
+    }
+  });
+  mainWindow.contentView.addChildView(notifPanelView);
+  notifPanelView.webContents.loadFile(path.join(__dirname, "notif-panel.html")).catch(() => {});
+  return notifPanelView;
+}
+
+function openNotifPanel(anchor) {
+  if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen || tourOpen) {
+    hideNotifPanel(true);
+    return;
+  }
+  hideSplitTip();
+  hideSplitMenu(false);
+  if (anchor && typeof anchor === "object") notifPanelAnchor = anchor;
+  notifPanelOpen = true;
+  const view = ensureNotifPanelView();
+  if (!view || !notifPanelReady) {
+    pushShellState();
+    return;
+  }
+  const [cw, ch] = mainWindow.getContentSize();
+  const panelW = Math.min(376, Math.max(300, cw - 20));
+  const topY = mainWindow.isFullScreen() ? 6 : TOPBAR_HEIGHT;
+  const maxAvailH = Math.max(260, ch - topY - 14);
+  const panelH = Math.min(486, maxAvailH);
+  const rightEdge = (notifPanelAnchor && isFinite(Number(notifPanelAnchor.right)))
+    ? Math.round(Number(notifPanelAnchor.right)) + 10
+    : (cw - 140);
+  const panelX = Math.max(8, Math.min(cw - panelW - 8, rightEdge - panelW));
+  const panelY = Math.max(4, Math.min(ch - panelH - 8, topY));
+  try { mainWindow.contentView.addChildView(view); } catch (_) {}
+  view.setBounds({ x: panelX, y: panelY, width: panelW, height: panelH });
+  view.setVisible(true);
+  pushNotifPanelState(true);
+  try { view.webContents.focus(); } catch (_) {}
+  pushShellState();
+  if (hasAuthenticatedSession && Date.now() - lastPollAt > 8000) {
+    pollLmsNotifications();
+  }
+}
+
+function toggleNotifPanel(anchor) {
+  if (notifPanelOpen) hideNotifPanel(true);
+  else openNotifPanel(anchor || null);
+}
+
+function isTrustedNotifPanelEvent(ev) {
+  try {
+    if (!ev || !ev.sender || ev.sender.isDestroyed()) return false;
+    if (!notifPanelView || !notifPanelView.webContents || notifPanelView.webContents.isDestroyed() || ev.sender !== notifPanelView.webContents) return false;
+    const frameUrl = (ev.senderFrame && ev.senderFrame.url) ? String(ev.senderFrame.url) : String(ev.sender.getURL() || "");
+    const pathname = getTrustedLocalFilePathname(frameUrl);
+    return !!pathname && pathname.endsWith("/notif-panel.html");
+  } catch (_) {
+    return false;
+  }
+}
+
 function resetTransientSplitUI(notifyShell) {
   hideSplitTip();
   const menuWasOpen = splitMenuOpen;
   hideSplitMenu(false);
+  const notifWasOpen = notifPanelOpen;
+  hideNotifPanel(false);
   const dragWasActive = splitDragActive;
   endSplitDrag(notifyShell !== false);
-  if (menuWasOpen && !dragWasActive && notifyShell !== false) {
+  if ((menuWasOpen || notifWasOpen) && !dragWasActive && notifyShell !== false) {
     pushShellState();
   }
 }
@@ -2145,6 +2354,8 @@ function switchProfile(profileId) {
 
   clearPrewarmTimers();
   resetTransientSplitUI(false);
+  liveNotifItems = [];
+  liveUpcomingItems = [];
   if (findBarOpen) closeFindBar(false);
   splitTab = "";
   appState.splitTab = "";
@@ -2327,6 +2538,9 @@ function applyShellTheme(next, modeOverride) {
   }
   if (splitMenuOpen) {
     pushSplitMenuState(false);
+  }
+  if (notifPanelOpen) {
+    pushNotifPanelState(false);
   }
   pushShellState();
   saveAppState();
@@ -4813,6 +5027,7 @@ function attachShortcuts(wc, ownerTabKey) {
         if (matchedId) {
           event.preventDefault();
           if (matchedId === "popoutChat") { togglePopoutChatWindow(); return; }
+          if (matchedId === "toggleNotif") { toggleNotifPanel(null); return; }
           if (matchedId === "openVera") { openVeraInActiveTab(); return; }
           if (matchedId === "toggleSplit") { handleSplitAction({ action: "toggle" }); return; }
           if (matchedId === "swapSplit") { handleSplitAction({ action: "swap" }); return; }
@@ -5364,6 +5579,7 @@ function switchToTab(tabKey, overrideUrl) {
   hideSplitResizeOverlay();
   hideSplitTip();
   hideSplitMenu(false);
+  hideNotifPanel(false);
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
     const oldActive = activeTab;
     previousTab = oldActive;
@@ -5713,10 +5929,13 @@ async function pollLmsNotifications() {
         badge: x && x.starts_in_min ? `In ${x.starts_in_min}m` : ""
       })) : []
     });
+    liveNotifItems = Array.isArray(d.activity_items) ? d.activity_items.slice(0, 32) : [];
+    liveUpcomingItems = Array.isArray(d.upcoming_soon) ? d.upcoming_soon.slice(0, 8) : [];
     updateTaskbarAndTrayBadges();
     pushShellState();
+    if (notifPanelOpen) pushNotifPanelState(false);
 
-    const canToast = !!(appState.desktopNotifications !== false && Notification.isSupported());
+    const canToast = !!(appState.desktopNotifications !== false && !appState.focusMute && Notification.isSupported());
     const iconIco = getPlatformIconPath();
 
     // 1) New Registration Toast
@@ -5742,26 +5961,45 @@ async function pollLmsNotifications() {
       lastNotifId = latestId;
     }
 
-    // 2) Newly Uploaded Payment Receipt Toast
+    // 2) Newly Uploaded Payment Receipt Toast + Focus Assist In-App Banner
     const latestProof = Number(d.latest_proof_id || 0);
     if (lastProofId === 0) {
       lastProofId = latestProof;
-    } else if (canToast && latestProof > lastProofId) {
-      const who = d.latest_proof_who ? String(d.latest_proof_who) : "A learner";
-      playDesktopChime("alert", false);
-      const n = new Notification({
-        title: "New Payment Receipt Uploaded",
-        body: `${who} uploaded a payment proof awaiting verification.`,
-        icon: iconIco,
-        silent: true
-      });
-      n.on("click", () => {
-        showAndFocusMain();
-        switchToTab("registrations", `${ROUTES.registrations}&status=pending`);
-      });
-      n.show();
-      lastProofId = latestProof;
     } else if (latestProof > lastProofId) {
+      const who = d.latest_proof_who ? String(d.latest_proof_who) : "A learner";
+      const matchProofItem = liveNotifItems.find((x) => x && x.type === "proof") || null;
+      const proofRegId = matchProofItem ? Number(matchProofItem.target_id || 0) : 0;
+      const proofSub = (matchProofItem && matchProofItem.subtitle)
+        ? `${who} — ${matchProofItem.subtitle}`
+        : `${who} uploaded a payment proof awaiting verification.`;
+      const proofTargetUrl = proofRegId > 0
+        ? `${ROUTES.registrations}&open_reg=${proofRegId}`
+        : `${ROUTES.registrations}&status=pending`;
+
+      if (appState.desktopNotifications !== false && !appState.focusMute) {
+        showChatAlertStrip({
+          title: "New Payment Receipt Uploaded",
+          body: proofSub,
+          kind: "proof",
+          ctaLabel: "Review Proof →",
+          regId: proofRegId,
+          targetUrl: proofTargetUrl
+        });
+      }
+      if (canToast) {
+        playDesktopChime("alert", false);
+        const n = new Notification({
+          title: "New Payment Receipt Uploaded",
+          body: proofSub,
+          icon: iconIco,
+          silent: true
+        });
+        n.on("click", () => {
+          showAndFocusMain();
+          switchToTab("registrations", proofTargetUrl);
+        });
+        n.show();
+      }
       lastProofId = latestProof;
     }
 
@@ -6018,6 +6256,7 @@ function createWindow(startHidden) {
   const refreshBounds = () => {
     hideSplitTip();
     hideSplitMenu(false);
+    hideNotifPanel(false);
     updateAllViewBounds();
     pushShellState();
     setTimeout(updateAllViewBounds, 60);
@@ -6026,6 +6265,7 @@ function createWindow(startHidden) {
   mainWindow.on("resize", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
+    if (notifPanelOpen) hideNotifPanel(true);
     updateAllViewBounds();
     if (splitTab && !resizePushTimer) {
       resizePushTimer = setTimeout(() => {
@@ -6037,6 +6277,7 @@ function createWindow(startHidden) {
   mainWindow.on("move", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
+    if (notifPanelOpen) hideNotifPanel(true);
   });
   mainWindow.on("minimize", () => resetTransientSplitUI(true));
   mainWindow.on("maximize", refreshBounds);
@@ -6057,6 +6298,7 @@ function createWindow(startHidden) {
     shortcutCaptureActive = false;
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
+    if (notifPanelOpen) hideNotifPanel(true);
     if (!splitDragActive) return;
     setTimeout(() => {
       if (splitDragActive && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
@@ -6079,6 +6321,12 @@ function createWindow(startHidden) {
   mainWindow.on("closed", () => {
     hideSplitTip();
     hideSplitMenu(false);
+    hideNotifPanel(false);
+    if (notifPanelView) {
+      try { notifPanelView.webContents.close(); } catch (_) {}
+      notifPanelView = null;
+      notifPanelReady = false;
+    }
     if (splitMenuView) {
       try { splitMenuView.webContents.close(); } catch (_) {}
       splitMenuView = null;
@@ -6331,6 +6579,7 @@ ipcMain.on("zx-open-popout-chat", (ev, opts) => {
 
 let lastDesktopChimeAt = 0;
 function playDesktopChime(kind, force) {
+  if (!force && appState.focusMute) return;
   const now = Date.now();
   if (!force && (now - lastDesktopChimeAt) < 900) return;
   lastDesktopChimeAt = now;
@@ -6365,18 +6614,25 @@ function scheduleChatAlertDismiss(ms) {
 function showChatAlertStrip(payload) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (!mainWindow.isVisible() || mainWindow.isMinimized()) return;
+  const kind = String(payload.kind || "chat");
+  activeAlertAction = {
+    kind,
+    regId: Number(payload.regId || 0),
+    targetUrl: typeof payload.targetUrl === "string" ? payload.targetUrl : ""
+  };
   chatAlertOpen = true;
   chatAlertHovered = false;
   try {
     mainWindow.webContents.send("zx-chat-alert-strip", {
       title: String(payload.title || "Live Chat — One Zenvarex").slice(0, 120),
       body: String(payload.body || "New Live Chat message").slice(0, 220),
-      kind: String(payload.kind || "chat")
+      kind,
+      ctaLabel: payload.ctaLabel ? String(payload.ctaLabel) : ""
     });
   } catch (_) {}
   updateAllViewBounds();
   pushShellState();
-  scheduleChatAlertDismiss(payload.kind === "call" ? 14000 : 7800);
+  scheduleChatAlertDismiss(kind === "call" ? 14000 : (kind === "proof" ? 10500 : 7800));
 }
 
 function focusLiveChatFromNotification() {
@@ -6392,7 +6648,7 @@ function focusLiveChatFromNotification() {
 
 function dispatchDesktopChatNotification(opts) {
   const o = (opts && typeof opts === "object") ? opts : {};
-  if (appState.desktopNotifications === false || appState.liveChatAlerts === false) return { ok: false, disabled: true };
+  if (!o.force && (appState.desktopNotifications === false || appState.liveChatAlerts === false || appState.focusMute)) return { ok: false, disabled: true };
   const title = String(o.title || "Live Chat — One Zenvarex").slice(0, 120);
   const body = String(o.body || "New Live Chat message").slice(0, 220);
   const kind = (o.kind === "call") ? "call" : "chat";
@@ -6868,6 +7124,100 @@ ipcMain.on("zx-split-menu-close", (ev) => {
   if (!isTrustedSplitMenuEvent(ev)) return;
   hideSplitMenu(true);
   try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+});
+
+ipcMain.on("zx-notif-panel-toggle", (ev, anchor) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  toggleNotifPanel(anchor && typeof anchor === "object" ? anchor : null);
+});
+
+ipcMain.on("zx-notif-panel-ready", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  notifPanelReady = true;
+  if (notifPanelOpen) {
+    openNotifPanel(notifPanelAnchor);
+  }
+});
+
+ipcMain.on("zx-notif-panel-close", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  hideNotifPanel(true);
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+});
+
+ipcMain.on("zx-notif-panel-refresh", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  pollLmsNotifications().then(() => {
+    pushNotifPanelState(false);
+    pushShellState();
+  }).catch(() => {});
+});
+
+ipcMain.on("zx-notif-panel-mark-read", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  const allUids = getMergedNotifItems().map((x) => x.uid).filter(Boolean);
+  markNotifUidsSeen(allUids);
+  pushNotifPanelState(false);
+  pushShellState();
+  sendHudToast("All notifications marked as read");
+});
+
+ipcMain.on("zx-notif-panel-toggle-mute", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  appState.focusMute = !appState.focusMute;
+  saveAppState();
+  pushNotifPanelState(false);
+  pushShellState();
+  sendHudToast(appState.focusMute ? "Focus Mode ON — sounds & pop-ups muted" : "Focus Mode OFF — live alerts resumed");
+});
+
+ipcMain.on("zx-notif-panel-open-settings", (ev) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  hideNotifPanel(false);
+  resetTransientSplitUI(false);
+  settingsOpen = true;
+  shortcutsOpen = false;
+  collectDiagnostics();
+  updateAllViewBounds();
+  pushShellState();
+});
+
+ipcMain.on("zx-notif-panel-open-item", (ev, item) => {
+  if (!isTrustedNotifPanelEvent(ev)) return;
+  const it = (item && typeof item === "object") ? item : {};
+  if (it.uid) markNotifUidsSeen([String(it.uid)]);
+  hideNotifPanel(false);
+  showAndFocusMain();
+  const t = String(it.type || "").toLowerCase();
+  const tid = Number(it.target_id || 0);
+  if (t === "proof" || t === "registration") {
+    const u = tid > 0 ? `${ROUTES.registrations}&open_reg=${tid}` : `${ROUTES.registrations}&status=pending`;
+    switchToTab("registrations", u);
+  } else if (t === "chat") {
+    focusLiveChatFromNotification();
+  } else if (t === "coaching") {
+    switchToTab("coaching");
+  } else if (t === "project") {
+    switchToTab("exams");
+  } else if (t === "upcoming") {
+    switchToTab(it.route === "coaching" ? "coaching" : "attendance");
+  } else {
+    switchToTab("home");
+  }
+  pushShellState();
+});
+
+ipcMain.on("zx-chat-alert-open-target", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  const act = activeAlertAction || { kind: "chat", regId: 0, targetUrl: "" };
+  dismissChatAlertStrip();
+  if (act.kind === "proof" || act.kind === "reg") {
+    showAndFocusMain();
+    const u = act.targetUrl || (act.regId > 0 ? `${ROUTES.registrations}&open_reg=${act.regId}` : `${ROUTES.registrations}&status=pending`);
+    switchToTab("registrations", u);
+  } else {
+    focusLiveChatFromNotification();
+  }
 });
 
 ipcMain.on("zx-switch-profile", (ev, profileId) => {

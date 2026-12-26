@@ -53,6 +53,20 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
       ipcRenderer.on("zx-split-menu-state", (_ev, data) => cb(data));
     }
   });
+} else if (window.location && window.location.protocol === "file:" && curPath.endsWith("/notif-panel.html")) {
+  contextBridge.exposeInMainWorld("ONE_ZENVAREX_NOTIF_PANEL", {
+    ready: () => ipcRenderer.send("zx-notif-panel-ready"),
+    close: () => ipcRenderer.send("zx-notif-panel-close"),
+    refresh: () => ipcRenderer.send("zx-notif-panel-refresh"),
+    openItem: (item) => ipcRenderer.send("zx-notif-panel-open-item", item || {}),
+    markAllRead: () => ipcRenderer.send("zx-notif-panel-mark-read"),
+    toggleMute: () => ipcRenderer.send("zx-notif-panel-toggle-mute"),
+    openSettings: () => ipcRenderer.send("zx-notif-panel-open-settings"),
+    onState: (cb) => {
+      ipcRenderer.removeAllListeners("zx-notif-panel-state");
+      ipcRenderer.on("zx-notif-panel-state", (_ev, data) => cb(data));
+    }
+  });
 } else if (window.location && window.location.protocol === "file:") {
   contextBridge.exposeInMainWorld("ONE_ZENVAREX_DESKTOP", {
     platform: process.platform,
@@ -133,6 +147,8 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
       ipcRenderer.removeAllListeners("zx-play-chime");
       ipcRenderer.on("zx-play-chime", (_ev, data) => cb(data));
     },
+    toggleNotifPanel: (anchor) => ipcRenderer.send("zx-notif-panel-toggle", anchor || null),
+    openAlertTarget: () => ipcRenderer.send("zx-chat-alert-open-target"),
     dismissChatAlert: () => ipcRenderer.send("zx-chat-alert-dismiss"),
     setChatAlertHover: (hovered) => ipcRenderer.send("zx-chat-alert-hover", !!hovered),
     onChatAlert: (cb) => {
