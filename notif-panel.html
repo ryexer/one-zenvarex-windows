@@ -33,7 +33,7 @@
       background: #ffffff;
       border: 1px solid #dbe4ef;
       border-top: 2.5px solid var(--zx-g-primary, #06bcd3);
-      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 18px 44px rgba(2, 6, 23, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
       color: #0f172a;
       overflow: hidden;
       animation: npPop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
@@ -51,24 +51,41 @@
 
     /* Header */
     .np-head {
-      padding: 11px 12px 9px;
+      padding: 11px 12px 10px;
       border-bottom: 1px solid #edf2f7;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-shrink: 0;
-      background: #f8fafc;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
     }
     html[data-zx-theme="dark"] .np-head {
-      background: rgba(9, 21, 29, 0.55);
+      background: rgba(9, 21, 29, 0.58);
       border-bottom-color: rgba(148, 163, 184, 0.15);
     }
     .np-head-l {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       min-width: 0;
+    }
+    .np-hbadge-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border: 1px solid var(--zx-g-soft-bdr, #bae6fd);
+      color: var(--zx-g-soft-txt, #0369a1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    html[data-zx-theme="dark"] .np-hbadge-ico {
+      background: rgba(6, 188, 211, 0.18);
+      border-color: rgba(103, 232, 249, 0.36);
+      color: #67e8f9;
     }
     .np-title {
       font-size: 13.5px;
@@ -105,9 +122,9 @@
       flex-shrink: 0;
     }
     .np-hbtn {
-      height: 26px;
+      height: 27px;
       padding: 0 8px;
-      border-radius: 7px;
+      border-radius: 8px;
       border: 1px solid #dbe4ef;
       background: #ffffff;
       color: #475569;
@@ -121,13 +138,13 @@
       gap: 4px;
       transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
     }
-    .np-hbtn.is-ico { width: 26px; padding: 0; }
-    .np-hbtn:hover {
+    .np-hbtn.is-ico { width: 27px; padding: 0; }
+    .np-hbtn:hover:not(:disabled) {
       background: var(--zx-g-soft-bg, #e6f9fc);
       border-color: var(--zx-g-primary, #06bcd3);
       color: var(--zx-g-soft-txt, #0369a1);
     }
-    .np-hbtn:disabled { opacity: 0.45; cursor: default; }
+    .np-hbtn:disabled { opacity: 0.44; cursor: default; }
     .np-hbtn.is-spin svg { animation: npSpin 0.65s linear infinite; }
     @keyframes npSpin { to { transform: rotate(360deg); } }
     html[data-zx-theme="dark"] .np-hbtn {
@@ -135,81 +152,93 @@
       border-color: #2b475d;
       color: #cbd5e1;
     }
-    html[data-zx-theme="dark"] .np-hbtn:hover {
+    html[data-zx-theme="dark"] .np-hbtn:hover:not(:disabled) {
       background: rgba(6, 188, 211, 0.2);
       border-color: #67e8f9;
       color: #67e8f9;
     }
 
-    /* Filter Tabs */
-    .np-tabs {
-      display: flex;
-      align-items: center;
-      gap: 5px;
+    /* Segmented Icon Filter Tabs */
+    .np-tabs-wrap {
       padding: 8px 10px;
       border-bottom: 1px solid #edf2f7;
       background: #ffffff;
       flex-shrink: 0;
     }
-    html[data-zx-theme="dark"] .np-tabs {
+    html[data-zx-theme="dark"] .np-tabs-wrap {
       background: rgba(12, 27, 36, 0.55);
       border-bottom-color: rgba(148, 163, 184, 0.14);
     }
+    .np-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+    }
+    html[data-zx-theme="dark"] .np-tabs {
+      background: #0c1b26;
+      border-color: #21384a;
+    }
     .np-tab {
-      flex: 1;
-      height: 28px;
-      padding: 0 7px;
-      border-radius: 8px;
+      height: 30px;
+      padding: 0 5px;
+      border-radius: 7px;
       border: 1px solid transparent;
       background: transparent;
       color: #64748b;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11.2px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
-      transition: background-color 0.13s ease, color 0.13s ease, border-color 0.13s ease;
+      min-width: 0;
+      transition: background-color 0.13s ease, color 0.13s ease, box-shadow 0.13s ease, border-color 0.13s ease;
     }
-    .np-tab:hover {
-      background: #f1f5f9;
-      color: #0f172a;
-    }
+    .np-tab svg { flex-shrink: 0; opacity: 0.78; }
+    .np-tab:hover { color: #0f172a; }
+    .np-tab:hover svg { opacity: 1; }
     .np-tab.is-active {
-      background: var(--zx-g-soft-bg, #e6f9fc);
-      border-color: var(--zx-g-soft-bdr, #bae6fd);
+      background: #ffffff;
+      border-color: #dbe4ef;
       color: var(--zx-g-soft-txt, #0369a1);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
     }
+    .np-tab.is-active svg { color: var(--zx-g-primary, #06bcd3); opacity: 1; }
     html[data-zx-theme="dark"] .np-tab { color: #94a3b8; }
-    html[data-zx-theme="dark"] .np-tab:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
+    html[data-zx-theme="dark"] .np-tab:hover { color: #f8fafc; }
     html[data-zx-theme="dark"] .np-tab.is-active {
-      background: rgba(6, 188, 211, 0.2);
-      border-color: rgba(103, 232, 249, 0.42);
+      background: #162b3b;
+      border-color: rgba(103, 232, 249, 0.36);
       color: #67e8f9;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
     .np-tcnt {
-      font-size: 10px;
+      font-size: 9.8px;
       font-weight: 800;
-      padding: 0 5px;
-      min-width: 16px;
-      height: 16px;
-      line-height: 16px;
+      padding: 0 4.5px;
+      min-width: 15px;
+      height: 15px;
+      line-height: 15px;
       border-radius: 999px;
-      background: #f1f5f9;
-      color: #475569;
+      background: #e2e8f0;
+      color: #334155;
       font-variant-numeric: tabular-nums;
       display: none;
     }
     .np-tcnt.is-show { display: inline-block; }
     .np-tab.is-active .np-tcnt {
-      background: rgba(6, 188, 211, 0.2);
+      background: var(--zx-g-soft-bg, #e6f9fc);
       color: var(--zx-g-soft-txt, #0369a1);
     }
-    html[data-zx-theme="dark"] .np-tcnt { background: #1a3142; color: #cbd5e1; }
-    html[data-zx-theme="dark"] .np-tab.is-active .np-tcnt { background: rgba(103, 232, 249, 0.22); color: #67e8f9; }
+    html[data-zx-theme="dark"] .np-tcnt { background: #1e3547; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .np-tab.is-active .np-tcnt { background: rgba(103, 232, 249, 0.2); color: #67e8f9; }
 
     /* Focus Mute Banner */
     .np-mute-bar {
@@ -226,6 +255,7 @@
       flex-shrink: 0;
     }
     .np-mute-bar.is-show { display: flex; }
+    .np-mute-bar-l { display: inline-flex; align-items: center; gap: 6px; }
     html[data-zx-theme="dark"] .np-mute-bar {
       background: rgba(245, 158, 11, 0.16);
       border-bottom-color: rgba(251, 191, 36, 0.34);
@@ -254,19 +284,19 @@
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
-      padding: 6px;
+      padding: 7px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
     .np-list::-webkit-scrollbar { width: 6px; }
     .np-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
 
     .np-item {
       width: 100%;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      background: transparent;
+      border: 1px solid #edf2f7;
+      border-radius: 11px;
+      background: #ffffff;
       padding: 9px 10px;
       text-align: left;
       font-family: inherit;
@@ -275,37 +305,42 @@
       align-items: flex-start;
       gap: 10px;
       position: relative;
-      transition: background-color 0.13s ease, border-color 0.13s ease;
+      transition: background-color 0.13s ease, border-color 0.13s ease, transform 0.12s ease;
     }
     .np-item:hover {
       background: #f8fafc;
-      border-color: #dbe4ef;
+      border-color: #cbd5e1;
+      transform: translateY(-0.5px);
     }
     .np-item.is-unseen {
       background: var(--zx-g-soft-bg, #f0fbfe);
-      border-color: rgba(6, 188, 211, 0.28);
+      border-color: rgba(6, 188, 211, 0.32);
     }
     .np-item.is-unseen:hover {
       background: var(--zx-g-soft-hover, #e0f7fc);
       border-color: var(--zx-g-primary, #06bcd3);
     }
+    html[data-zx-theme="dark"] .np-item {
+      background: rgba(255, 255, 255, 0.025);
+      border-color: rgba(148, 163, 184, 0.12);
+    }
     html[data-zx-theme="dark"] .np-item:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(148, 163, 184, 0.25);
     }
     html[data-zx-theme="dark"] .np-item.is-unseen {
       background: rgba(6, 188, 211, 0.13);
-      border-color: rgba(103, 232, 249, 0.28);
+      border-color: rgba(103, 232, 249, 0.3);
     }
     html[data-zx-theme="dark"] .np-item.is-unseen:hover {
       background: rgba(6, 188, 211, 0.2);
-      border-color: rgba(103, 232, 249, 0.45);
+      border-color: rgba(103, 232, 249, 0.48);
     }
     .np-ico {
-      width: 32px;
-      height: 32px;
-      min-width: 32px;
-      border-radius: 9px;
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -313,17 +348,17 @@
       margin-top: 1px;
     }
     .np-ico.is-proof { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
-    .np-ico.is-reg   { background: #e6f9fc; color: #0369a1; border: 1px solid #bae6fd; }
+    .np-ico.is-reg   { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
     .np-ico.is-chat  { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
     .np-ico.is-coach { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
     .np-ico.is-proj  { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
-    .np-ico.is-soon  { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .np-ico.is-soon  { background: #e6f9fc; color: #0369a1; border: 1px solid #bae6fd; }
     html[data-zx-theme="dark"] .np-ico.is-proof { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); }
-    html[data-zx-theme="dark"] .np-ico.is-reg   { background: rgba(6, 188, 211, 0.18); color: #67e8f9; border-color: rgba(103, 232, 249, 0.35); }
+    html[data-zx-theme="dark"] .np-ico.is-reg   { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-chat  { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: rgba(96, 165, 250, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-coach { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-proj  { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); }
-    html[data-zx-theme="dark"] .np-ico.is-soon  { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); }
+    html[data-zx-theme="dark"] .np-ico.is-soon  { background: rgba(6, 188, 211, 0.18); color: #67e8f9; border-color: rgba(103, 232, 249, 0.35); }
 
     .np-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .np-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -346,7 +381,7 @@
     html[data-zx-theme="dark"] .np-it-time { color: #94a3b8; }
     .np-it-sub {
       font-size: 11.8px;
-      line-height: 1.38;
+      line-height: 1.4;
       color: #475569;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -357,13 +392,15 @@
     .np-row-bot {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
-      margin-top: 3px;
+      margin-top: 4px;
     }
+    .np-row-bot-l { display: inline-flex; align-items: center; gap: 6px; }
     .np-chip {
       display: inline-flex;
       align-items: center;
-      padding: 1.5px 7px;
+      padding: 2px 7.5px;
       border-radius: 999px;
       font-size: 10px;
       font-weight: 800;
@@ -371,11 +408,13 @@
       color: #334155;
     }
     .np-chip.is-proof { background: #dcfce7; color: #15803d; }
-    .np-chip.is-soon  { background: #fef3c7; color: #b45309; }
+    .np-chip.is-reg   { background: #fef3c7; color: #b45309; }
+    .np-chip.is-soon  { background: #e0f2fe; color: #0369a1; }
     .np-chip.is-chat  { background: #dbeafe; color: #1d4ed8; }
     html[data-zx-theme="dark"] .np-chip { background: #1a3142; color: #cbd5e1; }
     html[data-zx-theme="dark"] .np-chip.is-proof { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    html[data-zx-theme="dark"] .np-chip.is-soon  { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+    html[data-zx-theme="dark"] .np-chip.is-reg   { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+    html[data-zx-theme="dark"] .np-chip.is-soon  { background: rgba(6, 188, 211, 0.2); color: #67e8f9; }
     html[data-zx-theme="dark"] .np-chip.is-chat  { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
     .np-dot {
       width: 7px;
@@ -383,6 +422,17 @@
       border-radius: 50%;
       background: var(--zx-g-primary, #06bcd3);
       flex-shrink: 0;
+    }
+    .np-chev {
+      color: #94a3b8;
+      flex-shrink: 0;
+      opacity: 0.7;
+      transition: transform 0.13s ease, color 0.13s ease;
+    }
+    .np-item:hover .np-chev {
+      color: var(--zx-g-primary, #06bcd3);
+      transform: translateX(2px);
+      opacity: 1;
     }
 
     /* Empty State */
@@ -393,25 +443,26 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 36px 22px;
-      gap: 6px;
+      padding: 36px 24px;
+      gap: 7px;
       color: #64748b;
     }
     .np-empty-ico {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
       background: #f1f5f9;
-      color: #94a3b8;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
-    html[data-zx-theme="dark"] .np-empty-ico { background: #162b3b; color: #64748b; }
-    .np-empty strong { font-size: 13px; color: #0f172a; }
+    html[data-zx-theme="dark"] .np-empty-ico { background: #162b3b; border-color: #243c4f; color: #94a3b8; }
+    .np-empty strong { font-size: 13.5px; color: #0f172a; }
     html[data-zx-theme="dark"] .np-empty strong { color: #f1f5f9; }
-    .np-empty span { font-size: 11.8px; line-height: 1.45; }
+    .np-empty span { font-size: 12px; line-height: 1.48; max-width: 260px; }
 
     /* Footer */
     .np-foot {
@@ -425,9 +476,18 @@
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .np-foot {
-      background: rgba(9, 21, 29, 0.55);
+      background: rgba(9, 21, 29, 0.58);
       border-top-color: rgba(148, 163, 184, 0.15);
     }
+    .np-sync-meta {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    html[data-zx-theme="dark"] .np-sync-meta { color: #94a3b8; }
     .np-fbtn {
       height: 28px;
       padding: 0 10px;
@@ -442,6 +502,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      flex-shrink: 0;
       transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
     }
     .np-fbtn:hover {
@@ -471,11 +532,17 @@
     <div class="np-card" role="dialog" aria-label="Notification Center">
       <header class="np-head">
         <div class="np-head-l">
+          <span class="np-hbadge-ico" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          </span>
           <span class="np-title">Notifications</span>
           <span id="np-unseen-pill" class="np-count-pill">0</span>
         </div>
         <div class="np-head-r">
-          <button type="button" id="np-mark-read" class="np-hbtn" title="Mark all current notifications as read">Mark all read</button>
+          <button type="button" id="np-mark-read" class="np-hbtn" title="Mark all current notifications as read">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Mark all read</span>
+          </button>
           <button type="button" id="np-refresh" class="np-hbtn is-ico" aria-label="Refresh notifications" title="Refresh now">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
           </button>
@@ -483,15 +550,36 @@
         </div>
       </header>
 
-      <nav class="np-tabs" role="tablist" aria-label="Filter notifications">
-        <button type="button" class="np-tab is-active" data-tab="all" role="tab" aria-selected="true">All <span class="np-tcnt" data-cnt="all">0</span></button>
-        <button type="button" class="np-tab" data-tab="proof" role="tab" aria-selected="false">Receipts <span class="np-tcnt" data-cnt="proof">0</span></button>
-        <button type="button" class="np-tab" data-tab="queue" role="tab" aria-selected="false">Queue <span class="np-tcnt" data-cnt="queue">0</span></button>
-        <button type="button" class="np-tab" data-tab="chat" role="tab" aria-selected="false">Chat <span class="np-tcnt" data-cnt="chat">0</span></button>
-      </nav>
+      <div class="np-tabs-wrap">
+        <nav class="np-tabs" role="tablist" aria-label="Filter notifications">
+          <button type="button" class="np-tab is-active" data-tab="all" role="tab" aria-selected="true">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+            <span>All</span>
+            <span class="np-tcnt" data-cnt="all">0</span>
+          </button>
+          <button type="button" class="np-tab" data-tab="proof" role="tab" aria-selected="false">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>
+            <span>Receipts</span>
+            <span class="np-tcnt" data-cnt="proof">0</span>
+          </button>
+          <button type="button" class="np-tab" data-tab="queue" role="tab" aria-selected="false">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span>Queue</span>
+            <span class="np-tcnt" data-cnt="queue">0</span>
+          </button>
+          <button type="button" class="np-tab" data-tab="chat" role="tab" aria-selected="false">
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Chat</span>
+            <span class="np-tcnt" data-cnt="chat">0</span>
+          </button>
+        </nav>
+      </div>
 
       <div id="np-mute-bar" class="np-mute-bar" role="status">
-        <span>Focus Mode ON — sounds &amp; pop-ups muted</span>
+        <span class="np-mute-bar-l">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          <span>Focus Mode ON — sounds &amp; pop-ups muted</span>
+        </span>
         <button type="button" id="np-unmute" class="np-mute-unbtn">Unmute</button>
       </div>
 
@@ -499,9 +587,10 @@
 
       <footer class="np-foot">
         <button type="button" id="np-mute-btn" class="np-fbtn" title="Silence chimes &amp; OS pop-ups during live classes">
-          <svg id="np-mute-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
           <span id="np-mute-lbl">Focus Mute</span>
         </button>
+        <span id="np-sync-meta" class="np-sync-meta">Live sync</span>
         <button type="button" id="np-settings-btn" class="np-fbtn" title="Open Desktop Notification Settings">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           <span>Settings</span>
@@ -525,23 +614,33 @@
       const unmuteBtn = document.getElementById("np-unmute");
       const muteBtn = document.getElementById("np-mute-btn");
       const muteLbl = document.getElementById("np-mute-lbl");
+      const syncMetaEl = document.getElementById("np-sync-meta");
       const settingsBtn = document.getElementById("np-settings-btn");
 
       let curTab = "all";
-      let curState = { theme: "light", items: [], unseenCount: 0, focusMute: false, brandTokens: {} };
+      let curState = { theme: "light", items: [], unseenCount: 0, focusMute: false, lastPollAt: 0, brandTokens: {} };
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
       const ICONS = {
-        proof: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15l2 2 4-4"></path></svg>',
+        proof: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>',
         registration: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>',
         chat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
         coaching: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
         project: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg>',
         upcoming: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
       };
+
+      const EMPTY_ICONS = {
+        all: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+        proof: ICONS.proof,
+        queue: ICONS.upcoming,
+        chat: ICONS.chat
+      };
+
+      const CHEV_SVG = '<svg class="np-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 
       function bucketFor(it) {
         const t = String(it && it.type || "").toLowerCase();
@@ -561,9 +660,19 @@
 
       function chipClassFor(t) {
         if (t === "proof") return "is-proof";
+        if (t === "registration") return "is-reg";
         if (t === "chat") return "is-chat";
         if (t === "upcoming") return "is-soon";
         return "";
+      }
+
+      function setActiveTab(tabKey) {
+        curTab = tabKey || "all";
+        document.querySelectorAll(".np-tab").forEach((b) => {
+          const on = b.getAttribute("data-tab") === curTab;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
       }
 
       function applyBrandTokens(tokens) {
@@ -574,6 +683,14 @@
             root.style.setProperty(k, tokens[k]);
           }
         });
+      }
+
+      function fmtSyncMeta(ts) {
+        if (!ts) return "Live sync";
+        const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (sec < 15) return "Synced just now";
+        if (sec < 60) return "Synced " + sec + "s ago";
+        return "Synced " + Math.floor(sec / 60) + "m ago";
       }
 
       function render() {
@@ -590,6 +707,7 @@
         muteBar.classList.toggle("is-show", muted);
         muteBtn.classList.toggle("is-muted", muted);
         muteLbl.textContent = muted ? "Focus Mute: ON" : "Focus Mute";
+        if (syncMetaEl) syncMetaEl.textContent = fmtSyncMeta(Number(curState.lastPollAt || 0));
 
         const counts = { all: items.length, proof: 0, queue: 0, chat: 0 };
         items.forEach((it) => { counts[bucketFor(it)]++; });
@@ -611,9 +729,7 @@
           const pair = emptyMap[curTab] || emptyMap.all;
           listEl.innerHTML =
             '<div class="np-empty">' +
-              '<div class="np-empty-ico" aria-hidden="true">' +
-                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>' +
-              '</div>' +
+              '<div class="np-empty-ico" aria-hidden="true">' + (EMPTY_ICONS[curTab] || EMPTY_ICONS.all) + '</div>' +
               '<strong>' + esc(pair[0]) + '</strong>' +
               '<span>' + esc(pair[1]) + '</span>' +
             '</div>';
@@ -633,8 +749,11 @@
                 '</div>' +
                 '<div class="np-it-sub">' + esc(it.subtitle || "") + '</div>' +
                 '<div class="np-row-bot">' +
-                  (it.unseen ? '<span class="np-dot" aria-hidden="true"></span>' : '') +
-                  (it.badge ? '<span class="np-chip ' + chipClassFor(t) + '">' + esc(it.badge) + '</span>' : '') +
+                  '<span class="np-row-bot-l">' +
+                    (it.unseen ? '<span class="np-dot" aria-hidden="true"></span>' : '') +
+                    (it.badge ? '<span class="np-chip ' + chipClassFor(t) + '">' + esc(it.badge) + '</span>' : '') +
+                  '</span>' +
+                  CHEV_SVG +
                 '</div>' +
               '</div>' +
             '</button>'
@@ -652,12 +771,7 @@
 
       document.querySelectorAll(".np-tab").forEach((tabBtn) => {
         tabBtn.addEventListener("click", () => {
-          curTab = tabBtn.getAttribute("data-tab") || "all";
-          document.querySelectorAll(".np-tab").forEach((b) => {
-            const on = b === tabBtn;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-          });
+          setActiveTab(tabBtn.getAttribute("data-tab") || "all");
           render();
         });
       });
@@ -684,6 +798,7 @@
         if (!st || typeof st !== "object") return;
         curState = st;
         if (st.justOpened) {
+          setActiveTab("all");
           listEl.scrollTop = 0;
         }
         render();

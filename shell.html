@@ -3231,9 +3231,9 @@
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
-          <button type="button" class="zxd-nav-btn" data-route="backup" data-keywords="smart backup restore vault export import" title="Smart Backup &amp; Vault">
+          <button type="button" class="zxd-nav-btn" data-route="backup" data-keywords="smart backup restore vault export import" title="Backup">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-            <span class="zxd-nav-txt">Smart Backup</span>
+            <span class="zxd-nav-txt">Backup</span>
             <span class="zxd-warm-dot" aria-hidden="true"></span>
           </button>
 
@@ -4479,10 +4479,16 @@
       if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
       if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
       if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
-      if (btnNotif) btnNotif.addEventListener("click", () => {
+      if (btnNotif) btnNotif.addEventListener("click", (ev) => {
+        ev.stopPropagation();
         if (typeof api.toggleNotifPanel !== "function") return;
         const r = btnNotif.getBoundingClientRect();
         api.toggleNotifPanel({ right: Math.round(r.right), bottom: Math.round(r.bottom), left: Math.round(r.left) });
+      });
+      document.addEventListener("mousedown", (ev) => {
+        if (!btnNotif || !btnNotif.classList.contains("is-active")) return;
+        if (ev.target && ev.target.closest && ev.target.closest("#btn-notif")) return;
+        if (typeof api.closeNotifPanel === "function") api.closeNotifPanel();
       });
       btnFs.addEventListener("click", () => api.toggleFullscreen());
       btnSettings.addEventListener("click", () => api.toggleSettings());
@@ -6390,9 +6396,9 @@
             zone: "side",
             scrollSide: "bottom",
             title: "Growth, AI & System Workspaces",
-            html: "Access <strong>Analytics</strong>, <strong>Surveys</strong>, <strong>Vouchers</strong>, <strong>Newsletter</strong>, <strong>SMS Blast</strong>, <strong>Partners</strong>, <strong>AI Knowledge</strong>, <strong>Automations</strong>, <strong>Branding</strong>, <strong>Smart Backup</strong>, <strong>Security</strong>, and <strong>Files</strong> in collapsible groups.",
-            sayEn: "Below Core Operations are your collapsible Growth, AI, and System groups—covering Analytics, Partners, AI Knowledge, Automations, Branding, Smart Backup, Security, and Files.",
-            sayTl: "Sa ibaba ng Core Operations ang collapsible na Growth, AI, at System groups—nandito ang Analytics, Partners, AI Knowledge, Automations, Branding, Smart Backup, Security, at Files.",
+            html: "Access <strong>Analytics</strong>, <strong>Surveys</strong>, <strong>Vouchers</strong>, <strong>Newsletter</strong>, <strong>SMS Blast</strong>, <strong>Partners</strong>, <strong>AI Knowledge</strong>, <strong>Automations</strong>, <strong>Branding</strong>, <strong>Backup</strong>, <strong>Security</strong>, and <strong>Files</strong> in collapsible groups.",
+            sayEn: "Below Core Operations are your collapsible Growth, AI, and System groups—covering Analytics, Partners, AI Knowledge, Automations, Branding, Backup, Security, and Files.",
+            sayTl: "Sa ibaba ng Core Operations ang collapsible na Growth, AI, at System groups—nandito ang Analytics, Partners, AI Knowledge, Automations, Branding, Backup, Security, at Files.",
             chipsEn: ["Can I collapse unused sections?", "What is inside Security vs Files?"],
             chipsTl: ["Puwede bang i-collapse ang sections?", "Ano ang pagkakaiba ng Security at Files?"]
           },

@@ -223,7 +223,7 @@ const ROUTE_TITLES = {
   automations: "Automations & Lifecycle",
   "theme-studio": "Brand & Theme Studio",
   vault: "Files & Folders",
-  backup: "Smart Backup & Vault",
+  backup: "Backup",
   security: "One Security & MFA",
   app: "App Card View",
   plugins: "WordPress Plugins"
@@ -504,7 +504,7 @@ const SHORTCUT_DEFS = [
   { id: "goMasterSchedule", group: "nav",    label: "Master Schedule Radar",        desc: "Jump directly to upcoming classes & coaching calendar",      def: "CommandOrControl+Shift+M" },
   { id: "goAnalytics",      group: "nav",    label: "Core Analytics",               desc: "Jump directly to enrollment & revenue analytics",            def: "CommandOrControl+Shift+A" },
   { id: "goAutomations",    group: "nav",    label: "Automations & Cron Hub",       desc: "Jump directly to autonomous lifecycle & reminders",          def: "CommandOrControl+Shift+U" },
-  { id: "goBackup",         group: "nav",    label: "Smart Backup & Vault",         desc: "Jump directly to database snapshots & health",               def: "CommandOrControl+Shift+B" },
+  { id: "goBackup",         group: "nav",    label: "Backup",         desc: "Jump directly to database snapshots & health",               def: "CommandOrControl+Shift+B" },
   { id: "goApp",            group: "nav",    label: "App Card View",                desc: "Jump directly to mobile-style executive card view",          def: "CommandOrControl+Shift+E" },
   // Window, Theme & Utilities
   { id: "worldClock",       group: "util",   label: "Global World Clock Strip",     desc: "Compare pinned international cohort timezones live",         def: "CommandOrControl+Shift+T" },
@@ -1378,6 +1378,12 @@ function trimIdleTabs(forceAllInactive) {
     splitMenuReady = false;
     splitMenuAnchor = null;
   }
+  if (notifPanelView && !notifPanelOpen && (forceAllInactive || (now - notifPanelLastUsed >= helperIdleMs))) {
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(notifPanelView); } catch (_) {}
+    try { notifPanelView.webContents.close(); } catch (_) {}
+    notifPanelView = null;
+    notifPanelReady = false;
+  }
   if (splitResizeView && !(splitDragActive && splitDragMode === "resize") && (forceAllInactive || (now - splitResizeLastUsed >= helperIdleMs))) {
     try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(splitResizeView); } catch (_) {}
     try { splitResizeView.webContents.close(); } catch (_) {}
@@ -1889,7 +1895,10 @@ let notifPanelView = null;
 let notifPanelReady = false;
 let notifPanelOpen = false;
 let notifPanelAnchor = null;
+let notifPanelLastUsed = 0;
 let liveNotifItems = [];
+let livePendingRegs = [];
+let livePendingRegTotal = 0;
 let liveUpcomingItems = [];
 let activeAlertAction = { kind: "chat", regId: 0 };
 
@@ -1927,6 +1936,8 @@ function markNotifUidsSeen(uids) {
 function getMergedNotifItems() {
   const seen = getSeenNotifSet();
   const out = [];
+  const proofRegIds = new Set();
+
   for (const up of (Array.isArray(liveUpcomingItems) ? liveUpcomingItems : [])) {
     if (!up || !up.key) continue;
     const uid = "soon-" + String(up.key);
@@ -1942,13 +1953,17 @@ function getMergedNotifItems() {
       unseen: !seen.has(uid)
     });
   }
+
   for (const it of (Array.isArray(liveNotifItems) ? liveNotifItems : [])) {
     if (!it || !it.uid) continue;
     const uid = String(it.uid);
+    const t = String(it.type || "registration");
+    const tid = Number(it.target_id || 0);
+    if (t === "proof" && tid > 0) proofRegIds.add(tid);
     out.push({
       uid,
-      type: String(it.type || "registration"),
-      target_id: Number(it.target_id || 0),
+      type: t,
+      target_id: tid,
       title: String(it.title || "Notification"),
       subtitle: String(it.subtitle || ""),
       badge: String(it.badge || ""),
@@ -1956,6 +1971,45 @@ function getMergedNotifItems() {
       unseen: !seen.has(uid)
     });
   }
+
+  // Include pending registrations from d.recent (deduped against learners who already have a pending receipt item)
+  let addedPendingRegs = 0;
+  for (const r of (Array.isArray(livePendingRegs) ? livePendingRegs : [])) {
+    if (!r) continue;
+    const rid = Number(r.id || 0);
+    if (rid > 0 && proofRegIds.has(rid)) continue;
+    const uid = "reg-" + (rid > 0 ? String(rid) : String(r.ref_code || addedPendingRegs));
+    const who = String(r.full_name || r.ref_code || "Pending Learner");
+    const coursePart = String(r.belt_label || r.belt || "Course") + (r.batch ? (" · " + r.batch) : "");
+    const amtPart = r.amount_display ? (" · " + r.amount_display) : "";
+    out.push({
+      uid,
+      type: "registration",
+      target_id: rid,
+      title: who,
+      subtitle: "Pending Registration · " + coursePart + amtPart,
+      badge: "Pending Review",
+      time_ago: String(r.time_ago || ""),
+      unseen: !seen.has(uid)
+    });
+    addedPendingRegs++;
+  }
+
+  // Fallback summary if pending_count > 0 but older pending rows fell outside the recent slice
+  if (livePendingRegTotal > 0 && addedPendingRegs === 0 && proofRegIds.size === 0) {
+    const uid = "reg-queue-" + livePendingRegTotal;
+    out.push({
+      uid,
+      type: "registration",
+      target_id: 0,
+      title: livePendingRegTotal === 1 ? "1 Pending Registration" : (livePendingRegTotal + " Pending Registrations"),
+      subtitle: "Awaiting payment verification or confirmation in Registrations.",
+      badge: "Review",
+      time_ago: "Active",
+      unseen: !seen.has(uid)
+    });
+  }
+
   return out;
 }
 
@@ -1986,6 +2040,7 @@ function pushNotifPanelState(justOpened) {
       items,
       unseenCount,
       focusMute: !!appState.focusMute,
+      lastPollAt: lastPollAt || 0,
       justOpened: !!justOpened
     });
   } catch (_) {}
@@ -1993,6 +2048,7 @@ function pushNotifPanelState(justOpened) {
 
 function ensureNotifPanelView() {
   if (notifPanelView || !mainWindow || mainWindow.isDestroyed()) return notifPanelView;
+  notifPanelLastUsed = Date.now();
   notifPanelView = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -2043,6 +2099,7 @@ function openNotifPanel(anchor) {
   const panelY = Math.max(4, Math.min(ch - panelH - 8, topY));
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
   view.setBounds({ x: panelX, y: panelY, width: panelW, height: panelH });
+  notifPanelLastUsed = Date.now();
   view.setVisible(true);
   pushNotifPanelState(true);
   try { view.webContents.focus(); } catch (_) {}
@@ -2355,6 +2412,8 @@ function switchProfile(profileId) {
   clearPrewarmTimers();
   resetTransientSplitUI(false);
   liveNotifItems = [];
+  livePendingRegs = [];
+  livePendingRegTotal = 0;
   liveUpcomingItems = [];
   if (findBarOpen) closeFindBar(false);
   splitTab = "";
@@ -4931,6 +4990,12 @@ function attachShortcuts(wc, ownerTabKey) {
     }
 
     if (key === "escape") {
+      if (notifPanelOpen) {
+        event.preventDefault();
+        hideNotifPanel(true);
+        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+        return;
+      }
       if (splitMenuOpen) {
         event.preventDefault();
         hideSplitMenu(true);
@@ -5226,11 +5291,13 @@ function createTabView(tabKey, overrideUrl) {
   wc.on("focus", () => {
     markPaneFocused();
     if (splitMenuOpen) hideSplitMenu(true);
+    if (notifPanelOpen) hideNotifPanel(true);
   });
   wc.on("input-event", (_ev, input) => {
     if (input && input.type === "mouseDown") {
       markPaneFocused();
       if (splitMenuOpen) hideSplitMenu(true);
+      if (notifPanelOpen) hideNotifPanel(true);
     }
   });
   armRevealGuard(tabKey);
@@ -5930,6 +5997,11 @@ async function pollLmsNotifications() {
       })) : []
     });
     liveNotifItems = Array.isArray(d.activity_items) ? d.activity_items.slice(0, 32) : [];
+    const recentAll = Array.isArray(d.recent) ? d.recent : [];
+    livePendingRegs = recentAll
+      .filter((r) => r && ["pending", "for_verification", "awaiting_payment"].includes(String(r.status || "").toLowerCase()))
+      .slice(0, 12);
+    livePendingRegTotal = Number(d.pending_count || 0);
     liveUpcomingItems = Array.isArray(d.upcoming_soon) ? d.upcoming_soon.slice(0, 8) : [];
     updateTaskbarAndTrayBadges();
     pushShellState();
@@ -5938,24 +6010,41 @@ async function pollLmsNotifications() {
     const canToast = !!(appState.desktopNotifications !== false && !appState.focusMute && Notification.isSupported());
     const iconIco = getPlatformIconPath();
 
-    // 1) New Registration Toast
+    // 1) New Registration Toast + Focus Assist In-App Banner
     const latestId = Number(d.latest_id || 0);
     const newCount = Number(d.new_count || 0);
     if (lastNotifId === 0) {
       lastNotifId = latestId;
-    } else if (canToast && latestId > lastNotifId && newCount > 0) {
-      playDesktopChime("alert", false);
-      const n = new Notification({
-        title: d.notif_title || `${newCount} New Registration(s)`,
-        body: d.notif_body || "Click to review in One Zenvarex Registrations.",
-        icon: iconIco,
-        silent: true
-      });
-      n.on("click", () => {
-        showAndFocusMain();
-        switchToTab("registrations", `${ROUTES.registrations}&status=pending`);
-      });
-      n.show();
+    } else if (latestId > lastNotifId && newCount > 0) {
+      const regTargetUrl = (newCount === 1 && latestId > 0)
+        ? `${ROUTES.registrations}&open_reg=${latestId}`
+        : `${ROUTES.registrations}&status=pending`;
+      const regTitle = d.notif_title || `${newCount} New Registration(s)`;
+      const regBody = d.notif_body || "Click to review in One Zenvarex Registrations.";
+      if (appState.desktopNotifications !== false && !appState.focusMute) {
+        showChatAlertStrip({
+          title: regTitle,
+          body: regBody,
+          kind: "reg",
+          ctaLabel: "Review Reg →",
+          regId: newCount === 1 ? latestId : 0,
+          targetUrl: regTargetUrl
+        });
+      }
+      if (canToast) {
+        playDesktopChime("alert", false);
+        const n = new Notification({
+          title: regTitle,
+          body: regBody,
+          icon: iconIco,
+          silent: true
+        });
+        n.on("click", () => {
+          showAndFocusMain();
+          switchToTab("registrations", regTargetUrl);
+        });
+        n.show();
+      }
       lastNotifId = latestId;
     } else if (latestId > lastNotifId) {
       lastNotifId = latestId;
@@ -6784,6 +6873,7 @@ ipcMain.on("zx-update-shortcut", (ev, payload) => {
 });
 
 function togglePopoutChatWindow() {
+  if (notifPanelOpen) hideNotifPanel(true);
   if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()) {
     try { popoutChatWindow.hide(); } catch (_) {}
     pushShellState();
@@ -7129,6 +7219,11 @@ ipcMain.on("zx-split-menu-close", (ev) => {
 ipcMain.on("zx-notif-panel-toggle", (ev, anchor) => {
   if (!isTrustedShellEvent(ev, false)) return;
   toggleNotifPanel(anchor && typeof anchor === "object" ? anchor : null);
+});
+
+ipcMain.on("zx-notif-panel-dismiss", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  if (notifPanelOpen) hideNotifPanel(true);
 });
 
 ipcMain.on("zx-notif-panel-ready", (ev) => {
