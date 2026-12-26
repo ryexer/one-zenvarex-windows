@@ -1059,6 +1059,9 @@ function updateAllViewBounds() {
   } else if (splitResizeLiveShield && splitResizeView) {
     try { splitResizeView.setBounds(rect); } catch (_) {}
   }
+  if (notifPanelOpen && notifPanelView && !settingsOpen && !shortcutsOpen && !tourOpen) {
+    try { mainWindow.contentView.addChildView(notifPanelView); } catch (_) {}
+  }
 }
 
 function getActiveEntry() {
@@ -1896,6 +1899,7 @@ let notifPanelReady = false;
 let notifPanelOpen = false;
 let notifPanelAnchor = null;
 let notifPanelLastUsed = 0;
+let notifOpenedAt = 0;
 let liveNotifItems = [];
 let livePendingRegs = [];
 let livePendingRegTotal = 0;
@@ -2063,9 +2067,9 @@ function ensureNotifPanelView() {
   notifPanelView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   notifPanelView.webContents.on("will-navigate", (ev) => ev.preventDefault());
   notifPanelView.webContents.once("did-finish-load", () => {
-    notifPanelReady = true;
-    if (notifPanelOpen) {
-      openNotifPanel(notifPanelAnchor);
+    if (!notifPanelReady) {
+      notifPanelReady = true;
+      if (notifPanelOpen) openNotifPanel(notifPanelAnchor);
     }
   });
   mainWindow.contentView.addChildView(notifPanelView);
@@ -2100,6 +2104,7 @@ function openNotifPanel(anchor) {
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
   view.setBounds({ x: panelX, y: panelY, width: panelW, height: panelH });
   notifPanelLastUsed = Date.now();
+  notifOpenedAt = Date.now();
   view.setVisible(true);
   pushNotifPanelState(true);
   try { view.webContents.focus(); } catch (_) {}
@@ -5253,6 +5258,9 @@ function createTabView(tabKey, overrideUrl) {
   if (splitResizeView) {
     try { mainWindow.contentView.addChildView(splitResizeView); } catch (_) {}
   }
+  if (notifPanelView) {
+    try { mainWindow.contentView.addChildView(notifPanelView); } catch (_) {}
+  }
 
   const entry = {
     key: tabKey,
@@ -5291,13 +5299,12 @@ function createTabView(tabKey, overrideUrl) {
   wc.on("focus", () => {
     markPaneFocused();
     if (splitMenuOpen) hideSplitMenu(true);
-    if (notifPanelOpen) hideNotifPanel(true);
   });
   wc.on("input-event", (_ev, input) => {
     if (input && input.type === "mouseDown") {
       markPaneFocused();
       if (splitMenuOpen) hideSplitMenu(true);
-      if (notifPanelOpen) hideNotifPanel(true);
+      if (notifPanelOpen && (Date.now() - notifOpenedAt > 220)) hideNotifPanel(true);
     }
   });
   armRevealGuard(tabKey);
@@ -6387,7 +6394,13 @@ function createWindow(startHidden) {
     shortcutCaptureActive = false;
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
-    if (notifPanelOpen) hideNotifPanel(true);
+    if (notifPanelOpen && (Date.now() - notifOpenedAt > 450)) {
+      setTimeout(() => {
+        if (notifPanelOpen && (Date.now() - notifOpenedAt > 450) && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
+          hideNotifPanel(true);
+        }
+      }, 160);
+    }
     if (!splitDragActive) return;
     setTimeout(() => {
       if (splitDragActive && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isFocused())) {
@@ -7223,14 +7236,16 @@ ipcMain.on("zx-notif-panel-toggle", (ev, anchor) => {
 
 ipcMain.on("zx-notif-panel-dismiss", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  if (notifPanelOpen) hideNotifPanel(true);
+  if (notifPanelOpen && (Date.now() - notifOpenedAt > 220)) hideNotifPanel(true);
 });
 
 ipcMain.on("zx-notif-panel-ready", (ev) => {
   if (!isTrustedNotifPanelEvent(ev)) return;
+  const wasReady = notifPanelReady;
   notifPanelReady = true;
   if (notifPanelOpen) {
-    openNotifPanel(notifPanelAnchor);
+    if (!wasReady) openNotifPanel(notifPanelAnchor);
+    else pushNotifPanelState(true);
   }
 });
 
