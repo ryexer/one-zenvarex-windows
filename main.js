@@ -1903,6 +1903,7 @@ let notifOpenedAt = 0;
 let liveNotifItems = [];
 let livePendingRegs = [];
 let livePendingRegTotal = 0;
+let liveProofsPendingTotal = 0;
 let liveUpcomingItems = [];
 let activeAlertAction = { kind: "chat", regId: 0 };
 
@@ -2038,6 +2039,7 @@ function pushNotifPanelState(justOpened) {
     if (notifPanelView.webContents.isDestroyed()) return;
     const items = getMergedNotifItems();
     const unseenCount = items.reduce((acc, it) => acc + (it.unseen ? 1 : 0), 0);
+    notifPanelLastUsed = Date.now();
     notifPanelView.webContents.send("zx-notif-panel-state", {
       theme: appState.theme === "dark" ? "dark" : "light",
       brandTokens: appState.brandTokens || {},
@@ -2045,6 +2047,13 @@ function pushNotifPanelState(justOpened) {
       unseenCount,
       focusMute: !!appState.focusMute,
       lastPollAt: lastPollAt || 0,
+      counts: {
+        regPending: Number(livePendingRegTotal || 0),
+        proofsPending: Number(liveProofsPendingTotal || 0),
+        chatUnread: Number(liveBadges.chat || 0),
+        coachPending: Number(liveBadges.coaching || 0),
+        projPending: Number(liveBadges.exams || 0)
+      },
       justOpened: !!justOpened
     });
   } catch (_) {}
@@ -2079,24 +2088,11 @@ function ensureNotifPanelView() {
 
 function computeNotifPanelBounds() {
   const [cw, ch] = mainWindow.getContentSize();
-  const panelW = Math.min(380, Math.max(300, cw - 20));
-  const topY = mainWindow.isFullScreen() ? 6 : TOPBAR_HEIGHT;
-  const maxAvailH = Math.max(260, ch - topY - 14);
-  const panelH = Math.min(490, maxAvailH);
-  let rightEdge = cw - 140;
-  if (notifPanelAnchor && isFinite(Number(notifPanelAnchor.right))) {
-    const aW = Number(notifPanelAnchor.winWidth || 0);
-    // Keep anchor locked relative to the right edge even after window resize or maximize!
-    if (aW > 0 && Math.abs(cw - aW) > 2) {
-      const offsetFromRight = aW - Math.round(Number(notifPanelAnchor.right));
-      rightEdge = cw - offsetFromRight + 10;
-    } else {
-      rightEdge = Math.round(Number(notifPanelAnchor.right)) + 10;
-    }
-  }
-  const panelX = Math.max(8, Math.min(cw - panelW - 8, rightEdge - panelW));
-  const panelY = Math.max(4, Math.min(ch - panelH - 8, topY));
-  return { x: panelX, y: panelY, width: panelW, height: panelH };
+  const topY = mainWindow.isFullScreen() ? 0 : TOPBAR_HEIGHT;
+  const panelW = Math.min(436, Math.max(336, cw - 24));
+  const panelH = Math.max(320, ch - topY);
+  const panelX = Math.max(0, cw - panelW);
+  return { x: panelX, y: topY, width: panelW, height: panelH };
 }
 
 function repositionNotifPanel() {
@@ -2122,12 +2118,25 @@ function setFocusMuteState(nextMuted, showToast) {
 }
 
 function openNotifPanel(anchor) {
-  if (!mainWindow || mainWindow.isDestroyed() || settingsOpen || shortcutsOpen || tourOpen) {
+  if (!mainWindow || mainWindow.isDestroyed() || tourOpen) {
     hideNotifPanel(true);
     return;
   }
+  if (settingsOpen || shortcutsOpen) {
+    settingsOpen = false;
+    shortcutsOpen = false;
+    updateAllViewBounds();
+  }
   hideSplitTip();
   hideSplitMenu(false);
+  // Mutual exclusion with Vera right-edge drawer so the two drawers never overlap
+  const curE = getActiveEntry();
+  if (curE && curE.veraOpen && curE.view && !curE.view.webContents.isDestroyed()) {
+    curE.veraOpen = false;
+    try {
+      curE.view.webContents.executeJavaScript('(function(){var c=document.getElementById("zx-vc-close")||document.getElementById("zxm-ops-close");if(c)c.click();})()', false).catch(() => {});
+    } catch (_) {}
+  }
   if (anchor && typeof anchor === "object") notifPanelAnchor = anchor;
   notifPanelOpen = true;
   const view = ensureNotifPanelView();
@@ -2453,6 +2462,7 @@ function switchProfile(profileId) {
   liveNotifItems = [];
   livePendingRegs = [];
   livePendingRegTotal = 0;
+  liveProofsPendingTotal = 0;
   liveUpcomingItems = [];
   if (findBarOpen) closeFindBar(false);
   splitTab = "";
@@ -4859,6 +4869,7 @@ const VERA_TOGGLE_JS = `(function(){
 })()`;
 
 function openVeraInActiveTab() {
+  if (notifPanelOpen) hideNotifPanel(false);
   const wasOverlay = !!(settingsOpen || shortcutsOpen);
   if (wasOverlay) {
     settingsOpen = false;
@@ -6042,6 +6053,7 @@ async function pollLmsNotifications() {
       .filter((r) => r && ["pending", "for_verification", "awaiting_payment"].includes(String(r.status || "").toLowerCase()))
       .slice(0, 12);
     livePendingRegTotal = Number(d.pending_count || 0);
+    liveProofsPendingTotal = Number(d.proofs_pending || 0);
     liveUpcomingItems = Array.isArray(d.upcoming_soon) ? d.upcoming_soon.slice(0, 8) : [];
     updateTaskbarAndTrayBadges();
     pushShellState();
@@ -7008,6 +7020,7 @@ ipcMain.on("zx-vera-state", (ev, isOpen) => {
   for (const [k, entry] of tabPool.entries()) {
     if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === sender) {
       entry.veraOpen = !!isOpen;
+      if (entry.veraOpen && notifPanelOpen) hideNotifPanel(false);
       if (k === activeTab) pushShellState();
       break;
     }
@@ -7154,6 +7167,9 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
     broadcastChatAlertsToTabs(appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute);
   }
   if (typeof patch.classReminders === "boolean") appState.classReminders = patch.classReminders;
+  if (typeof patch.focusMute === "boolean") {
+    setFocusMuteState(patch.focusMute, false);
+  }
   if (typeof patch.minimizeToTray === "boolean") appState.minimizeToTray = patch.minimizeToTray;
   if (typeof patch.launchAtLogin === "boolean") {
     appState.launchAtLogin = patch.launchAtLogin;
@@ -7464,6 +7480,36 @@ ipcMain.on("zx-home-snapshot", (ev, payload) => {
     timeline: Array.isArray(payload.timeline) ? payload.timeline.slice(0, 6) : [],
     cohorts: Array.isArray(payload.cohorts) ? payload.cohorts.slice(0, 6) : []
   });
+});
+
+ipcMain.on("zx-reset-settings", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  appState.startupRoute = "home";
+  appState.desktopNotifications = true;
+  appState.liveChatAlerts = true;
+  appState.classReminders = true;
+  appState.focusMute = false;
+  appState.minimizeToTray = false;
+  appState.launchAtLogin = false;
+  appState.startMinimizedToTray = false;
+  appState.autoCheckUpdates = true;
+  appState.globalShortcutEnabled = true;
+  appState.quickVeraHotkeyEnabled = true;
+  appState.offlineSnapshotEnabled = true;
+  appState.primaryTimezone = "Asia/Manila";
+  appState.worldClockZones = DEFAULT_WORLD_CLOCK_ZONES.slice();
+  appState.idleTabTrimEnabled = true;
+  appState.idleTabTrimMinutes = 30;
+  appState.updateChannel = "stable";
+  applyLoginItemSettings();
+  registerGlobalHotkeys();
+  applyGlobalZoom(1.0);
+  broadcastChatAlertsToTabs(true);
+  saveAppState();
+  if (typeof trayRebuildFn === "function") trayRebuildFn();
+  pushNotifPanelState(false);
+  pushShellState();
+  sendHudToast("Desktop Settings reset to recommended defaults");
 });
 
 ipcMain.on("zx-clear-cache", async (ev) => {

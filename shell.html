@@ -3228,6 +3228,172 @@
     @media (max-width: 820px) {
       #zxd-settings-panel .zxd-tz-grid { grid-template-columns: 1fr !important; }
     }
+
+    /* ==========================================================================
+     * v3.5.4: Desktop Settings Polish — Live Status Chips, Instant Search Bar & Equal-Height Cards
+     * ========================================================================== */
+    .zxd-set-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+    .zxd-set-mpill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4.5px;
+      height: 21px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 10.6px;
+      font-weight: 800;
+      background: #f1f5f9;
+      border: 1px solid #dbe4ef;
+      color: #475569;
+    }
+    .zxd-set-mpill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+    .zxd-set-mpill.is-ok { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .zxd-set-mpill.is-ok i { background: #10b981; }
+    .zxd-set-mpill.is-warn { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .zxd-set-mpill.is-warn i { background: #f59e0b; }
+    .zxd-set-mpill.is-cyan { background: var(--zx-g-soft-bg, #e6f9fc); border-color: var(--zx-g-soft-bdr, #bae6fd); color: var(--zx-g-soft-txt, #0369a1); }
+    html[data-zx-theme="dark"] .zxd-set-mpill { background: #162b3b; border-color: #2b475d; color: #cbd5e1; }
+    html[data-zx-theme="dark"] .zxd-set-mpill.is-ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+    html[data-zx-theme="dark"] .zxd-set-mpill.is-warn { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.42); color: #fde68a; }
+    html[data-zx-theme="dark"] .zxd-set-mpill.is-cyan { background: rgba(6, 188, 211, 0.18); border-color: rgba(103, 232, 249, 0.36); color: #67e8f9; }
+
+    /* Instant Settings Filter Bar */
+    .zxd-set-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .zxd-set-toolbar .zxd-set-tabs {
+      flex: 1 1 420px;
+      margin-bottom: 0;
+    }
+    .zxd-set-srch {
+      position: relative;
+      flex: 0 1 248px;
+      min-width: 196px;
+      display: flex;
+      align-items: center;
+    }
+    .zxd-set-srch > svg {
+      position: absolute;
+      left: 11px;
+      color: #64748b;
+      pointer-events: none;
+    }
+    .zxd-set-srch input {
+      width: 100%;
+      height: 42px;
+      padding: 0 30px 0 33px;
+      border-radius: 12px;
+      border: 1px solid #d5e1ee;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 12.2px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .zxd-set-srch input:focus {
+      border-color: var(--zx-g-primary, #06bcd3);
+      box-shadow: 0 0 0 3px rgba(6, 188, 211, 0.15);
+    }
+    .zxd-set-srch-x {
+      position: absolute;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: none;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .zxd-set-srch-x.is-show { display: inline-flex; }
+    html[data-zx-theme="dark"] .zxd-set-srch input {
+      background: #122330;
+      border-color: #243c4f;
+      color: #f1f5f9;
+    }
+    html[data-zx-theme="dark"] .zxd-set-srch-x { background: #1c3346; color: #cbd5e1; }
+    .zxd-set-srch-empty {
+      display: none;
+      padding: 28px 18px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid #dbe4ef;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .zxd-set-srch-empty.is-show { display: block; }
+    html[data-zx-theme="dark"] .zxd-set-srch-empty { background: #122330; border-color: #243c4f; color: #94a3b8; }
+
+    /* Search Active Mode: Flatten All Panes & Show Only Matching Cards/Rows */
+    #zxd-settings-panel.is-searching .zxd-set-pane { display: block !important; margin-bottom: 12px; }
+    #zxd-settings-panel.is-searching .zxd-set-tabs { opacity: 0.55; pointer-events: none; }
+    #zxd-settings-panel.is-searching .zxd-set-row.is-srch-hide,
+    #zxd-settings-panel.is-searching .zxd-set-card.is-srch-hide,
+    #zxd-settings-panel.is-searching .zxd-set-details.is-srch-hide { display: none !important; }
+
+    /* Equal-Height Cards & Subtle Hover Elevation */
+    #zxd-settings-panel .zxd-set-card {
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    #zxd-settings-panel .zxd-set-card:hover {
+      border-color: #cbd5e1;
+    }
+    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-card:hover {
+      border-color: #32526b;
+    }
+    #zxd-settings-panel .zxd-set-row.is-focus-mute-on {
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 9px;
+      padding: 9px 10px !important;
+      margin: 3px -8px;
+    }
+    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-row.is-focus-mute-on {
+      background: rgba(245, 158, 11, 0.14);
+    }
+    #zxd-settings-panel .zxd-set-btn.is-danger-soft {
+      color: #be123c;
+      border-color: #fecdd3;
+      background: #fff1f2;
+    }
+    #zxd-settings-panel .zxd-set-btn.is-danger-soft:hover {
+      background: #ffe4e6;
+      border-color: #fb7185;
+      color: #9f1239;
+    }
+    html[data-zx-theme="dark"] #zxd-settings-panel .zxd-set-btn.is-danger-soft {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fda4af;
+    }
   </style>
 </head>
 <body>
@@ -3239,7 +3405,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.3</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.4</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3685,6 +3851,11 @@
           <div>
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
+            <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.4</span>
+              <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
+              <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
+            </div>
           </div>
         </div>
         <div class="zxd-set-hdr-acts">
@@ -3699,7 +3870,8 @@
         </div>
       </div>
 
-      <div class="zxd-set-tabs" role="tablist" aria-label="Desktop Settings Sections">
+      <div class="zxd-set-toolbar">
+        <div class="zxd-set-tabs" role="tablist" aria-label="Desktop Settings Sections">
         <button type="button" class="zxd-set-tab is-active" data-set-tab="general" role="tab" aria-selected="true">
           <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
           <span>General</span>
@@ -3714,6 +3886,13 @@
           <span id="zxd-set-upd-dot" class="zxd-set-tab-dot" aria-hidden="true"></span>
         </button>
       </div>
+        <div class="zxd-set-srch">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="zxd-set-search" placeholder="Filter settings..." autocomplete="off" aria-label="Filter Desktop Settings" />
+          <button type="button" id="zxd-set-search-x" class="zxd-set-srch-x" aria-label="Clear filter">&times;</button>
+        </div>
+      </div>
+      <div id="zxd-set-srch-empty" class="zxd-set-srch-empty">No matching settings found. Try searching for "mute", "zoom", "tray", "clock", or "update".</div>
 
       <!-- TAB 1: GENERAL -->
       <div class="zxd-set-pane is-active" data-set-pane="general" role="tabpanel">
@@ -3791,7 +3970,7 @@
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Display Zoom</strong>
-                  <span>Synced across all 23 modules &amp; saved on restart</span>
+                  <span>Synced across all 26 modules &amp; saved on restart</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out">&minus;</button>
@@ -3834,6 +4013,13 @@
                   <span>Notify 15 minutes before live classes or 1-on-1 slots</span>
                 </div>
                 <label class="zxd-sw"><input type="checkbox" id="set-class-rem" /><i></i></label>
+              </div>
+              <div class="zxd-set-row" id="set-focus-mute-row">
+                <div class="zxd-set-row-l">
+                  <strong>Focus Mute (Do Not Disturb)</strong>
+                  <span>Silence chimes &amp; pop-ups during live classes (counts stay live)</span>
+                </div>
+                <label class="zxd-sw"><input type="checkbox" id="set-focus-mute" /><i></i></label>
               </div>
             </div>
 
@@ -4003,7 +4189,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.3 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.4 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4024,6 +4210,10 @@
                 <button type="button" class="zxd-set-btn" id="set-clear-cache" title="Clears cached CSS/JS while keeping you signed in">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
                   <span>Clear Cache</span>
+                </button>
+                <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" title="Reset Desktop Settings to recommended defaults (keeps sign-in &amp; data)">
+                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                  <span>Reset Defaults</span>
                 </button>
               </div>
             </div>
@@ -4885,6 +5075,67 @@
       setStartHome.addEventListener("click", () => api.updateSettings({ startupRoute: "home" }));
       setStartApp.addEventListener("click", () => api.updateSettings({ startupRoute: "app" }));
       setNotif.addEventListener("change", () => api.updateSettings({ desktopNotifications: !!setNotif.checked }));
+      const setFocusMute = document.getElementById("set-focus-mute");
+      const setFocusMuteRow = document.getElementById("set-focus-mute-row");
+      const setResetDefaults = document.getElementById("set-reset-defaults");
+      const setMpVer = document.getElementById("zxd-set-mp-ver");
+      const setMpProf = document.getElementById("zxd-set-mp-prof");
+      const setMpMute = document.getElementById("zxd-set-mp-mute");
+      const setSearchIn = document.getElementById("zxd-set-search");
+      const setSearchClr = document.getElementById("zxd-set-search-x");
+      const setSearchEmpty = document.getElementById("zxd-set-srch-empty");
+      if (setFocusMute) {
+        setFocusMute.addEventListener("change", () => api.updateSettings({ focusMute: !!setFocusMute.checked }));
+      }
+      if (setResetDefaults) {
+        setResetDefaults.addEventListener("click", () => {
+          showDesktopConfirm({
+            tone: "warn",
+            kicker: "Desktop Settings",
+            title: "Reset to Recommended Defaults?",
+            message: "This resets startup, alerts, Focus Mute, zoom, world clock, and tab hibernation settings. Your signed-in session and LMS data will remain untouched.",
+            confirmText: "Reset Settings",
+            cancelText: "Cancel"
+          }).then((ok) => {
+            if (ok && typeof api.resetSettings === "function") api.resetSettings();
+          });
+        });
+      }
+      function runSettingsFilter() {
+        if (!settingsPanel || !setSearchIn) return;
+        const q = String(setSearchIn.value || "").trim().toLowerCase();
+        if (setSearchClr) setSearchClr.classList.toggle("is-show", q.length > 0);
+        settingsPanel.classList.toggle("is-searching", q.length > 0);
+        if (!q) {
+          settingsPanel.querySelectorAll(".is-srch-hide").forEach((el) => el.classList.remove("is-srch-hide"));
+          if (setSearchEmpty) setSearchEmpty.classList.remove("is-show");
+          return;
+        }
+        let totalMatches = 0;
+        settingsPanel.querySelectorAll(".zxd-set-card").forEach((card) => {
+          const titleTxt = (card.querySelector(".zxd-set-card-t")?.textContent || "").toLowerCase();
+          const cardMatch = titleTxt.includes(q);
+          let rowsShown = 0;
+          card.querySelectorAll(".zxd-set-row").forEach((row) => {
+            const rowTxt = (row.textContent || "").toLowerCase();
+            const hit = cardMatch || rowTxt.includes(q);
+            row.classList.toggle("is-srch-hide", !hit);
+            if (hit) rowsShown++;
+          });
+          const hasKpis = !!card.querySelector(".zxd-diag-kpis") && (cardMatch || (card.textContent || "").toLowerCase().includes(q));
+          const showCard = rowsShown > 0 || hasKpis;
+          card.classList.toggle("is-srch-hide", !showCard);
+          if (showCard) totalMatches += Math.max(1, rowsShown);
+        });
+        settingsPanel.querySelectorAll(".zxd-set-details").forEach((det) => {
+          const hit = (det.textContent || "").toLowerCase().includes(q);
+          det.classList.toggle("is-srch-hide", !hit);
+          if (hit) totalMatches++;
+        });
+        if (setSearchEmpty) setSearchEmpty.classList.toggle("is-show", totalMatches === 0);
+      }
+      if (setSearchIn) setSearchIn.addEventListener("input", runSettingsFilter);
+      if (setSearchClr) setSearchClr.addEventListener("click", () => { if (setSearchIn) { setSearchIn.value = ""; runSettingsFilter(); setSearchIn.focus(); } });
 
       function stopShortcutRecording() {
         if (!recordingShortcutId) return;
@@ -5475,6 +5726,20 @@
           if (Array.isArray(st.settings.shortcuts)) renderShortcutsEditor(st.settings.shortcuts);
           if (!st.shortcutsOpen && recordingShortcutId) stopShortcutRecording();
           setClassRem.checked = st.settings.classReminders !== false;
+          const isFMuted = !!st.focusMute;
+          if (setFocusMute) setFocusMute.checked = isFMuted;
+          if (setFocusMuteRow) setFocusMuteRow.classList.toggle("is-focus-mute-on", isFMuted);
+          if (setMpVer && st.version) setMpVer.textContent = "v" + st.version;
+          if (setMpProf) {
+            const pMap = { primary: "Primary (Admin)", facilitator: "Facilitator", staging: "Sandbox" };
+            setMpProf.textContent = pMap[st.settings.activeProfile || "primary"] || "Primary (Admin)";
+          }
+          if (setMpMute) {
+            setMpMute.classList.toggle("is-warn", isFMuted);
+            setMpMute.classList.toggle("is-ok", !isFMuted);
+            const spM = setMpMute.querySelector("span");
+            if (spM) spM.textContent = isFMuted ? "Focus Mute ON" : "Alerts Live";
+          }
           setGlobalHk.checked = st.settings.globalShortcutEnabled !== false;
           if (setQvHk) setQvHk.checked = st.settings.quickVeraHotkeyEnabled !== false;
           if (setOffSnap) setOffSnap.checked = st.settings.offlineSnapshotEnabled !== false;
@@ -5486,7 +5751,7 @@
               const encLbl = isMac ? "Encrypted via macOS Keychain" : "Encrypted via Windows DPAPI";
               setOffSnapStatus.textContent = (sm.encrypted ? encLbl : "Cached locally") + " · Last synced " + ago;
             } else {
-              setOffSnapStatus.textContent = "Caches a read-only Home & Queue snapshot encrypted via Windows DPAPI for travel or Wi-Fi drops";
+              setOffSnapStatus.textContent = "Caches a read-only Home & Queue snapshot encrypted via " + (isMac ? "macOS Keychain" : "Windows DPAPI") + " for travel or Wi-Fi drops";
             }
           }
           setAutoUpd.checked = st.settings.autoCheckUpdates !== false;

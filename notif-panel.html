@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
-  <title>Notification Center</title>
+  <title>Notifications</title>
   <style>
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -20,60 +20,61 @@
     .np-frame {
       width: 100%;
       height: 100%;
-      padding: 4px 8px 10px 8px;
+      padding: 0 0 0 12px;
       display: flex;
       flex-direction: column;
     }
-    .np-card {
+    .np-drawer {
       width: 100%;
       height: 100%;
       display: flex;
       flex-direction: column;
-      border-radius: 14px;
-      background: #ffffff;
-      border: 1px solid #dbe4ef;
-      border-top: 2.5px solid var(--zx-g-primary, #06bcd3);
-      box-shadow: 0 18px 44px rgba(2, 6, 23, 0.24), 0 2px 8px rgba(15, 23, 42, 0.08);
+      border-radius: 16px 0 0 16px;
+      background: #f4f7fa;
+      border-left: 1px solid #dbe4ef;
+      box-shadow: -14px 0 36px rgba(12, 27, 36, 0.16), -2px 0 8px rgba(12, 27, 36, 0.06);
       color: #0f172a;
       overflow: hidden;
-      animation: npPop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: npSlideIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    html[data-zx-theme="dark"] .np-card {
-      background: linear-gradient(180deg, #102535 0%, #0a1720 100%);
-      border-color: rgba(103, 232, 249, 0.32);
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(103, 232, 249, 0.12);
+    html[data-zx-theme="dark"] .np-drawer {
+      background: #0c1b24;
+      border-left-color: #243c4f;
+      box-shadow: -18px 0 44px rgba(0, 0, 0, 0.58);
       color: #f1f5f9;
     }
-    @keyframes npPop {
-      from { opacity: 0; transform: translateY(-4px) scale(0.99); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes npSlideIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
     }
 
-    /* Header */
+    /* Header (Matches Vera Drawer 1:1) */
     .np-head {
-      padding: 11px 12px 10px;
-      border-bottom: 1px solid #edf2f7;
+      padding: 13px 14px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid #e6edf5;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
     }
     html[data-zx-theme="dark"] .np-head {
-      background: rgba(9, 21, 29, 0.58);
-      border-bottom-color: rgba(148, 163, 184, 0.15);
+      background: #122330;
+      border-bottom-color: #21384a;
     }
     .np-head-l {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
+      flex: 1;
     }
     .np-hbadge-ico {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 12px;
       background: var(--zx-g-soft-bg, #e6f9fc);
       border: 1px solid var(--zx-g-soft-bdr, #bae6fd);
       color: var(--zx-g-soft-txt, #0369a1);
@@ -81,151 +82,248 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .np-hbadge-ico.is-muted {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
     }
     html[data-zx-theme="dark"] .np-hbadge-ico {
       background: rgba(6, 188, 211, 0.18);
       border-color: rgba(103, 232, 249, 0.36);
       color: #67e8f9;
     }
+    html[data-zx-theme="dark"] .np-hbadge-ico.is-muted {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .np-htxt {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .np-trow {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
     .np-title {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 800;
-      letter-spacing: -0.01em;
-      color: #0f172a;
+      letter-spacing: -0.015em;
+      color: #0c1b24;
+      line-height: 1.2;
+      white-space: nowrap;
     }
     html[data-zx-theme="dark"] .np-title { color: #f8fafc; }
-    .np-count-pill {
-      display: none;
+    .np-live-pill {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      min-width: 19px;
-      height: 19px;
-      padding: 0 6px;
+      gap: 4.5px;
+      height: 20px;
+      padding: 0 7.5px;
       border-radius: 999px;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-      color: #b45309;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #047857;
       font-size: 10.5px;
       font-weight: 800;
-      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      flex-shrink: 0;
     }
-    .np-count-pill.is-show { display: inline-flex; }
-    html[data-zx-theme="dark"] .np-count-pill {
-      background: rgba(245, 158, 11, 0.22);
+    .np-live-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+    }
+    .np-live-pill.is-muted {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
+    }
+    .np-live-pill.is-muted i { background: #f59e0b; }
+    html[data-zx-theme="dark"] .np-live-pill {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.38);
+      color: #6ee7b7;
+    }
+    html[data-zx-theme="dark"] .np-live-pill.is-muted {
+      background: rgba(245, 158, 11, 0.2);
       border-color: rgba(251, 191, 36, 0.42);
       color: #fde68a;
     }
+    .np-sub {
+      font-size: 11.4px;
+      font-weight: 500;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    html[data-zx-theme="dark"] .np-sub { color: #94a3b8; }
+
+    /* Grouped Pill Action Bar + Circular Close Button (Exact Vera Match!) */
     .np-head-r {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 7px;
       flex-shrink: 0;
     }
-    .np-hbtn {
-      height: 27px;
-      padding: 0 8px;
-      border-radius: 8px;
+    .np-useg {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      border-radius: 10px;
+      background: #f8fafc;
       border: 1px solid #dbe4ef;
-      background: #ffffff;
-      color: #475569;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
+      overflow: hidden;
+    }
+    html[data-zx-theme="dark"] .np-useg {
+      background: #162b3b;
+      border-color: #2b475d;
+    }
+    .np-ubtn {
+      width: 33px;
+      height: 32px;
+      border: none;
+      border-right: 1px solid #e6edf5;
+      background: transparent;
+      color: #334155;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
+      padding: 0;
+      transition: background-color 0.13s ease, color 0.13s ease;
     }
-    .np-hbtn.is-ico { width: 27px; padding: 0; }
-    .np-hbtn:hover:not(:disabled) {
+    .np-ubtn:last-child { border-right: none; }
+    .np-ubtn:hover:not(:disabled) {
       background: var(--zx-g-soft-bg, #e6f9fc);
-      border-color: var(--zx-g-primary, #06bcd3);
       color: var(--zx-g-soft-txt, #0369a1);
     }
-    .np-hbtn:disabled { opacity: 0.44; cursor: default; }
-    .np-hbtn.is-spin svg { animation: npSpin 0.65s linear infinite; }
+    .np-ubtn:disabled { opacity: 0.38; cursor: default; }
+    .np-ubtn.is-muted {
+      background: #fffbeb;
+      color: #b45309;
+    }
+    .np-ubtn.is-spin svg { animation: npSpin 0.65s linear infinite; }
     @keyframes npSpin { to { transform: rotate(360deg); } }
-    html[data-zx-theme="dark"] .np-hbtn {
+    html[data-zx-theme="dark"] .np-ubtn {
+      border-right-color: #243c4f;
+      color: #cbd5e1;
+    }
+    html[data-zx-theme="dark"] .np-ubtn:hover:not(:disabled) {
+      background: rgba(6, 188, 211, 0.2);
+      color: #67e8f9;
+    }
+    html[data-zx-theme="dark"] .np-ubtn.is-muted {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+    }
+    .np-close-circ {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #dbe4ef;
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
+    }
+    .np-close-circ:hover {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #be123c;
+    }
+    html[data-zx-theme="dark"] .np-close-circ {
       background: #162b3b;
       border-color: #2b475d;
       color: #cbd5e1;
     }
-    html[data-zx-theme="dark"] .np-hbtn:hover:not(:disabled) {
-      background: rgba(6, 188, 211, 0.2);
-      border-color: #67e8f9;
-      color: #67e8f9;
+    html[data-zx-theme="dark"] .np-close-circ:hover {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
     }
 
-    /* Segmented Icon Filter Tabs */
+    /* Vera-Style Segmented Filter Bar (Matches Command AI | Vera Prime Bar!) */
     .np-tabs-wrap {
-      padding: 8px 10px;
-      border-bottom: 1px solid #edf2f7;
+      padding: 10px 14px 8px;
       background: #ffffff;
+      border-bottom: 1px solid #e6edf5;
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .np-tabs-wrap {
-      background: rgba(12, 27, 36, 0.55);
-      border-bottom-color: rgba(148, 163, 184, 0.14);
+      background: #122330;
+      border-bottom-color: #21384a;
     }
     .np-tabs {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 4px;
-      padding: 3px;
-      border-radius: 10px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
+      padding: 3.5px;
+      border-radius: 12px;
+      background: #eef3f8;
+      border: 1px solid #dbe4ef;
     }
     html[data-zx-theme="dark"] .np-tabs {
-      background: #0c1b26;
-      border-color: #21384a;
+      background: #0c1b24;
+      border-color: #243c4f;
     }
     .np-tab {
-      height: 30px;
-      padding: 0 5px;
-      border-radius: 7px;
+      height: 32px;
+      padding: 0 6px;
+      border-radius: 9px;
       border: 1px solid transparent;
       background: transparent;
-      color: #64748b;
+      color: #475569;
       font-family: inherit;
-      font-size: 11.2px;
+      font-size: 11.6px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
       min-width: 0;
-      transition: background-color 0.13s ease, color 0.13s ease, box-shadow 0.13s ease, border-color 0.13s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .np-tab svg { flex-shrink: 0; opacity: 0.78; }
     .np-tab:hover { color: #0f172a; }
-    .np-tab:hover svg { opacity: 1; }
     .np-tab.is-active {
       background: #ffffff;
-      border-color: #dbe4ef;
+      border-color: rgba(6, 188, 211, 0.5);
       color: var(--zx-g-soft-txt, #0369a1);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(12, 27, 36, 0.08);
     }
     .np-tab.is-active svg { color: var(--zx-g-primary, #06bcd3); opacity: 1; }
     html[data-zx-theme="dark"] .np-tab { color: #94a3b8; }
     html[data-zx-theme="dark"] .np-tab:hover { color: #f8fafc; }
     html[data-zx-theme="dark"] .np-tab.is-active {
       background: #162b3b;
-      border-color: rgba(103, 232, 249, 0.36);
+      border-color: rgba(103, 232, 249, 0.42);
       color: #67e8f9;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
     }
     .np-tcnt {
       font-size: 9.8px;
       font-weight: 800;
-      padding: 0 4.5px;
-      min-width: 15px;
-      height: 15px;
-      line-height: 15px;
+      padding: 0 5px;
+      min-width: 16px;
+      height: 16px;
+      line-height: 16px;
       border-radius: 999px;
       background: #e2e8f0;
       color: #334155;
@@ -240,101 +338,183 @@
     html[data-zx-theme="dark"] .np-tcnt { background: #1e3547; color: #cbd5e1; }
     html[data-zx-theme="dark"] .np-tab.is-active .np-tcnt { background: rgba(103, 232, 249, 0.2); color: #67e8f9; }
 
-    /* Focus Mute Banner */
-    .np-mute-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 11px;
-      background: #fffbeb;
-      border-bottom: 1px solid #fde68a;
-      color: #92400e;
-      font-size: 11.2px;
-      font-weight: 700;
+    /* 2x2 Live Operational Pulse Chips (Exact Match of Vera's 2x2 Status Pills!) */
+    .np-pulse-wrap {
+      padding: 10px 14px 4px;
       flex-shrink: 0;
     }
-    .np-mute-bar.is-show { display: flex; }
-    .np-mute-bar-l { display: inline-flex; align-items: center; gap: 6px; }
-    html[data-zx-theme="dark"] .np-mute-bar {
-      background: rgba(245, 158, 11, 0.16);
-      border-bottom-color: rgba(251, 191, 36, 0.34);
-      color: #fde68a;
+    .np-pulse-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
     }
-    .np-mute-unbtn {
-      border: 1px solid #f59e0b;
+    .np-pchip {
+      height: 31px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid #dbe4ef;
       background: #ffffff;
-      color: #b45309;
-      border-radius: 6px;
-      height: 22px;
-      padding: 0 8px;
+      color: #334155;
       font-family: inherit;
-      font-size: 10.5px;
+      font-size: 11.4px;
       font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
-    html[data-zx-theme="dark"] .np-mute-unbtn {
-      background: #172c3c;
-      border-color: rgba(251, 191, 36, 0.5);
-      color: #fcd34d;
+    .np-pchip:hover { transform: translateY(-0.5px); }
+    .np-pchip i {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
     }
+    .np-pchip.is-amber {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .np-pchip.is-amber i { background: #f59e0b; }
+    .np-pchip.is-green {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+    .np-pchip.is-green i { background: #10b981; }
+    .np-pchip.is-rose {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #be123c;
+    }
+    .np-pchip.is-rose i { background: #e11d48; }
+    .np-pchip.is-cyan {
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border-color: var(--zx-g-soft-bdr, #7dd3fc);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .np-pchip.is-cyan i { background: var(--zx-g-primary, #06bcd3); }
+    html[data-zx-theme="dark"] .np-pchip {
+      background: #122330;
+      border-color: #243c4f;
+      color: #cbd5e1;
+    }
+    html[data-zx-theme="dark"] .np-pchip.is-amber { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42); color: #fde68a; }
+    html[data-zx-theme="dark"] .np-pchip.is-green { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7; }
+    html[data-zx-theme="dark"] .np-pchip.is-rose  { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.42); color: #fda4af; }
+    html[data-zx-theme="dark"] .np-pchip.is-cyan  { background: rgba(6, 188, 211, 0.18); border-color: rgba(103, 232, 249, 0.4); color: #67e8f9; }
 
-    /* List Body */
+    /* Calm Canvas Stream + Centered Date Pill (Matches Vera's "Today" Pill & Card!) */
     .np-list {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
-      padding: 7px;
+      padding: 8px 14px 14px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 9px;
     }
     .np-list::-webkit-scrollbar { width: 6px; }
     .np-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
 
-    .np-item {
+    .np-date-div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0 1px;
+    }
+    .np-date-div span {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 10.8px;
+      font-weight: 700;
+    }
+    html[data-zx-theme="dark"] .np-date-div span {
+      background: #172d3d;
+      color: #94a3b8;
+    }
+
+    .np-card-item {
       width: 100%;
-      border: 1px solid #edf2f7;
-      border-radius: 11px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
       background: #ffffff;
-      padding: 9px 10px;
+      padding: 12px 13px;
       text-align: left;
       font-family: inherit;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+      transition: border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+    .np-card-item:hover {
+      border-color: var(--zx-g-primary, #06bcd3);
+      box-shadow: 0 6px 18px rgba(12, 27, 36, 0.08);
+      transform: translateY(-1px);
+    }
+    .np-card-item.is-unseen {
+      border-left: 3.5px solid var(--zx-g-primary, #06bcd3);
+    }
+    html[data-zx-theme="dark"] .np-card-item {
+      background: #122330;
+      border-color: #243c4f;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+    html[data-zx-theme="dark"] .np-card-item:hover {
+      border-color: #67e8f9;
+      background: #162b3b;
+    }
+    .np-ci-krow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .np-ci-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.2px;
+      font-weight: 800;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    html[data-zx-theme="dark"] .np-ci-kicker { color: #67e8f9; }
+    .np-ci-kicker.is-proof { color: #047857; }
+    .np-ci-kicker.is-reg   { color: #b45309; }
+    .np-ci-kicker.is-chat  { color: #1d4ed8; }
+    .np-ci-kicker.is-coach { color: #6d28d9; }
+    html[data-zx-theme="dark"] .np-ci-kicker.is-proof { color: #6ee7b7; }
+    html[data-zx-theme="dark"] .np-ci-kicker.is-reg   { color: #fcd34d; }
+    html[data-zx-theme="dark"] .np-ci-kicker.is-chat  { color: #93c5fd; }
+    html[data-zx-theme="dark"] .np-ci-kicker.is-coach { color: #c4b5fd; }
+
+    .np-ci-time {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    html[data-zx-theme="dark"] .np-ci-time { color: #94a3b8; }
+
+    .np-ci-main {
+      display: flex;
       align-items: flex-start;
       gap: 10px;
-      position: relative;
-      transition: background-color 0.13s ease, border-color 0.13s ease, transform 0.12s ease;
-    }
-    .np-item:hover {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-      transform: translateY(-0.5px);
-    }
-    .np-item.is-unseen {
-      background: var(--zx-g-soft-bg, #f0fbfe);
-      border-color: rgba(6, 188, 211, 0.32);
-    }
-    .np-item.is-unseen:hover {
-      background: var(--zx-g-soft-hover, #e0f7fc);
-      border-color: var(--zx-g-primary, #06bcd3);
-    }
-    html[data-zx-theme="dark"] .np-item {
-      background: rgba(255, 255, 255, 0.025);
-      border-color: rgba(148, 163, 184, 0.12);
-    }
-    html[data-zx-theme="dark"] .np-item:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(148, 163, 184, 0.25);
-    }
-    html[data-zx-theme="dark"] .np-item.is-unseen {
-      background: rgba(6, 188, 211, 0.13);
-      border-color: rgba(103, 232, 249, 0.3);
-    }
-    html[data-zx-theme="dark"] .np-item.is-unseen:hover {
-      background: rgba(6, 188, 211, 0.2);
-      border-color: rgba(103, 232, 249, 0.48);
     }
     .np-ico {
       width: 34px;
@@ -345,7 +525,6 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      margin-top: 1px;
     }
     .np-ico.is-proof { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
     .np-ico.is-reg   { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
@@ -360,10 +539,9 @@
     html[data-zx-theme="dark"] .np-ico.is-proj  { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-soon  { background: rgba(6, 188, 211, 0.18); color: #67e8f9; border-color: rgba(103, 232, 249, 0.35); }
 
-    .np-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .np-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .np-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .np-it-title {
-      font-size: 12.6px;
+      font-size: 13px;
       font-weight: 800;
       color: #0f172a;
       white-space: nowrap;
@@ -371,17 +549,9 @@
       text-overflow: ellipsis;
     }
     html[data-zx-theme="dark"] .np-it-title { color: #f8fafc; }
-    .np-it-time {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: #64748b;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    html[data-zx-theme="dark"] .np-it-time { color: #94a3b8; }
     .np-it-sub {
-      font-size: 11.8px;
-      line-height: 1.4;
+      font-size: 12px;
+      line-height: 1.42;
       color: #475569;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -393,16 +563,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-top: 4px;
+      gap: 8px;
+      margin-top: 2px;
     }
     .np-row-bot-l { display: inline-flex; align-items: center; gap: 6px; }
     .np-chip {
       display: inline-flex;
       align-items: center;
-      padding: 2px 7.5px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 10.2px;
       font-weight: 800;
       background: #f1f5f9;
       color: #334155;
@@ -423,52 +593,61 @@
       background: var(--zx-g-primary, #06bcd3);
       flex-shrink: 0;
     }
-    .np-chev {
-      color: #94a3b8;
-      flex-shrink: 0;
-      opacity: 0.7;
-      transition: transform 0.13s ease, color 0.13s ease;
+    .np-open-cta {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--zx-g-soft-txt, #0369a1);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
-    .np-item:hover .np-chev {
-      color: var(--zx-g-primary, #06bcd3);
-      transform: translateX(2px);
-      opacity: 1;
-    }
+    html[data-zx-theme="dark"] .np-open-cta { color: #67e8f9; }
 
-    /* Empty State */
-    .np-empty {
-      flex: 1;
+    /* Empty State Card (Matches Vera Intro Card Aesthetic) */
+    .np-empty-card {
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 24px 18px;
+      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 36px 24px;
       gap: 7px;
-      color: #64748b;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+      margin-top: 4px;
+    }
+    html[data-zx-theme="dark"] .np-empty-card {
+      background: #122330;
+      border-color: #243c4f;
     }
     .np-empty-ico {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 13px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      color: #64748b;
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border: 1px solid var(--zx-g-soft-bdr, #bae6fd);
+      color: var(--zx-g-soft-txt, #0369a1);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
-    html[data-zx-theme="dark"] .np-empty-ico { background: #162b3b; border-color: #243c4f; color: #94a3b8; }
-    .np-empty strong { font-size: 13.5px; color: #0f172a; }
-    html[data-zx-theme="dark"] .np-empty strong { color: #f1f5f9; }
-    .np-empty span { font-size: 12px; line-height: 1.48; max-width: 260px; }
+    html[data-zx-theme="dark"] .np-empty-ico {
+      background: rgba(6, 188, 211, 0.16);
+      border-color: rgba(103, 232, 249, 0.32);
+      color: #67e8f9;
+    }
+    .np-empty-card strong { font-size: 13.8px; font-weight: 800; color: #0f172a; }
+    html[data-zx-theme="dark"] .np-empty-card strong { color: #f8fafc; }
+    .np-empty-card span { font-size: 12.2px; line-height: 1.5; color: #64748b; max-width: 280px; }
+    html[data-zx-theme="dark"] .np-empty-card span { color: #94a3b8; }
 
-    /* Footer */
+    /* Bottom Anchored Action Bar */
     .np-foot {
-      padding: 8px 10px;
-      border-top: 1px solid #edf2f7;
-      background: #f8fafc;
+      padding: 10px 14px;
+      border-top: 1px solid #e6edf5;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -476,33 +655,43 @@
       flex-shrink: 0;
     }
     html[data-zx-theme="dark"] .np-foot {
-      background: rgba(9, 21, 29, 0.58);
-      border-top-color: rgba(148, 163, 184, 0.15);
+      background: #122330;
+      border-top-color: #21384a;
     }
     .np-sync-meta {
-      font-size: 10.5px;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
       color: #64748b;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .np-sync-meta i {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
     html[data-zx-theme="dark"] .np-sync-meta { color: #94a3b8; }
+    .np-foot-r { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .np-fbtn {
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
       border: 1px solid #dbe4ef;
-      background: #ffffff;
+      background: #f8fafc;
       color: #334155;
       font-family: inherit;
-      font-size: 11.2px;
-      font-weight: 700;
+      font-size: 11.4px;
+      font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      flex-shrink: 0;
       transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease;
     }
     .np-fbtn:hover {
@@ -510,92 +699,110 @@
       border-color: var(--zx-g-primary, #06bcd3);
       color: var(--zx-g-soft-txt, #0369a1);
     }
-    .np-fbtn.is-muted {
-      background: #fffbeb;
-      border-color: #fde68a;
-      color: #b45309;
+    .np-fbtn.is-primary {
+      background: var(--zx-g-soft-bg, #e6f9fc);
+      border-color: rgba(6, 188, 211, 0.52);
+      color: var(--zx-g-soft-txt, #0369a1);
+    }
+    .np-fbtn.is-primary:hover {
+      background: var(--zx-g-soft-hover, #d2f4fb);
+      border-color: var(--zx-g-primary, #06bcd3);
     }
     html[data-zx-theme="dark"] .np-fbtn {
       background: #162b3b;
       border-color: #2b475d;
       color: #cbd5e1;
     }
-    html[data-zx-theme="dark"] .np-fbtn.is-muted {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(251, 191, 36, 0.45);
-      color: #fde68a;
+    html[data-zx-theme="dark"] .np-fbtn.is-primary {
+      background: rgba(6, 188, 211, 0.18);
+      border-color: rgba(103, 232, 249, 0.42);
+      color: #67e8f9;
     }
   </style>
 </head>
 <body>
   <div class="np-frame">
-    <div class="np-card" role="dialog" aria-label="Notification Center">
+    <div class="np-drawer" role="dialog" aria-label="Notification Center">
+      <!-- Vera-Style Unified Header -->
       <header class="np-head">
         <div class="np-head-l">
-          <span class="np-hbadge-ico" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span id="np-hbadge" class="np-hbadge-ico" aria-hidden="true">
+            <svg id="np-hd-ico-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <svg id="np-hd-ico-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
           </span>
-          <span class="np-title">Notifications</span>
-          <span id="np-unseen-pill" class="np-count-pill">0</span>
+          <div class="np-htxt">
+            <div class="np-trow">
+              <span class="np-title">Notifications</span>
+              <span id="np-live-pill" class="np-live-pill"><i aria-hidden="true"></i><span id="np-live-lbl">Live</span></span>
+            </div>
+            <span id="np-sub" class="np-sub">One Zenvarex Activity &amp; Alerts</span>
+          </div>
         </div>
         <div class="np-head-r">
-          <button type="button" id="np-mark-read" class="np-hbtn" title="Mark all current notifications as read">
-            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            <span>Mark all read</span>
+          <div class="np-useg" role="group" aria-label="Notification controls">
+            <button type="button" id="np-mute-btn" class="np-ubtn" aria-pressed="false" title="Focus Mute OFF — click to silence sounds &amp; pop-ups">
+              <svg id="np-mute-ico-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <svg id="np-mute-ico-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            </button>
+            <button type="button" id="np-mark-read" class="np-ubtn" title="Mark all notifications as read" aria-label="Mark all read">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>
+            </button>
+            <button type="button" id="np-refresh" class="np-ubtn" title="Refresh alerts now" aria-label="Refresh notifications">
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            </button>
+            <button type="button" id="np-settings-btn" class="np-ubtn" title="Open Desktop Notification Settings" aria-label="Desktop Notification Settings">
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+          </div>
+          <button type="button" id="np-close" class="np-close-circ" aria-label="Close notifications" title="Close (Esc)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
-          <button type="button" id="np-refresh" class="np-hbtn is-ico" aria-label="Refresh notifications" title="Refresh now">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-          </button>
-          <button type="button" id="np-close" class="np-hbtn is-ico" aria-label="Close notifications" title="Close (Esc)">&times;</button>
         </div>
       </header>
 
+      <!-- Vera-Style Segmented Filter Bar -->
       <div class="np-tabs-wrap">
         <nav class="np-tabs" role="tablist" aria-label="Filter notifications">
           <button type="button" class="np-tab is-active" data-tab="all" role="tab" aria-selected="true">
-            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
             <span>All</span>
             <span class="np-tcnt" data-cnt="all">0</span>
           </button>
           <button type="button" class="np-tab" data-tab="proof" role="tab" aria-selected="false">
-            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>
             <span>Receipts</span>
             <span class="np-tcnt" data-cnt="proof">0</span>
           </button>
           <button type="button" class="np-tab" data-tab="queue" role="tab" aria-selected="false">
-            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             <span>Queue</span>
             <span class="np-tcnt" data-cnt="queue">0</span>
           </button>
           <button type="button" class="np-tab" data-tab="chat" role="tab" aria-selected="false">
-            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
             <span>Chat</span>
             <span class="np-tcnt" data-cnt="chat">0</span>
           </button>
         </nav>
       </div>
 
-      <div id="np-mute-bar" class="np-mute-bar" role="status">
-        <span class="np-mute-bar-l">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-          <span>Focus Mode ON — sounds &amp; pop-ups muted</span>
-        </span>
-        <button type="button" id="np-unmute" class="np-mute-unbtn">Unmute</button>
+      <!-- 2x2 Operational Pulse Pills (Matches Vera's 2x2 Status Strip!) -->
+      <div class="np-pulse-wrap">
+        <div id="np-pulse-grid" class="np-pulse-grid" aria-label="Live Queue Pulse"></div>
       </div>
 
+      <!-- Calm Feed Stream -->
       <div id="np-list" class="np-list" role="list"></div>
 
+      <!-- Anchored Footer -->
       <footer class="np-foot">
-        <button type="button" id="np-mute-btn" class="np-fbtn" aria-pressed="false" title="Click to silence chimes &amp; OS pop-ups during live classes">
-          <svg id="np-mute-ico-on" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          <svg id="np-mute-ico-off" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-          <span id="np-mute-lbl">Focus Mute: OFF</span>
-        </button>
-        <span id="np-sync-meta" class="np-sync-meta">Live sync</span>
-        <button type="button" id="np-settings-btn" class="np-fbtn" title="Open Desktop Notification Settings">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-          <span>Settings</span>
-        </button>
+        <span class="np-sync-meta"><i aria-hidden="true"></i><span id="np-sync-meta">Synced just now</span></span>
+        <div class="np-foot-r">
+          <button type="button" id="np-open-home" class="np-fbtn is-primary" title="Open Home Action Inbox">
+            <span>Action Inbox</span>
+            <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </div>
       </footer>
     </div>
   </div>
@@ -607,43 +814,71 @@
       if (!api) return;
 
       const listEl = document.getElementById("np-list");
-      const unseenPill = document.getElementById("np-unseen-pill");
+      const pulseGrid = document.getElementById("np-pulse-grid");
+      const hBadge = document.getElementById("np-hbadge");
+      const hdIcoOn = document.getElementById("np-hd-ico-on");
+      const hdIcoOff = document.getElementById("np-hd-ico-off");
+      const livePill = document.getElementById("np-live-pill");
+      const liveLbl = document.getElementById("np-live-lbl");
+      const subEl = document.getElementById("np-sub");
       const markReadBtn = document.getElementById("np-mark-read");
       const refreshBtn = document.getElementById("np-refresh");
       const closeBtn = document.getElementById("np-close");
-      const muteBar = document.getElementById("np-mute-bar");
-      const unmuteBtn = document.getElementById("np-unmute");
       const muteBtn = document.getElementById("np-mute-btn");
       const muteIcoOn = document.getElementById("np-mute-ico-on");
       const muteIcoOff = document.getElementById("np-mute-ico-off");
-      const muteLbl = document.getElementById("np-mute-lbl");
       const syncMetaEl = document.getElementById("np-sync-meta");
       const settingsBtn = document.getElementById("np-settings-btn");
+      const openHomeBtn = document.getElementById("np-open-home");
 
       let curTab = "all";
-      let curState = { theme: "light", items: [], unseenCount: 0, focusMute: false, lastPollAt: 0, brandTokens: {} };
+      let curState = {
+        theme: "light",
+        items: [],
+        unseenCount: 0,
+        focusMute: false,
+        lastPollAt: 0,
+        counts: { regPending: 0, proofsPending: 0, chatUnread: 0, coachPending: 0, projPending: 0 },
+        brandTokens: {}
+      };
 
       function esc(s) {
         return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
       const ICONS = {
-        proof: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>',
-        registration: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>',
-        chat: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
-        coaching: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
-        project: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg>',
-        upcoming: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
+        proof: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>',
+        registration: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>',
+        chat: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+        coaching: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+        project: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg>',
+        upcoming: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
+      };
+
+      const KICKERS = {
+        proof: "Payment Receipt",
+        registration: "Pending Registration",
+        chat: "Learner Live Chat",
+        coaching: "1-on-1 Coaching",
+        project: "Tier 2 Capstone",
+        upcoming: "Upcoming Session"
+      };
+
+      const CTAS = {
+        proof: "Verify Receipt",
+        registration: "Review Reg",
+        chat: "Open Chat",
+        coaching: "Review Slot",
+        project: "Grade Project",
+        upcoming: "Open Schedule"
       };
 
       const EMPTY_ICONS = {
-        all: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+        all: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
         proof: ICONS.proof,
         queue: ICONS.upcoming,
         chat: ICONS.chat
       };
-
-      const CHEV_SVG = '<svg class="np-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
 
       function bucketFor(it) {
         const t = String(it && it.type || "").toLowerCase();
@@ -652,21 +887,13 @@
         return "queue";
       }
 
-      function icoClassFor(t) {
+      function toneFor(t) {
         if (t === "proof") return "is-proof";
         if (t === "chat") return "is-chat";
         if (t === "coaching") return "is-coach";
         if (t === "project") return "is-proj";
         if (t === "upcoming") return "is-soon";
         return "is-reg";
-      }
-
-      function chipClassFor(t) {
-        if (t === "proof") return "is-proof";
-        if (t === "registration") return "is-reg";
-        if (t === "chat") return "is-chat";
-        if (t === "upcoming") return "is-soon";
-        return "";
       }
 
       function setActiveTab(tabKey) {
@@ -689,11 +916,57 @@
       }
 
       function fmtSyncMeta(ts) {
-        if (!ts) return "Live sync";
+        if (!ts) return "Live sync active";
         const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
         if (sec < 15) return "Synced just now";
         if (sec < 60) return "Synced " + sec + "s ago";
         return "Synced " + Math.floor(sec / 60) + "m ago";
+      }
+
+      function renderPulseChips(items, muted) {
+        const c = (curState && curState.counts) ? curState.counts : {};
+        const regN = Number(c.regPending || 0);
+        const prfN = Number(c.proofsPending || 0);
+        const chtN = Number(c.chatUnread || 0);
+
+        const chips = [
+          {
+            tone: regN > 0 ? "is-amber" : "is-green",
+            label: regN > 0 ? (regN + " Pending Reg" + (regN === 1 ? "" : "s")) : "0 Pending Regs",
+            action: "tab:queue"
+          },
+          {
+            tone: prfN > 0 ? "is-rose" : "is-green",
+            label: prfN > 0 ? (prfN + " Receipt" + (prfN === 1 ? "" : "s") + " to Verify") : "Receipts Clear",
+            action: "tab:proof"
+          },
+          {
+            tone: chtN > 0 ? "is-cyan" : "",
+            label: chtN > 0 ? (chtN + " Unread Chat" + (chtN === 1 ? "" : "s")) : "Chats Clear",
+            action: "tab:chat"
+          },
+          {
+            tone: muted ? "is-amber" : "is-green",
+            label: muted ? "Focus Mute ON" : "Alerts Live",
+            action: "toggle-mute"
+          }
+        ];
+
+        pulseGrid.innerHTML = chips.map((ch) =>
+          '<button type="button" class="np-pchip ' + ch.tone + '" data-pact="' + ch.action + '"><i aria-hidden="true"></i><span>' + esc(ch.label) + '</span></button>'
+        ).join("");
+
+        pulseGrid.querySelectorAll("[data-pact]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const act = btn.getAttribute("data-pact") || "";
+            if (act === "toggle-mute") {
+              api.toggleMute();
+            } else if (act.startsWith("tab:")) {
+              setActiveTab(act.slice(4));
+              render();
+            }
+          });
+        });
       }
 
       function render() {
@@ -702,20 +975,28 @@
 
         const items = Array.isArray(curState.items) ? curState.items : [];
         const unseen = Number(curState.unseenCount || 0);
-        unseenPill.textContent = unseen > 99 ? "99+" : String(unseen);
-        unseenPill.classList.toggle("is-show", unseen > 0);
-        markReadBtn.disabled = unseen <= 0;
-
         const muted = !!curState.focusMute;
-        muteBar.classList.toggle("is-show", muted);
+
+        if (hBadge) hBadge.classList.toggle("is-muted", muted);
+        if (hdIcoOn) hdIcoOn.style.display = muted ? "none" : "";
+        if (hdIcoOff) hdIcoOff.style.display = muted ? "" : "none";
+        if (livePill) livePill.classList.toggle("is-muted", muted);
+        if (liveLbl) liveLbl.textContent = muted ? "Muted" : "Live";
+        if (subEl) {
+          subEl.textContent = muted
+            ? "Focus Mute ON — chimes & pop-ups silenced"
+            : (unseen > 0 ? (unseen + " new · One Zenvarex Activity & Alerts") : "One Zenvarex Activity & Alerts");
+        }
+
+        markReadBtn.disabled = unseen <= 0;
         muteBtn.classList.toggle("is-muted", muted);
         muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
         muteBtn.title = muted
-          ? "Focus Mute is ON — click to unmute chimes & pop-ups"
-          : "Focus Mute is OFF — click to silence chimes & OS pop-ups";
+          ? "Focus Mute ON — click to resume chimes & OS pop-ups"
+          : "Focus Mute OFF — click to silence chimes & OS pop-ups";
         if (muteIcoOn) muteIcoOn.style.display = muted ? "none" : "";
         if (muteIcoOff) muteIcoOff.style.display = muted ? "" : "none";
-        muteLbl.textContent = muted ? "Focus Mute: ON" : "Focus Mute: OFF";
+
         if (syncMetaEl) syncMetaEl.textContent = fmtSyncMeta(Number(curState.lastPollAt || 0));
 
         const counts = { all: items.length, proof: 0, queue: 0, chat: 0 };
@@ -727,6 +1008,8 @@
           el.classList.toggle("is-show", v > 0);
         });
 
+        renderPulseChips(items, muted);
+
         const filtered = curTab === "all" ? items : items.filter((it) => bucketFor(it) === curTab);
         if (!filtered.length) {
           const emptyMap = {
@@ -737,7 +1020,8 @@
           };
           const pair = emptyMap[curTab] || emptyMap.all;
           listEl.innerHTML =
-            '<div class="np-empty">' +
+            '<div class="np-date-div"><span>Today</span></div>' +
+            '<div class="np-empty-card">' +
               '<div class="np-empty-ico" aria-hidden="true">' + (EMPTY_ICONS[curTab] || EMPTY_ICONS.all) + '</div>' +
               '<strong>' + esc(pair[0]) + '</strong>' +
               '<span>' + esc(pair[1]) + '</span>' +
@@ -745,31 +1029,39 @@
           return;
         }
 
-        listEl.innerHTML = filtered.map((it, ix) => {
-          const t = String(it.type || "registration").toLowerCase();
-          const ico = ICONS[t] || ICONS.registration;
-          return (
-            '<button type="button" class="np-item' + (it.unseen ? ' is-unseen' : '') + '" data-idx="' + ix + '" role="listitem">' +
-              '<div class="np-ico ' + icoClassFor(t) + '" aria-hidden="true">' + ico + '</div>' +
-              '<div class="np-body">' +
-                '<div class="np-row-top">' +
-                  '<span class="np-it-title">' + esc(it.title || "Notification") + '</span>' +
-                  '<span class="np-it-time">' + esc(it.time_ago || "") + '</span>' +
+        const dividerLbl = curTab === "all" ? "Active Queue" : (curTab === "proof" ? "Pending Receipts" : (curTab === "chat" ? "Unread Chats" : "Needs Review"));
+        listEl.innerHTML =
+          '<div class="np-date-div"><span>' + esc(dividerLbl) + '</span></div>' +
+          filtered.map((it, ix) => {
+            const t = String(it.type || "registration").toLowerCase();
+            const tone = toneFor(t);
+            const ico = ICONS[t] || ICONS.registration;
+            const kicker = KICKERS[t] || "Notification";
+            const cta = CTAS[t] || "Open";
+            return (
+              '<button type="button" class="np-card-item' + (it.unseen ? ' is-unseen' : '') + '" data-idx="' + ix + '" role="listitem">' +
+                '<div class="np-ci-krow">' +
+                  '<span class="np-ci-kicker ' + tone + '">' + (it.unseen ? '<span class="np-dot" aria-hidden="true"></span>' : '') + esc(kicker) + '</span>' +
+                  '<span class="np-ci-time">' + esc(it.time_ago || "") + '</span>' +
                 '</div>' +
-                '<div class="np-it-sub">' + esc(it.subtitle || "") + '</div>' +
+                '<div class="np-ci-main">' +
+                  '<div class="np-ico ' + tone + '" aria-hidden="true">' + ico + '</div>' +
+                  '<div class="np-body">' +
+                    '<div class="np-it-title">' + esc(it.title || "Notification") + '</div>' +
+                    '<div class="np-it-sub">' + esc(it.subtitle || "") + '</div>' +
+                  '</div>' +
+                '</div>' +
                 '<div class="np-row-bot">' +
                   '<span class="np-row-bot-l">' +
-                    (it.unseen ? '<span class="np-dot" aria-hidden="true"></span>' : '') +
-                    (it.badge ? '<span class="np-chip ' + chipClassFor(t) + '">' + esc(it.badge) + '</span>' : '') +
+                    (it.badge ? '<span class="np-chip ' + tone + '">' + esc(it.badge) + '</span>' : '') +
                   '</span>' +
-                  CHEV_SVG +
+                  '<span class="np-open-cta">' + esc(cta) + ' &rarr;</span>' +
                 '</div>' +
-              '</div>' +
-            '</button>'
-          );
-        }).join("");
+              '</button>'
+            );
+          }).join("");
 
-        listEl.querySelectorAll(".np-item").forEach((btn) => {
+        listEl.querySelectorAll(".np-card-item").forEach((btn) => {
           btn.addEventListener("click", () => {
             const idx = parseInt(btn.getAttribute("data-idx"), 10);
             const item = filtered[idx];
@@ -793,8 +1085,8 @@
       });
       closeBtn.addEventListener("click", () => api.close());
       muteBtn.addEventListener("click", () => api.toggleMute());
-      unmuteBtn.addEventListener("click", () => api.toggleMute());
       settingsBtn.addEventListener("click", () => api.openSettings());
+      openHomeBtn.addEventListener("click", () => api.openItem({ type: "home", target_id: 0 }));
 
       document.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape") {

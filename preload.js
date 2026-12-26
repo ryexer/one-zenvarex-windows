@@ -111,6 +111,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     findInPage: (payload) => ipcRenderer.send("zx-find-in-page", payload || {}),
     closeFind: () => ipcRenderer.send("zx-find-close"),
     updateSettings: (patch) => ipcRenderer.send("zx-update-settings", patch || {}),
+    resetSettings: () => ipcRenderer.send("zx-reset-settings"),
     checkForUpdates: () => ipcRenderer.send("zx-check-updates"),
     installUpdate: () => ipcRenderer.send("zx-install-update"),
     clearCache: () => ipcRenderer.send("zx-clear-cache"),
