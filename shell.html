@@ -3437,6 +3437,58 @@
       border-color: rgba(251, 113, 133, 0.4);
       color: #fda4af;
     }
+
+    /* v3.5.12: Whisper-Quiet Calm Surface Tooltip Standard (#zx-gtip — 1:1 LMS Parity) */
+    .zx-gtip {
+      position: fixed;
+      z-index: 2147483640;
+      pointer-events: none;
+      max-width: min(260px, calc(100vw - 20px));
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #dbe4ef;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: normal;
+      word-break: break-word;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), 0 1px 4px rgba(15, 23, 42, 0.05);
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 0.11s ease, transform 0.11s ease;
+      box-sizing: border-box;
+    }
+    .zx-gtip.is-above { transform: translateY(-2px); }
+    .zx-gtip.is-right { transform: translateX(-2px); }
+    .zx-gtip.is-left { transform: translateX(2px); }
+    .zx-gtip.is-show { opacity: 1; transform: translate(0, 0); }
+    .zx-gtip-caret {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #ffffff;
+      border-top: 1px solid #dbe4ef;
+      border-left: 1px solid #dbe4ef;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    .zx-gtip.is-below .zx-gtip-caret { top: -3.5px; }
+    .zx-gtip.is-above .zx-gtip-caret { bottom: -3.5px; transform: rotate(225deg); }
+    .zx-gtip.is-right .zx-gtip-caret { left: -3.5px; transform: rotate(-45deg); }
+    .zx-gtip.is-left .zx-gtip-caret { right: -3.5px; transform: rotate(135deg); }
+    html[data-zx-theme="dark"] .zx-gtip {
+      background: #152938;
+      color: #e2e8f0;
+      border-color: #2b475d;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+    }
+    html[data-zx-theme="dark"] .zx-gtip-caret {
+      background: #152938;
+      border-color: #2b475d;
+    }
   </style>
 </head>
 <body>
@@ -3448,7 +3500,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.11</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.12</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3895,7 +3947,7 @@
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
             <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
-              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.11</span>
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.12</span>
               <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
               <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
             </div>
@@ -4235,7 +4287,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.11 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.12 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -7566,6 +7618,123 @@
       }
 
       api.requestInitState();
+    
+      /* v3.5.12: Calm Surface #zx-gtip Tooltip Engine (1:1 LMS Parity) */
+      (function initDesktopCalmTooltips() {
+        var DELAY_MS = 240, WARM_MS = 420;
+        var tipEl = null, caretEl = null, activeEl = null, pendingEl = null, stashedEl = null, showTimer = null, lastHideAt = 0;
+        function ensureTip() {
+          if (!tipEl) {
+            tipEl = document.createElement("div");
+            tipEl.id = "zx-gtip";
+            tipEl.className = "zx-gtip";
+            tipEl.setAttribute("role", "tooltip");
+            tipEl.setAttribute("aria-hidden", "true");
+            caretEl = document.createElement("span");
+            caretEl.className = "zx-gtip-caret";
+            caretEl.setAttribute("aria-hidden", "true");
+            tipEl.appendChild(document.createTextNode(""));
+            tipEl.appendChild(caretEl);
+            document.body.appendChild(tipEl);
+          }
+          return tipEl;
+        }
+        function restoreTitle() {
+          if (stashedEl) {
+            var h = stashedEl.getAttribute("data-zx-title-hold");
+            if (h !== null && !stashedEl.getAttribute("title")) stashedEl.setAttribute("title", h);
+            stashedEl.removeAttribute("data-zx-title-hold");
+            stashedEl = null;
+          }
+        }
+        function stashTitle(el) {
+          if (stashedEl === el) return;
+          restoreTitle();
+          if (!el || !el.getAttribute) return;
+          var t = el.getAttribute("title");
+          if (t) { el.setAttribute("data-zx-title-hold", t); el.removeAttribute("title"); stashedEl = el; }
+        }
+        function getTipTxt(el) {
+          if (!el) return "";
+          var z = el.getAttribute("data-zx-tip");
+          if (z) return z.trim();
+          var h = (el.getAttribute("data-zx-title-hold") || el.getAttribute("title") || "").trim();
+          if (h) return h;
+          return "";
+        }
+        function findTarget(node) {
+          if (!node || node.nodeType !== 1 || !node.closest) return null;
+          var el = node.closest("[data-zx-tip], [title], [data-zx-title-hold]");
+          if (!el) return null;
+          if (!(!!el.closest("#zxd-settings-panel, #zxd-shortcuts-panel, #zxd-tour-card"))) return null;
+          if (!getTipTxt(el)) return null;
+          return el;
+        }
+        function hideTip(imm) {
+          if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+          pendingEl = null;
+          if (activeEl) { lastHideAt = Date.now(); activeEl = null; }
+          if (tipEl) { tipEl.classList.remove("is-show"); tipEl.setAttribute("aria-hidden", "true"); }
+          if (imm) restoreTitle();
+        }
+        function showTip(el) {
+          var txt = getTipTxt(el);
+          if (!txt || !document.contains(el)) { hideTip(true); return; }
+          stashTitle(el);
+          activeEl = el;
+          var t = ensureTip();
+          t.firstChild.nodeValue = txt;
+          t.classList.remove("is-above", "is-below", "is-right", "is-left", "is-show");
+          t.style.left = "-9999px"; t.style.top = "-9999px";
+          t.setAttribute("aria-hidden", "false");
+          t.classList.add("is-show");
+          var r = el.getBoundingClientRect(), tr = t.getBoundingClientRect();
+          var vw = window.innerWidth, vh = window.innerHeight, gap = 7;
+          var pos = (r.bottom + gap + tr.height > vh - 10 && r.top - gap - tr.height >= 10) ? "above" : "below";
+          t.classList.add("is-" + pos);
+          var top = pos === "below" ? (r.bottom + gap) : (r.top - tr.height - gap);
+          top = Math.max(8, Math.min(vh - tr.height - 8, top));
+          var left = r.left + (r.width / 2) - (tr.width / 2);
+          left = Math.max(10, Math.min(vw - tr.width - 10, left));
+          var cx = Math.max(9, Math.min(tr.width - 14, (r.left + r.width / 2) - left - 3));
+          caretEl.style.left = Math.round(cx) + "px";
+          caretEl.style.top = "";
+          t.style.left = Math.round(left) + "px";
+          t.style.top = Math.round(top) + "px";
+        }
+        function schedule(el, instant) {
+          if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+          pendingEl = el;
+          stashTitle(el);
+          var wait = (instant || activeEl !== null || (Date.now() - lastHideAt) < WARM_MS) ? 0 : DELAY_MS;
+          if (wait === 0) showTip(el);
+          else showTimer = setTimeout(function () { showTimer = null; if (pendingEl === el) showTip(el); }, wait);
+        }
+        document.addEventListener("pointerover", function (ev) {
+          if (ev.pointerType && ev.pointerType !== "mouse" && ev.pointerType !== "pen") return;
+          if (ev.buttons && ev.buttons > 0) return;
+          var el = findTarget(ev.target);
+          if (el === activeEl || el === pendingEl) return;
+          if (el) schedule(el, false); else hideTip(true);
+        }, true);
+        document.addEventListener("pointerout", function (ev) {
+          var rel = ev.relatedTarget;
+          if (!rel) { hideTip(true); return; }
+          var cur = activeEl || pendingEl || stashedEl;
+          if (cur && !cur.contains(rel) && !findTarget(rel)) hideTip(true);
+        }, true);
+        document.addEventListener("pointerdown", function () { hideTip(true); }, true);
+        document.addEventListener("focusin", function (ev) {
+          try { if (!ev.target || !ev.target.matches || !ev.target.matches(":focus-visible")) return; } catch (_) { return; }
+          var el = findTarget(ev.target);
+          if (el) schedule(el, true); else hideTip(true);
+        }, true);
+        document.addEventListener("focusout", function () { hideTip(true); }, true);
+        document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hideTip(true); }, true);
+        window.addEventListener("scroll", function () { hideTip(false); }, true);
+        window.addEventListener("blur", function () { hideTip(true); });
+      })();
+
     })();
   </script>
 </body>
