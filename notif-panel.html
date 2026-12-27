@@ -94,19 +94,19 @@
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
     .np-hbadge-ico.is-muted {
-      background: #fffbeb;
-      border-color: #fde68a;
-      color: #b45309;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
     }
     html[data-zx-theme="dark"] .np-hbadge-ico {
-      background: rgba(6, 188, 211, 0.18);
-      border-color: rgba(103, 232, 249, 0.36);
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.18));
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.42));
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     html[data-zx-theme="dark"] .np-hbadge-ico.is-muted {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(251, 191, 36, 0.45);
-      color: #fde68a;
+      background: rgba(148, 163, 184, 0.16);
+      border-color: rgba(148, 163, 184, 0.36);
+      color: #cbd5e1;
     }
     .np-htxt {
       min-width: 0;
@@ -152,21 +152,22 @@
       display: inline-block;
     }
     .np-live-pill.is-muted {
-      background: #fffbeb;
-      border-color: #fde68a;
-      color: #b45309;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
     }
-    .np-live-pill.is-muted i { background: #f59e0b; }
+    .np-live-pill.is-muted i { background: #64748b; }
     html[data-zx-theme="dark"] .np-live-pill {
       background: rgba(16, 185, 129, 0.18);
       border-color: rgba(52, 211, 153, 0.38);
       color: #6ee7b7;
     }
     html[data-zx-theme="dark"] .np-live-pill.is-muted {
-      background: rgba(245, 158, 11, 0.2);
-      border-color: rgba(251, 191, 36, 0.42);
-      color: #fde68a;
+      background: rgba(148, 163, 184, 0.16);
+      border-color: rgba(148, 163, 184, 0.36);
+      color: #cbd5e1;
     }
+    html[data-zx-theme="dark"] .np-live-pill.is-muted i { background: #94a3b8; }
     .np-sub {
       font-size: 11.4px;
       font-weight: 500;
@@ -218,8 +219,8 @@
     }
     .np-ubtn:disabled { opacity: 0.38; cursor: default; }
     .np-ubtn.is-muted {
-      background: #fffbeb;
-      color: #b45309;
+      background: #e2e8f0;
+      color: #334155;
     }
     .np-ubtn.is-spin svg { animation: npSpin 0.65s linear infinite; }
     @keyframes npSpin { to { transform: rotate(360deg); } }
@@ -228,12 +229,12 @@
       color: #cbd5e1;
     }
     html[data-zx-theme="dark"] .np-ubtn:hover:not(:disabled) {
-      background: rgba(6, 188, 211, 0.2);
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     html[data-zx-theme="dark"] .np-ubtn.is-muted {
-      background: rgba(245, 158, 11, 0.22);
-      color: #fde68a;
+      background: rgba(148, 163, 184, 0.22);
+      color: #e2e8f0;
     }
     .np-close-circ {
       width: 34px;
@@ -312,7 +313,7 @@
     .np-tab:hover { color: #0f172a; }
     .np-tab.is-active {
       background: #ffffff;
-      border-color: rgba(6, 188, 211, 0.5);
+      border-color: var(--zx-g-soft-bdr, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.5));
       color: var(--zx-g-soft-txt, #0369a1);
       font-weight: 800;
       box-shadow: 0 2px 6px rgba(12, 27, 36, 0.08);
@@ -322,10 +323,11 @@
     html[data-zx-theme="dark"] .np-tab:hover { color: #f8fafc; }
     html[data-zx-theme="dark"] .np-tab.is-active {
       background: #162b3b;
-      border-color: rgba(103, 232, 249, 0.42);
-      color: #67e8f9;
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.42));
+      color: var(--zx-g-dark-txt, #67e8f9);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
     }
+    html[data-zx-theme="dark"] .np-tab.is-active svg { color: var(--zx-g-dark-txt, #67e8f9); }
     .np-tcnt {
       font-size: 9.8px;
       font-weight: 800;
@@ -345,7 +347,10 @@
       color: var(--zx-g-soft-txt, #0369a1);
     }
     html[data-zx-theme="dark"] .np-tcnt { background: #1e3547; color: #cbd5e1; }
-    html[data-zx-theme="dark"] .np-tab.is-active .np-tcnt { background: rgba(103, 232, 249, 0.2); color: #67e8f9; }
+    html[data-zx-theme="dark"] .np-tab.is-active .np-tcnt {
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      color: var(--zx-g-dark-txt, #67e8f9);
+    }
 
     /* 2x2 Live Operational Pulse Chips (Exact Match of Vera's 2x2 Status Pills!) */
     .np-pulse-wrap {
@@ -417,7 +422,16 @@
     html[data-zx-theme="dark"] .np-pchip.is-amber { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42); color: #fde68a; }
     html[data-zx-theme="dark"] .np-pchip.is-green { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7; }
     html[data-zx-theme="dark"] .np-pchip.is-rose  { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.42); color: #fda4af; }
-    html[data-zx-theme="dark"] .np-pchip.is-cyan  { background: rgba(6, 188, 211, 0.18); border-color: rgba(103, 232, 249, 0.4); color: #67e8f9; }
+    .np-pchip.is-muted {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    .np-pchip.is-muted i { background: #64748b; }
+    html[data-zx-theme="dark"] .np-pchip.is-muted { background: rgba(148, 163, 184, 0.16); border-color: rgba(148, 163, 184, 0.36); color: #cbd5e1; }
+    html[data-zx-theme="dark"] .np-pchip.is-muted i { background: #94a3b8; }
+    html[data-zx-theme="dark"] .np-pchip.is-cyan  { background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.18)); border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.4)); color: var(--zx-g-dark-txt, #67e8f9); }
+    html[data-zx-theme="dark"] .np-pchip.is-cyan i { background: var(--zx-g-dark-txt, #67e8f9); }
 
     /* Calm Canvas Stream + Centered Date Pill (Matches Vera's "Today" Pill & Card!) */
     .np-list {
@@ -477,13 +491,20 @@
     .np-card-item.is-unseen {
       border-left: 3.5px solid var(--zx-g-primary, #06bcd3);
     }
+    .np-card-item.is-unseen.is-proof { border-left-color: #10b981; }
+    .np-card-item.is-unseen.is-reg   { border-left-color: #f59e0b; }
+    .np-card-item.is-unseen.is-chat  { border-left-color: #3b82f6; }
+    .np-card-item.is-unseen.is-coach { border-left-color: #8b5cf6; }
+    .np-card-item.is-unseen.is-proj  { border-left-color: #6366f1; }
+    .np-card-item.is-unseen.is-soon  { border-left-color: var(--zx-g-primary, #06bcd3); }
     html[data-zx-theme="dark"] .np-card-item {
       background: #122330;
       border-color: #243c4f;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
+    html[data-zx-theme="dark"] .np-card-item.is-unseen.is-soon { border-left-color: var(--zx-g-dark-border, #67e8f9); }
     html[data-zx-theme="dark"] .np-card-item:hover {
-      border-color: #67e8f9;
+      border-color: var(--zx-g-dark-border, #67e8f9);
       background: #162b3b;
     }
     .np-ci-krow {
@@ -502,7 +523,7 @@
       text-transform: uppercase;
       color: var(--zx-g-soft-txt, #0369a1);
     }
-    html[data-zx-theme="dark"] .np-ci-kicker { color: #67e8f9; }
+    html[data-zx-theme="dark"] .np-ci-kicker { color: var(--zx-g-dark-txt, #67e8f9); }
     .np-ci-kicker.is-proof { color: #047857; }
     .np-ci-kicker.is-reg   { color: #b45309; }
     .np-ci-kicker.is-chat  { color: #1d4ed8; }
@@ -540,13 +561,13 @@
     .np-ico.is-chat  { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
     .np-ico.is-coach { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
     .np-ico.is-proj  { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
-    .np-ico.is-soon  { background: #e6f9fc; color: #0369a1; border: 1px solid #bae6fd; }
+    .np-ico.is-soon  { background: var(--zx-g-soft-bg, #e6f9fc); color: var(--zx-g-soft-txt, #0369a1); border: 1px solid var(--zx-g-soft-bdr, #bae6fd); }
     html[data-zx-theme="dark"] .np-ico.is-proof { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-reg   { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-chat  { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: rgba(96, 165, 250, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-coach { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); }
     html[data-zx-theme="dark"] .np-ico.is-proj  { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); }
-    html[data-zx-theme="dark"] .np-ico.is-soon  { background: rgba(6, 188, 211, 0.18); color: #67e8f9; border-color: rgba(103, 232, 249, 0.35); }
+    html[data-zx-theme="dark"] .np-ico.is-soon  { background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.18)); color: var(--zx-g-dark-txt, #67e8f9); border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.35)); }
 
     .np-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .np-it-title {
@@ -588,18 +609,18 @@
     }
     .np-chip.is-proof { background: #dcfce7; color: #15803d; }
     .np-chip.is-reg   { background: #fef3c7; color: #b45309; }
-    .np-chip.is-soon  { background: #e0f2fe; color: #0369a1; }
+    .np-chip.is-soon  { background: var(--zx-g-soft-bg, #e0f2fe); color: var(--zx-g-soft-txt, #0369a1); }
     .np-chip.is-chat  { background: #dbeafe; color: #1d4ed8; }
     html[data-zx-theme="dark"] .np-chip { background: #1a3142; color: #cbd5e1; }
     html[data-zx-theme="dark"] .np-chip.is-proof { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
     html[data-zx-theme="dark"] .np-chip.is-reg   { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
-    html[data-zx-theme="dark"] .np-chip.is-soon  { background: rgba(6, 188, 211, 0.2); color: #67e8f9; }
+    html[data-zx-theme="dark"] .np-chip.is-soon  { background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2)); color: var(--zx-g-dark-txt, #67e8f9); }
     html[data-zx-theme="dark"] .np-chip.is-chat  { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
     .np-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--zx-g-primary, #06bcd3);
+      background: currentColor;
       flex-shrink: 0;
     }
     .np-open-cta {
@@ -610,7 +631,7 @@
       align-items: center;
       gap: 3px;
     }
-    html[data-zx-theme="dark"] .np-open-cta { color: #67e8f9; }
+    html[data-zx-theme="dark"] .np-open-cta { color: var(--zx-g-dark-txt, #67e8f9); }
 
     /* Empty State Card (Matches Vera Intro Card Aesthetic) */
     .np-empty-card {
@@ -643,9 +664,9 @@
       margin-bottom: 2px;
     }
     html[data-zx-theme="dark"] .np-empty-ico {
-      background: rgba(6, 188, 211, 0.16);
-      border-color: rgba(103, 232, 249, 0.32);
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.16));
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.32));
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     .np-empty-card strong { font-size: 13.8px; font-weight: 800; color: #0f172a; }
     html[data-zx-theme="dark"] .np-empty-card strong { color: #f8fafc; }
@@ -723,9 +744,9 @@
       color: #cbd5e1;
     }
     html[data-zx-theme="dark"] .np-fbtn.is-primary {
-      background: rgba(6, 188, 211, 0.18);
-      border-color: rgba(103, 232, 249, 0.42);
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.18));
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.42));
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
   </style>
 </head>
@@ -955,7 +976,7 @@
             action: "tab:chat"
           },
           {
-            tone: muted ? "is-amber" : "is-green",
+            tone: muted ? "is-muted" : "is-green",
             label: muted ? "Focus Mute ON" : "Alerts Live",
             action: "toggle-mute"
           }
@@ -1048,7 +1069,7 @@
             const kicker = KICKERS[t] || "Notification";
             const cta = CTAS[t] || "Open";
             return (
-              '<button type="button" class="np-card-item' + (it.unseen ? ' is-unseen' : '') + '" data-idx="' + ix + '" role="listitem">' +
+              '<button type="button" class="np-card-item ' + tone + (it.unseen ? ' is-unseen' : '') + '" data-idx="' + ix + '" role="listitem">' +
                 '<div class="np-ci-krow">' +
                   '<span class="np-ci-kicker ' + tone + '">' + (it.unseen ? '<span class="np-dot" aria-hidden="true"></span>' : '') + esc(kicker) + '</span>' +
                   '<span class="np-ci-time">' + esc(it.time_ago || "") + '</span>' +

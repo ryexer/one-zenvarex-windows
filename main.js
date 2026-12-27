@@ -2316,7 +2316,7 @@ function buildChatDrawerCss() {
     html[data-zx-theme="dark"] .zxd-cd-ico {
       background: linear-gradient(145deg, #172a44 0%, #0b1626 100%) !important;
       border-color: #264060 !important;
-      color: #67e8f9 !important;
+      color: var(--zx-g-dark-txt, #67e8f9) !important;
     }
     .zxd-cd-txt { min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; }
     .zxd-cd-trow { display: flex !important; align-items: center !important; gap: 7px !important; }
@@ -2351,7 +2351,7 @@ function buildChatDrawerCss() {
     .zxd-cd-ubtn:last-child { border-right: none !important; }
     .zxd-cd-ubtn:hover { background: var(--zx-g-soft-bg, #e6f9fc) !important; color: var(--zx-g-soft-txt, #0369a1) !important; }
     html[data-zx-theme="dark"] .zxd-cd-ubtn { border-right-color: #243c4f !important; color: #cbd5e1 !important; }
-    html[data-zx-theme="dark"] .zxd-cd-ubtn:hover { background: rgba(6, 188, 211, 0.2) !important; color: #67e8f9 !important; }
+    html[data-zx-theme="dark"] .zxd-cd-ubtn:hover { background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2)) !important; color: var(--zx-g-dark-txt, #67e8f9) !important; }
     .zxd-cd-close {
       width: 34px !important; height: 34px !important; border-radius: 50% !important;
       border: 1px solid #dbe4ef !important; background: #f8fafc !important; color: #334155 !important;

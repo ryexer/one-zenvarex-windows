@@ -130,9 +130,9 @@
     .zxd-brand-ver {
       font-size: 10px;
       font-weight: 700;
-      color: #67e8f9;
-      background: rgba(6, 188, 211, 0.16);
-      border: 1px solid rgba(103, 232, 249, 0.28);
+      color: var(--zx-g-dark-txt, #67e8f9);
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.16));
+      border: 1px solid var(--zx-g-dark-border, rgba(103, 232, 249, 0.28));
       padding: 1px 6px;
       border-radius: 999px;
     }
@@ -161,9 +161,9 @@
     .zxd-tbtn.is-spinning svg { animation: zxdSpin .75s linear infinite; }
     @keyframes zxdSpin { to { transform: rotate(360deg); } }
     .zxd-tbtn.is-active {
-      background: rgba(6, 188, 211, 0.22);
-      border-color: rgba(103, 232, 249, 0.45);
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.22));
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.45));
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     .zxd-top-chat-badge {
       position: absolute;
@@ -188,19 +188,19 @@
     .zxd-chat-tbtn-lbl { font-size: 11.8px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
     .zxd-notif-tbtn { position: relative; }
     .zxd-notif-tbtn.is-active {
-      background: rgba(6, 188, 211, 0.24) !important;
-      border-color: rgba(103, 232, 249, 0.5) !important;
-      color: #67e8f9 !important;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.24)) !important;
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.5)) !important;
+      color: var(--zx-g-dark-txt, #67e8f9) !important;
     }
     .zxd-notif-tbtn.is-muted {
-      background: rgba(245, 158, 11, 0.16) !important;
-      color: #fcd34d !important;
-      border-color: rgba(251, 191, 36, 0.48) !important;
+      background: rgba(148, 163, 184, 0.16) !important;
+      color: #cbd5e1 !important;
+      border-color: rgba(148, 163, 184, 0.42) !important;
     }
     .zxd-notif-tbtn.is-active.is-muted {
-      background: rgba(245, 158, 11, 0.24) !important;
-      border-color: rgba(251, 191, 36, 0.65) !important;
-      color: #fde68a !important;
+      background: rgba(148, 163, 184, 0.26) !important;
+      border-color: rgba(203, 213, 225, 0.58) !important;
+      color: #f8fafc !important;
     }
     .zxd-top-notif-badge {
       position: absolute;
@@ -360,7 +360,7 @@
     .zxd-progress-bar {
       width: 38%;
       height: 100%;
-      background: linear-gradient(90deg, transparent 0%, #06bcd3 45%, #67e8f9 100%);
+      background: linear-gradient(90deg, transparent 0%, var(--zx-g-primary, #06bcd3) 45%, var(--zx-g-dark-txt, #67e8f9) 100%);
       animation: zxdSlide 1.05s ease-in-out infinite;
     }
     @keyframes zxdSlide {
@@ -518,8 +518,8 @@
     .zxd-nav-btn:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
     .zxd-nav-btn:hover svg { stroke: #e2e8f0; }
     .zxd-nav-btn.is-active {
-      background: linear-gradient(90deg, rgba(6, 188, 211, 0.2) 0%, rgba(32, 65, 154, 0.24) 100%);
-      border-color: rgba(6, 188, 211, 0.36);
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.2));
+      border-color: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.42);
       color: #ffffff;
       font-weight: 700;
     }
@@ -531,9 +531,9 @@
       bottom: 7px;
       width: 3px;
       border-radius: 0 4px 4px 0;
-      background: var(--zx-cyan);
+      background: var(--zx-g-dark-txt, #67e8f9);
     }
-    .zxd-nav-btn.is-active svg { stroke: #67e8f9; }
+    .zxd-nav-btn.is-active svg { stroke: var(--zx-g-dark-txt, #67e8f9); }
     .zxd-nav-btn.is-hidden { display: none; }
     .zxd-nav-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 
@@ -756,8 +756,8 @@
       height: 28px;
       padding: 0 9px;
       border-radius: 8px;
-      border: 1px solid rgba(103, 232, 249, 0.34);
-      background: linear-gradient(135deg, rgba(6, 188, 211, 0.16) 0%, rgba(32, 65, 154, 0.24) 100%);
+      border: 1px solid rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.42);
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.16));
       color: #f0f9ff;
       font-family: inherit;
       font-size: 11.8px;
@@ -768,20 +768,20 @@
     }
     .zxd-vera-btn svg { width: 15px; height: 15px; flex-shrink: 0; display: block; }
     .zxd-vera-btn:hover {
-      border-color: #67e8f9;
-      background: linear-gradient(135deg, rgba(6, 188, 211, 0.28) 0%, rgba(32, 65, 154, 0.36) 100%);
-      box-shadow: 0 0 12px rgba(6, 188, 211, 0.22);
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      background: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.28);
+      box-shadow: 0 0 12px rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.22);
     }
     .zxd-vera-btn.is-open {
-      border-color: #67e8f9;
-      background: linear-gradient(135deg, rgba(6, 188, 211, 0.36) 0%, rgba(32, 65, 154, 0.48) 100%);
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      background: rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.36);
       color: #ffffff;
-      box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.28), 0 0 14px rgba(6, 188, 211, 0.32);
+      box-shadow: 0 0 0 1px var(--zx-g-dark-border, rgba(103, 232, 249, 0.28)), 0 0 14px rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.3);
     }
     .zxd-vera-btn.is-open kbd {
-      background: rgba(6, 188, 211, 0.22);
-      border-color: rgba(103, 232, 249, 0.5);
-      color: #cffafe;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.22));
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.5));
+      color: var(--zx-g-dark-txt, #cffafe);
     }
     .zxd-vera-btn kbd {
       font-family: ui-monospace, SFMono-Regular, monospace;
@@ -876,8 +876,8 @@
     .zxd-set-tab:hover { color: #0f172a; background: rgba(255, 255, 255, 0.55); }
     .zxd-set-tab.is-active {
       background: #ffffff;
-      border-color: rgba(6, 188, 211, 0.55);
-      color: #0369a1;
+      border-color: var(--zx-g-soft-bdr, rgba(var(--zx-g-primary-rgb, 6, 188, 211), 0.55));
+      color: var(--zx-g-soft-txt, #0369a1);
       font-weight: 800;
       box-shadow: 0 2px 8px rgba(12, 27, 36, 0.06);
     }
@@ -885,8 +885,8 @@
     html[data-zx-theme="dark"] .zxd-set-tab:hover { color: #f1f5f9; background: rgba(255, 255, 255, 0.04); }
     html[data-zx-theme="dark"] .zxd-set-tab.is-active {
       background: #162b3b;
-      border-color: rgba(103, 232, 249, 0.45);
-      color: #67e8f9;
+      border-color: var(--zx-g-dark-border, rgba(103, 232, 249, 0.45));
+      color: var(--zx-g-dark-txt, #67e8f9);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
     }
     .zxd-set-tab-dot {
@@ -1208,7 +1208,7 @@
       transition: transform 0.16s ease;
       box-shadow: 0 1px 3px rgba(0,0,0,0.22);
     }
-    .zxd-sw input:checked + i { background: #06bcd3; }
+    .zxd-sw input:checked + i { background: var(--zx-g-primary, #06bcd3); }
     .zxd-sw input:checked + i::after { transform: translateX(16px); }
     .zxd-set-seg {
       display: inline-flex;
@@ -1237,19 +1237,19 @@
       white-space: nowrap;
       transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
     }
-    .zxd-set-btn:hover { border-color: #06bcd3; color: #0369a1; }
+    .zxd-set-btn:hover { border-color: var(--zx-g-primary, #06bcd3); color: var(--zx-g-soft-txt, #0369a1); }
     .zxd-set-btn.is-active, .zxd-set-btn.is-primary {
-      background: #e3f7fa;
-      border-color: #06bcd3;
-      color: #0369a1;
+      background: var(--zx-g-soft-bg, #e3f7fa);
+      border-color: var(--zx-g-soft-bdr, #06bcd3);
+      color: var(--zx-g-soft-txt, #0369a1);
     }
     html[data-zx-theme="dark"] .zxd-set-btn { background: #162b3b; border-color: #2b465c; color: #cbd5e1; }
-    html[data-zx-theme="dark"] .zxd-set-btn:hover:not(:disabled) { background: #1d3649; border-color: #67e8f9; color: #67e8f9; }
+    html[data-zx-theme="dark"] .zxd-set-btn:hover:not(:disabled) { background: #1d3649; border-color: var(--zx-g-dark-border, #67e8f9); color: var(--zx-g-dark-txt, #67e8f9); }
     html[data-zx-theme="dark"] .zxd-set-btn.is-active,
     html[data-zx-theme="dark"] .zxd-set-btn.is-primary {
-      background: rgba(21, 189, 211, 0.22);
-      border-color: #67e8f9;
-      color: #67e8f9;
+      background: var(--zx-g-dark-soft-bg, rgba(var(--zx-g-primary-rgb, 21, 189, 211), 0.22));
+      border-color: var(--zx-g-dark-border, #67e8f9);
+      color: var(--zx-g-dark-txt, #67e8f9);
     }
     .zxd-set-upd-bar {
       display: flex;
@@ -3448,7 +3448,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.10</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.11</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3895,7 +3895,7 @@
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
             <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
-              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.10</span>
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.11</span>
               <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
               <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
             </div>
@@ -4235,7 +4235,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.10 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.11 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
