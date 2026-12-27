@@ -78,6 +78,7 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     openVera: () => ipcRenderer.send("zx-nav-action", "open-vera"),
     openQuickVera: () => ipcRenderer.send("zx-open-quick-vera"),
     openPopoutChat: () => ipcRenderer.send("zx-shell-popout-chat"),
+    detachPopoutChat: () => ipcRenderer.send("zx-shell-detach-chat"),
     testChatAlert: () => ipcRenderer.send("zx-test-chat-alert"),
     setShortcutCapture: (active) => ipcRenderer.send("zx-shortcut-capture", !!active),
     updateShortcut: (payload) => ipcRenderer.send("zx-update-shortcut", payload || {}),
@@ -169,6 +170,12 @@ if (window.location && window.location.protocol === "file:" && curPath.endsWith(
     platform: process.platform,
     openPopoutChat: (opts) => {
       try { ipcRenderer.send("zx-open-popout-chat", opts && typeof opts === "object" ? opts : {}); } catch (_) {}
+    },
+    closeChatDrawer: () => {
+      try { ipcRenderer.send("zx-chat-drawer-close"); } catch (_) {}
+    },
+    dockChatDrawer: () => {
+      try { ipcRenderer.send("zx-chat-drawer-dock"); } catch (_) {}
     },
     notifyChat: (opts) => {
       try { ipcRenderer.send("zx-chat-notify", opts && typeof opts === "object" ? opts : {}); } catch (_) {}

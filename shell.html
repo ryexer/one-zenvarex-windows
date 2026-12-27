@@ -3448,7 +3448,7 @@
       <button type="button" id="btn-brand-home" class="zxd-brand-pill zxd-no-drag" title="Go to Home — Action Inbox (Ctrl+1)">
         <img src="icon.png" alt="One Zenvarex" />
         <span class="zxd-brand-name">One Zenvarex</span>
-        <span class="zxd-brand-ver" id="zxd-ver">v3.5.8</span>
+        <span class="zxd-brand-ver" id="zxd-ver">v3.5.10</span>
       </button>
       <span class="zxd-brand-sep" aria-hidden="true"></span>
 
@@ -3493,7 +3493,7 @@
         <kbd>Ctrl+K</kbd>
       </button>
 
-      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Toggle Pop-Out Live Chat (Ctrl+Shift+C — click again to hide)">
+      <button type="button" id="btn-popout-chat" class="zxd-tbtn zxd-chat-tbtn" aria-pressed="false" title="Toggle Live Chat Drawer (Ctrl+Shift+C) · Right-click to pop out">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         <span class="zxd-chat-tbtn-lbl">Live Chat</span>
         <span id="zxd-top-chat-badge" class="zxd-top-chat-badge" aria-hidden="true"></span>
@@ -3895,7 +3895,7 @@
             <h2>Desktop Settings</h2>
             <p>Startup, alerts, shortcuts, workspaces, and updates.</p>
             <div class="zxd-set-meta-pills" aria-label="Active Desktop Status">
-              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.8</span>
+              <span id="zxd-set-mp-ver" class="zxd-set-mpill is-cyan">v3.5.10</span>
               <span id="zxd-set-mp-prof" class="zxd-set-mpill">Primary (Admin)</span>
               <span id="zxd-set-mp-mute" class="zxd-set-mpill is-ok"><i aria-hidden="true"></i><span>Alerts Live</span></span>
             </div>
@@ -4235,7 +4235,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.5.8 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.5.10 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -5057,7 +5057,13 @@
       if (btnDiagHib) btnDiagHib.addEventListener("click", () => api.hibernateTabs());
       if (btnDiagRef) btnDiagRef.addEventListener("click", () => api.refreshDiagnostics());
       if (btnDiagExp) btnDiagExp.addEventListener("click", () => api.exportSupportLog());
-      if (btnPopoutChat) btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
+      if (btnPopoutChat) {
+        btnPopoutChat.addEventListener("click", () => { if (typeof api.openPopoutChat === "function") api.openPopoutChat(); });
+        btnPopoutChat.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          if (typeof api.detachPopoutChat === "function") api.detachPopoutChat();
+        });
+      }
       if (btnNotif) {
         btnNotif.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -5371,7 +5377,7 @@
         });
         const byId = {};
         list.forEach((x) => { byId[x.id] = x.display; });
-        if (btnPopoutChat && byId.popoutChat) btnPopoutChat.title = "Toggle Pop-Out Live Chat (" + byId.popoutChat + " — click again to hide)";
+        if (btnPopoutChat && byId.popoutChat) btnPopoutChat.title = "Live Chat Drawer (" + byId.popoutChat + ") · Right-click to pop out";
         if (btnShortcuts && byId.openShortcuts) btnShortcuts.title = "Keyboard Shortcuts (F1 / " + byId.openShortcuts + ")";
         if (btnSplit && byId.toggleSplit) btnSplit.title = "Toggle In-Window Split View (" + byId.toggleSplit + ")";
         if (btnVera && byId.openVera) {
@@ -5685,9 +5691,9 @@
         document.body.classList.toggle("is-split-menu-open", splitMenuIsOpen);
         if (btnSplit) btnSplit.classList.toggle("is-active", !!sp.open);
         if (btnPopoutChat) {
-          const popOpen = !!st.popoutChatOpen;
-          btnPopoutChat.classList.toggle("is-active", popOpen);
-          btnPopoutChat.setAttribute("aria-pressed", popOpen ? "true" : "false");
+          const chatOpen = !!(st.chatDrawerOpen || st.popoutChatOpen);
+          btnPopoutChat.classList.toggle("is-active", chatOpen);
+          btnPopoutChat.setAttribute("aria-pressed", chatOpen ? "true" : "false");
         }
         if (topChatBadge) {
           const cUnr = Number((st.badges && st.badges.chat) || 0);
@@ -7057,12 +7063,12 @@
             chipsTl: ["Ano ang kayang i-automate ni Vera?", "Anong files puwedeng i-drop kay Quick-Vera?"]
           },
           {
-            sels: ["#btn-popout-chat"],
+            sels: ["#btn-popout-chat", "#btn-notif"],
             zone: "top",
-            title: "Instant Pop-Out Live Chat",
-            html: "Click <strong>Live Chat</strong> in the top bar (or press <kbd>" + scPop + "</kbd>) to pop out your pre-warmed Live Chat window. Unread badges stay live and sound alerts fire even when minimized.",
-            sayEn: "Live Chat sits right here in your top bar with a live unread badge. Click it anytime to pop out a dedicated chat window that alerts you even when minimized.",
-            sayTl: "Nandito na sa top bar ang Live Chat na may live unread badge. I-click lang ito para lumabas ang sariling chat window na nag-a-alert kahit naka-minimize.",
+            title: "Live Chat & Notification Drawers",
+            html: "Click <strong>Live Chat</strong> (<kbd>" + scPop + "</kbd>) or the <strong>Bell</strong> to slide open unified 440px right-edge drawers matching Vera. Click <strong>Pop Out</strong> inside Live Chat (or right-click it) anytime to detach onto a second monitor.",
+            sayEn: "Live Chat and your Notification Bell sit right here in the top bar. Both open in the same sleek right-edge drawer as Vera, and you can pop Live Chat out into a floating window with one click anytime.",
+            sayTl: "Nandito sa top bar ang Live Chat at Notification Bell. Pareho silang bumubukas sa sleek right-edge drawer tulad ni Vera, at puwede mong i-Pop Out ang Live Chat sa sariling window sa isang click lang.",
             chipsEn: ["Can I open Live Chat in Split View?", "How do I mute chat sounds?"],
             chipsTl: ["Puwede ba ang Live Chat sa Split View?", "Paano i-mute ang chat alert sounds?"]
           },

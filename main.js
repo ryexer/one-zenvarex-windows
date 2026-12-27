@@ -491,7 +491,7 @@ const SHORTCUT_DEFS = [
   { id: "globalSummon",     group: "global", label: "Global Quick-Summon",          desc: "Focus or hide One Zenvarex from any app",                    def: "CommandOrControl+Shift+Space", isGlobal: true },
   { id: "quickVera",        group: "global", label: "Floating Quick-Vera Launcher", desc: "Spotlight-style AI command & clipboard triage anywhere",      def: "CommandOrControl+Alt+V",       isGlobal: true },
   // Live Chat, Vera & Multitasking
-  { id: "popoutChat",       group: "core",   label: "Pop Out Live Chat Window",     desc: "Open or focus standalone Live Chat (notifies when minimized)", def: "CommandOrControl+Shift+C" },
+  { id: "popoutChat",       group: "core",   label: "Toggle Live Chat Drawer",      desc: "Open 440px right-edge Live Chat drawer (1-click Pop Out inside)", def: "CommandOrControl+Shift+C" },
   { id: "toggleNotif",      group: "core",   label: "Toggle Notification Center",   desc: "Open live receipts, registrations, coaching & chat bell",      def: "CommandOrControl+Shift+N" },
   { id: "openVera",         group: "core",   label: "Open Vera Command AI",         desc: "Summon Vera drawer inside the active module",                def: "CommandOrControl+K" },
   { id: "toggleSplit",      group: "core",   label: "Toggle In-Window Split View",  desc: "Open or close side-by-side multitasking workspace",          def: "CommandOrControl+\\" },
@@ -1062,6 +1062,9 @@ function updateAllViewBounds() {
   if (notifPanelOpen && notifPanelView && !settingsOpen && !shortcutsOpen && !tourOpen) {
     repositionNotifPanel();
   }
+  if (chatDrawerOpen && chatDrawerView && !settingsOpen && !shortcutsOpen && !tourOpen) {
+    repositionChatDrawer();
+  }
 }
 
 function getActiveEntry() {
@@ -1145,6 +1148,7 @@ function flushShellStateNow() {
     notifTotalCount: getMergedNotifItems().length,
     focusMute: !!appState.focusMute,
     veraOpen: !!(!settingsOpen && !shortcutsOpen && entry && entry.veraOpen),
+    chatDrawerOpen: !!chatDrawerOpen,
     popoutChatOpen: !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()),
     settings: {
       startupRoute: appState.startupRoute === "app" ? "app" : "home",
@@ -1387,6 +1391,10 @@ function trimIdleTabs(forceAllInactive) {
     notifPanelView = null;
     notifPanelReady = false;
   }
+  if (forceAllInactive && chatDrawerView && !chatDrawerOpen) {
+    destroyChatDrawerView();
+    trimmed++;
+  }
   if (splitResizeView && !(splitDragActive && splitDragMode === "resize") && (forceAllInactive || (now - splitResizeLastUsed >= helperIdleMs))) {
     try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(splitResizeView); } catch (_) {}
     try { splitResizeView.webContents.close(); } catch (_) {}
@@ -1563,7 +1571,8 @@ async function startSpotlightTour() {
     quickVeraWindow.hide();
   }
   if (splitMenuOpen) hideSplitMenu(false);
-  if (notifPanelOpen) hideNotifPanel(false);
+  if (notifPanelOpen) hideNotifPanel(false, true);
+  if (chatDrawerOpen) hideChatDrawer(false, true);
   if (splitDragActive) endSplitDrag(false);
   if (findBarOpen) closeFindBar(false);
   if (worldClockOpen) worldClockOpen = false;
@@ -1901,6 +1910,11 @@ let notifPanelAnchor = null;
 let notifPanelLastUsed = 0;
 let notifOpenedAt = 0;
 let notifHideTimer = null;
+let chatDrawerView = null;
+let chatDrawerReady = false;
+let chatDrawerOpen = false;
+let chatDrawerLastUsed = 0;
+let chatDrawerHideTimer = null;
 let liveNotifItems = [];
 let livePendingRegs = [];
 let livePendingRegTotal = 0;
@@ -2091,6 +2105,7 @@ function ensureNotifPanelView() {
   notifPanelView.setVisible(false);
   notifPanelView.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   notifPanelView.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  attachShortcuts(notifPanelView.webContents);
   notifPanelView.webContents.once("did-finish-load", () => {
     if (!notifPanelReady) {
       notifPanelReady = true;
@@ -2148,14 +2163,9 @@ function openNotifPanel(anchor) {
   }
   hideSplitTip();
   hideSplitMenu(false);
-  // Mutual exclusion with Vera right-edge drawer so the two drawers never overlap
-  const curE = getActiveEntry();
-  if (curE && curE.veraOpen && curE.view && !curE.view.webContents.isDestroyed()) {
-    curE.veraOpen = false;
-    try {
-      curE.view.webContents.executeJavaScript('(function(){var c=document.getElementById("zx-vc-close")||document.getElementById("zxm-ops-close");if(c)c.click();})()', false).catch(() => {});
-    } catch (_) {}
-  }
+  // Mutual exclusion across all 3 right-edge drawers (Notifications, Live Chat, Vera)
+  if (chatDrawerOpen) hideChatDrawer(false, true);
+  closeVeraInActiveTab();
   if (notifHideTimer) { clearTimeout(notifHideTimer); notifHideTimer = null; }
   if (anchor && typeof anchor === "object") notifPanelAnchor = anchor;
   notifPanelOpen = true;
@@ -2194,15 +2204,466 @@ function isTrustedNotifPanelEvent(ev) {
   }
 }
 
+function closeVeraInActiveTab() {
+  const curE = getActiveEntry();
+  if (curE && curE.veraOpen && curE.view && !curE.view.webContents.isDestroyed()) {
+    curE.veraOpen = false;
+    try {
+      curE.view.webContents.executeJavaScript(
+        '(function(){var c=document.getElementById("zx-vcmd-close-btn")||document.getElementById("zx-vc-close")||document.getElementById("zxm-ops-close");if(c){c.click();return;}var o1=document.getElementById("zx-vcmd-ov");if(o1)o1.classList.remove("is-open");var o2=document.getElementById("zxm-ops-copilot-sheet");if(o2)o2.classList.remove("is-open");})()',
+        false
+      ).catch(() => {});
+    } catch (_) {}
+  }
+}
+
+const CHAT_DRAWER_HEADER_HEIGHT = 60;
+
+function buildChatDrawerCss() {
+  return `
+    html.zx-chat-popout.zx-chat-drawer-mode,
+    html.zx-chat-popout.zx-chat-drawer-mode body {
+      height: 100% !important;
+      max-height: 100vh !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode body {
+      padding-left: 24px !important;
+      box-sizing: border-box !important;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode body.wp-admin #wpwrap {
+      position: relative !important;
+      height: 100vh !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding-top: ${CHAT_DRAWER_HEADER_HEIGHT}px !important;
+      box-sizing: border-box !important;
+      border-radius: 18px 0 0 18px !important;
+      border-left: 1px solid #dbe4ef !important;
+      background: #f4f7fa !important;
+      box-shadow: -18px 0 50px rgba(12, 27, 36, 0.22) !important;
+      overflow: hidden !important;
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode[data-zx-theme="dark"] body.wp-admin #wpwrap {
+      background: #0c1b24 !important;
+      border-left-color: #243c4f !important;
+      box-shadow: -18px 0 50px rgba(0, 0, 0, 0.62) !important;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode.is-drawer-open body.wp-admin #wpwrap {
+      transform: translateX(0) !important;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode.is-drawer-closing body.wp-admin #wpwrap {
+      transform: translateX(100%) !important;
+      transition: transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.zx-chat-popout.zx-chat-drawer-mode body.wp-admin #wpwrap { transition: none !important; }
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode #wpcontent,
+    html.zx-chat-popout.zx-chat-drawer-mode #wpbody,
+    html.zx-chat-popout.zx-chat-drawer-mode #wpbody-content {
+      height: 100% !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+    html.zx-chat-popout.zx-chat-drawer-mode .zx-chat-popout-wrap {
+      height: calc(100vh - ${CHAT_DRAWER_HEADER_HEIGHT}px) !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #zxd-chat-drawer-bar {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: ${CHAT_DRAWER_HEADER_HEIGHT}px !important;
+      padding: 12px 15px 12px 16px !important;
+      background: #ffffff !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      box-sizing: border-box !important;
+      z-index: 2147483640 !important;
+      user-select: none !important;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
+    }
+    html[data-zx-theme="dark"] #zxd-chat-drawer-bar {
+      background: #122330 !important;
+      border-bottom-color: #21384a !important;
+    }
+    .zxd-cd-l { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; flex: 1 !important; }
+    .zxd-cd-ico {
+      width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 11px !important;
+      background: linear-gradient(145deg, var(--zx-g-soft-bg, #f0fbfe) 0%, #eef2ff 100%) !important;
+      border: 1.5px solid rgba(var(--zx-g-primary-rgb, 21, 189, 211), 0.48) !important;
+      box-shadow: 0 2px 8px rgba(12, 27, 36, 0.06) !important;
+      color: var(--zx-g-soft-txt, #0369a1) !important;
+      display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important;
+    }
+    html[data-zx-theme="dark"] .zxd-cd-ico {
+      background: linear-gradient(145deg, #172a44 0%, #0b1626 100%) !important;
+      border-color: #264060 !important;
+      color: #67e8f9 !important;
+    }
+    .zxd-cd-txt { min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; }
+    .zxd-cd-trow { display: flex !important; align-items: center !important; gap: 7px !important; }
+    .zxd-cd-title { font-size: 15px !important; font-weight: 800 !important; letter-spacing: -0.015em !important; color: #0c1b24 !important; line-height: 1.2 !important; }
+    html[data-zx-theme="dark"] .zxd-cd-title { color: #f8fafc !important; }
+    .zxd-cd-live {
+      display: inline-flex !important; align-items: center !important; gap: 4.5px !important;
+      height: 20px !important; padding: 0 7.5px !important; border-radius: 999px !important;
+      background: #ecfdf5 !important; border: 1px solid #a7f3d0 !important; color: #047857 !important;
+      font-size: 10.5px !important; font-weight: 800 !important; line-height: 1 !important;
+    }
+    .zxd-cd-live i { width: 6px !important; height: 6px !important; border-radius: 50% !important; background: #10b981 !important; display: inline-block !important; }
+    html[data-zx-theme="dark"] .zxd-cd-live {
+      background: rgba(16, 185, 129, 0.18) !important; border-color: rgba(52, 211, 153, 0.38) !important; color: #6ee7b7 !important;
+    }
+    .zxd-cd-sub { font-size: 11.4px !important; font-weight: 500 !important; color: #64748b !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    html[data-zx-theme="dark"] .zxd-cd-sub { color: #94a3b8 !important; }
+    .zxd-cd-r { display: inline-flex !important; align-items: center !important; gap: 7px !important; flex-shrink: 0 !important; }
+    .zxd-cd-useg {
+      display: inline-flex !important; align-items: center !important; height: 34px !important;
+      border-radius: 10px !important; background: #f8fafc !important; border: 1px solid #dbe4ef !important; overflow: hidden !important;
+    }
+    html[data-zx-theme="dark"] .zxd-cd-useg { background: #162b3b !important; border-color: #2b475d !important; }
+    .zxd-cd-ubtn {
+      height: 32px !important; min-width: 33px !important; padding: 0 9px !important; border: none !important;
+      border-right: 1px solid #e6edf5 !important; background: transparent !important; color: #334155 !important;
+      font-family: inherit !important; font-size: 11.4px !important; font-weight: 700 !important;
+      cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+      transition: background-color 0.13s ease, color 0.13s ease !important;
+    }
+    .zxd-cd-ubtn.is-ico { padding: 0 !important; width: 33px !important; }
+    .zxd-cd-ubtn:last-child { border-right: none !important; }
+    .zxd-cd-ubtn:hover { background: var(--zx-g-soft-bg, #e6f9fc) !important; color: var(--zx-g-soft-txt, #0369a1) !important; }
+    html[data-zx-theme="dark"] .zxd-cd-ubtn { border-right-color: #243c4f !important; color: #cbd5e1 !important; }
+    html[data-zx-theme="dark"] .zxd-cd-ubtn:hover { background: rgba(6, 188, 211, 0.2) !important; color: #67e8f9 !important; }
+    .zxd-cd-close {
+      width: 34px !important; height: 34px !important; border-radius: 50% !important;
+      border: 1px solid #dbe4ef !important; background: #f8fafc !important; color: #334155 !important;
+      cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important;
+      transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease !important;
+    }
+    .zxd-cd-close:hover { background: #fff1f2 !important; border-color: #fda4af !important; color: #be123c !important; }
+    html[data-zx-theme="dark"] .zxd-cd-close { background: #162b3b !important; border-color: #2b475d !important; color: #cbd5e1 !important; }
+    html[data-zx-theme="dark"] .zxd-cd-close:hover { background: rgba(244, 63, 94, 0.18) !important; border-color: rgba(251, 113, 133, 0.45) !important; color: #fda4af !important; }
+  `;
+}
+
+function injectChatDrawerHeaderScript(wc) {
+  if (!wc || wc.isDestroyed()) return;
+  const m = JSON.stringify(appState.themeMode || appState.theme || "light");
+  const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
+  const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute) ? "1" : "0";
+  const isOpenNow = !!chatDrawerOpen;
+  wc.executeJavaScript(`(function(){
+    try {
+      var de = document.documentElement;
+      de.classList.add("zx-is-electron", "zx-chat-drawer-mode");
+      de.setAttribute("data-zx-theme-mode", ${m});
+      de.setAttribute("data-zx-theme", ${r});
+      de.setAttribute("data-zx-chat-alerts", "${ca}");
+      var wrap = document.getElementById("wpwrap") || document.body;
+      if (wrap && !document.getElementById("zxd-chat-drawer-bar")) {
+        var bar = document.createElement("header");
+        bar.id = "zxd-chat-drawer-bar";
+        bar.innerHTML =
+          '<div class="zxd-cd-l">' +
+            '<span class="zxd-cd-ico" aria-hidden="true">' +
+              '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>' +
+            '</span>' +
+            '<div class="zxd-cd-txt">' +
+              '<div class="zxd-cd-trow">' +
+                '<span class="zxd-cd-title">Live Chat</span>' +
+                '<span class="zxd-cd-live"><i aria-hidden="true"></i><span>Live</span></span>' +
+              '</div>' +
+              '<span class="zxd-cd-sub">Direct, Batch &amp; Team Chat</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="zxd-cd-r">' +
+            '<div class="zxd-cd-useg" role="group" aria-label="Live Chat drawer actions">' +
+              '<button type="button" id="zxd-cd-reload" class="zxd-cd-ubtn is-ico" title="Refresh Live Chat" aria-label="Refresh Live Chat">' +
+                '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>' +
+              '</button>' +
+              '<button type="button" id="zxd-cd-popout" class="zxd-cd-ubtn" title="Detach into standalone floating window" aria-label="Pop out Live Chat">' +
+                '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>' +
+                '<span>Pop Out</span>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" id="zxd-cd-close" class="zxd-cd-close" title="Close Live Chat (Esc)" aria-label="Close Live Chat">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+            '</button>' +
+          '</div>';
+        wrap.insertBefore(bar, wrap.firstChild);
+        var bRel = document.getElementById("zxd-cd-reload");
+        var bPop = document.getElementById("zxd-cd-popout");
+        var bCls = document.getElementById("zxd-cd-close");
+        if (bRel) bRel.addEventListener("click", function(){ window.location.reload(); });
+        if (bPop) bPop.addEventListener("click", function(){
+          if (window.OneZenvarexDesktop && typeof window.OneZenvarexDesktop.openPopoutChat === "function") {
+            window.OneZenvarexDesktop.openPopoutChat({ detach: true, url: window.location.href });
+          }
+        });
+        if (bCls) bCls.addEventListener("click", function(){
+          if (window.OneZenvarexDesktop && typeof window.OneZenvarexDesktop.closeChatDrawer === "function") {
+            window.OneZenvarexDesktop.closeChatDrawer();
+          }
+        });
+      }
+      if (${isOpenNow}) {
+        de.classList.remove("is-drawer-closing");
+        void de.offsetWidth;
+        requestAnimationFrame(function(){ de.classList.add("is-drawer-open"); });
+      }
+      window.dispatchEvent(new Event("resize"));
+      setTimeout(function(){ window.dispatchEvent(new Event("resize")); }, 120);
+    } catch (_) {}
+  })()`, false).catch(() => {});
+}
+
+function ensureChatDrawerView(overrideUrl) {
+  if (!mainWindow || mainWindow.isDestroyed()) return null;
+  const targetUrl = (typeof overrideUrl === "string" && isPrimarySiteUrl(overrideUrl))
+    ? overrideUrl
+    : (ROUTES.chat + "&zx_popout=1");
+  if (chatDrawerView) {
+    if (typeof overrideUrl === "string" && isPrimarySiteUrl(overrideUrl) && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) {
+      const curU = chatDrawerView.webContents.getURL() || "";
+      if (curU !== targetUrl) {
+        chatDrawerView.webContents.loadURL(targetUrl).catch(() => {});
+      }
+    }
+    return chatDrawerView;
+  }
+  chatDrawerLastUsed = Date.now();
+  chatDrawerView = new WebContentsView({
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      session: getActiveSession(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+      backgroundThrottling: true,
+      v8CacheOptions: "bypassHeatCheck"
+    }
+  });
+  chatDrawerView.setBackgroundColor("#00000000");
+  chatDrawerView.setVisible(false);
+  const wc = chatDrawerView.webContents;
+  if (!baseUserAgent) baseUserAgent = wc.getUserAgent();
+  wc.setUserAgent(getEffectiveUserAgent());
+  attachShortcuts(wc);
+  wc.on("context-menu", (_event, params) => {
+    buildWebContentsContextMenu(wc, params, { win: mainWindow, tabKey: "chat" });
+  });
+  wc.on("will-navigate", (event, url) => {
+    if (!url || url.startsWith("file://")) return;
+    if (!isInAppUrl(url)) {
+      event.preventDefault();
+      shell.openExternal(url).catch(() => {});
+    }
+  });
+  wc.on("did-fail-load", (_ev, errorCode, _desc, validatedURL, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3) return;
+    if (validatedURL && validatedURL.startsWith("file://")) return;
+    wc.loadFile(path.join(__dirname, "offline.html")).catch(() => {});
+  });
+  wc.setWindowOpenHandler(({ url: nextUrl }) => {
+    if (!nextUrl) return { action: "deny" };
+    if (isZenvarexAdminUrl(nextUrl) && nextUrl.includes("page=zenvarex-chat") && !nextUrl.includes("zx_popout=1")) {
+      hideChatDrawer(false, true);
+      showAndFocusMain();
+      handleRouteKey("chat");
+      return { action: "deny" };
+    }
+    if (/^https?:\/\//i.test(nextUrl)) {
+      shell.openExternal(nextUrl).catch(() => {});
+    }
+    return { action: "deny" };
+  });
+  wc.on("dom-ready", () => {
+    chatDrawerReady = true;
+    try { wc.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
+    const curUrl = wc.getURL() || "";
+    const cssJobs = [];
+    if (isZenvarexAdminUrl(curUrl)) {
+      const baseCss = appState.cleanAppMode ? CLEAN_DESKTOP_CSS : ELECTRON_HIDE_THEME_BTN_CSS;
+      cssJobs.push(wc.insertCSS(baseCss, { cssOrigin: "author" }).catch(() => {}));
+    }
+    cssJobs.push(wc.insertCSS(buildChatDrawerCss(), { cssOrigin: "author" }).catch(() => {}));
+    Promise.all(cssJobs).then(() => {
+      if (!chatDrawerView || wc.isDestroyed()) return;
+      if (isPrimarySiteUrl(curUrl)) injectChatDrawerHeaderScript(wc);
+    }).catch(() => {});
+  });
+  wc.on("render-process-gone", (_ev, details) => {
+    if (isQuitting || !details || details.reason === "clean-exit" || !chatDrawerView || wc.isDestroyed()) return;
+    if (canAutoRecoverCrash("drawer:chat")) {
+      wc.loadURL(wc.getURL() || targetUrl).catch(() => {});
+    }
+  });
+  mainWindow.contentView.addChildView(chatDrawerView);
+  chatDrawerView.setBounds(computeNotifPanelBounds());
+  wc.loadURL(targetUrl).catch(() => {});
+  return chatDrawerView;
+}
+
+function repositionChatDrawer() {
+  if (!chatDrawerOpen || !chatDrawerView || !mainWindow || mainWindow.isDestroyed()) return;
+  if (settingsOpen || shortcutsOpen || tourOpen) return;
+  try {
+    mainWindow.contentView.addChildView(chatDrawerView);
+    chatDrawerView.setBounds(computeNotifPanelBounds());
+    chatDrawerView.setVisible(true);
+  } catch (_) {}
+}
+
+function destroyChatDrawerView() {
+  if (chatDrawerHideTimer) {
+    clearTimeout(chatDrawerHideTimer);
+    chatDrawerHideTimer = null;
+  }
+  chatDrawerOpen = false;
+  if (chatDrawerView) {
+    try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.contentView.removeChildView(chatDrawerView); } catch (_) {}
+    try { if (chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) chatDrawerView.webContents.close(); } catch (_) {}
+    chatDrawerView = null;
+  }
+  chatDrawerReady = false;
+}
+
+function destroyPopoutChatWindow() {
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    try { popOutWindows.delete(popoutChatWindow); } catch (_) {}
+    try { popoutChatWindow.destroy(); } catch (_) {}
+  }
+  popoutChatWindow = null;
+}
+
+function hideChatDrawer(notifyShell, immediate) {
+  const wasOpen = chatDrawerOpen;
+  chatDrawerOpen = false;
+  if (chatDrawerHideTimer) {
+    clearTimeout(chatDrawerHideTimer);
+    chatDrawerHideTimer = null;
+  }
+  if (chatDrawerView) {
+    const targetView = chatDrawerView;
+    const wc = targetView.webContents;
+    if (wc && !wc.isDestroyed()) {
+      try { wc.setBackgroundThrottling(true); } catch (_) {}
+    }
+    if (immediate || !wasOpen || !chatDrawerReady || !wc || wc.isDestroyed()) {
+      try { targetView.setVisible(false); } catch (_) {}
+      if (wc && !wc.isDestroyed()) {
+        wc.executeJavaScript('try{document.documentElement.classList.remove("is-drawer-open","is-drawer-closing");}catch(_){}', false).catch(() => {});
+      }
+    } else {
+      wc.executeJavaScript('try{var d=document.documentElement;d.classList.remove("is-drawer-open");d.classList.add("is-drawer-closing");}catch(_){}', false).catch(() => {});
+      chatDrawerHideTimer = setTimeout(() => {
+        chatDrawerHideTimer = null;
+        if (!chatDrawerOpen && targetView) {
+          try { targetView.setVisible(false); } catch (_) {}
+        }
+      }, 190);
+    }
+  }
+  if (wasOpen && notifyShell !== false) {
+    pushShellState();
+  }
+}
+
+function openChatDrawer(opts) {
+  const o = (opts && typeof opts === "object") ? opts : {};
+  if (!mainWindow || mainWindow.isDestroyed() || tourOpen) {
+    hideChatDrawer(true, true);
+    return;
+  }
+  if (settingsOpen || shortcutsOpen) {
+    settingsOpen = false;
+    shortcutsOpen = false;
+    updateAllViewBounds();
+  }
+  hideSplitTip();
+  hideSplitMenu(false);
+  if (notifPanelOpen) hideNotifPanel(false, true);
+  closeVeraInActiveTab();
+  // Enforce strict single-instance Live Chat (destroys detached window so RAM & polling never double)
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    destroyPopoutChatWindow();
+  }
+  if (chatDrawerHideTimer) {
+    clearTimeout(chatDrawerHideTimer);
+    chatDrawerHideTimer = null;
+  }
+  let targetUrl = "";
+  if (typeof o.url === "string" && isPrimarySiteUrl(o.url)) {
+    targetUrl = o.url;
+  } else if (o.mode || Number(o.regId || 0) > 0) {
+    targetUrl = ROUTES.chat + "&zx_popout=1";
+    if (o.mode && ["direct", "batches", "team"].includes(String(o.mode))) {
+      targetUrl += "&zx_cmode=" + encodeURIComponent(String(o.mode));
+    }
+    if (Number(o.regId || 0) > 0) {
+      targetUrl += "&reg_id=" + encodeURIComponent(String(Number(o.regId)));
+    }
+  }
+  chatDrawerOpen = true;
+  const view = ensureChatDrawerView(targetUrl || null);
+  if (!view) {
+    chatDrawerOpen = false;
+    pushShellState();
+    return;
+  }
+  try { mainWindow.contentView.addChildView(view); } catch (_) {}
+  view.setBounds(computeNotifPanelBounds());
+  chatDrawerLastUsed = Date.now();
+  view.setVisible(true);
+  const wc = view.webContents;
+  if (wc && !wc.isDestroyed()) {
+    try { wc.setBackgroundThrottling(false); } catch (_) {}
+  }
+  if (chatDrawerReady && wc && !wc.isDestroyed()) {
+    wc.executeJavaScript('(function(){try{var d=document.documentElement;d.classList.remove("is-drawer-open","is-drawer-closing");void d.offsetWidth;requestAnimationFrame(function(){d.classList.add("is-drawer-open");});window.dispatchEvent(new Event("resize"));}catch(_){}})()', false).catch(() => {});
+  }
+  try { if (wc && !wc.isDestroyed()) wc.focus(); } catch (_) {}
+  pushShellState();
+}
+
+function prewarmChatDrawerInBackground() {
+  if (!hasAuthenticatedSession || isQuitting || splitDragActive) return;
+  if (chatDrawerView) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
+  ensureChatDrawerView(null);
+}
+
 function resetTransientSplitUI(notifyShell) {
   hideSplitTip();
   const menuWasOpen = splitMenuOpen;
   hideSplitMenu(false);
   const notifWasOpen = notifPanelOpen;
-  hideNotifPanel(false);
+  hideNotifPanel(false, true);
+  const chatWasOpen = chatDrawerOpen;
+  hideChatDrawer(false, true);
   const dragWasActive = splitDragActive;
   endSplitDrag(notifyShell !== false);
-  if ((menuWasOpen || notifWasOpen) && !dragWasActive && notifyShell !== false) {
+  if ((menuWasOpen || notifWasOpen || chatWasOpen) && !dragWasActive && notifyShell !== false) {
     pushShellState();
   }
 }
@@ -2324,6 +2785,8 @@ function handleSplitAction(payload) {
   if (act === "drag-start") {
     hideSplitTip();
     hideSplitMenu(true);
+    if (notifPanelOpen) hideNotifPanel(false, true);
+    if (chatDrawerOpen) hideChatDrawer(false, true);
     startSplitDrag(payload.mode, reqRoute, payload);
     return;
   }
@@ -2491,10 +2954,8 @@ function switchProfile(profileId) {
   settingsOpen = false;
   shortcutsOpen = false;
 
-  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
-    try { popoutChatWindow.destroy(); } catch (_) {}
-  }
-  popoutChatWindow = null;
+  destroyChatDrawerView();
+  destroyPopoutChatWindow();
   for (const pop of Array.from(popOutWindows)) {
     try { if (pop && !pop.isDestroyed()) pop.destroy(); } catch (_) {}
   }
@@ -2595,6 +3056,11 @@ function broadcastChatAlertsToTabs(enabled) {
       pop.webContents.executeJavaScript(js, false).catch(() => {});
     }
   }
+  if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) {
+    if (isPrimarySiteUrl(chatDrawerView.webContents.getURL() || "")) {
+      chatDrawerView.webContents.executeJavaScript(js, false).catch(() => {});
+    }
+  }
 }
 
 function broadcastThemeToTabs(mode, resolved, skipWebContents) {
@@ -2634,6 +3100,13 @@ function broadcastThemeToTabs(mode, resolved, skipWebContents) {
       const u = pop.webContents.getURL() || "";
       if (isPrimarySiteUrl(u)) {
         pop.webContents.executeJavaScript(syncJs, false).catch(() => {});
+      }
+    } catch (_) {}
+  }
+  if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed() && (!skipWebContents || chatDrawerView.webContents !== skipWebContents)) {
+    try {
+      if (isPrimarySiteUrl(chatDrawerView.webContents.getURL() || "")) {
+        chatDrawerView.webContents.executeJavaScript(syncJs, false).catch(() => {});
       }
     } catch (_) {}
   }
@@ -3554,6 +4027,9 @@ function isTrustedShellEvent(ev, allowOfflinePage) {
       return pathname.endsWith("/shell.html");
     }
     if (allowOfflinePage && pathname.endsWith("/offline.html")) {
+      if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed() && chatDrawerView.webContents === ev.sender) {
+        return true;
+      }
       for (const entry of tabPool.values()) {
         if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
           return true;
@@ -3600,6 +4076,9 @@ function isTrustedLmsEvent(ev) {
       if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === ev.sender) {
         return true;
       }
+    }
+    if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed() && chatDrawerView.webContents === ev.sender) {
+      return true;
     }
     for (const pop of popOutWindows) {
       if (pop && !pop.isDestroyed() && pop.webContents && !pop.webContents.isDestroyed() && pop.webContents === ev.sender) {
@@ -4672,6 +5151,7 @@ function buildWebContentsContextMenu(wc, params, opts) {
 function openPopoutChatWindow(opts) {
   const o = (opts && typeof opts === "object") ? opts : {};
   const silentWarm = !!o.silent;
+  if (!silentWarm && chatDrawerView) destroyChatDrawerView();
   let targetUrl = ROUTES.chat + "&zx_popout=1";
   if (typeof o.url === "string" && isPrimarySiteUrl(o.url)) {
     targetUrl = o.url;
@@ -4767,6 +5247,13 @@ function openPopoutChatWindow(opts) {
   wc.on("context-menu", (_event, params) => {
     buildWebContentsContextMenu(wc, params, { win: pop, tabKey: "" });
   });
+  wc.on("will-navigate", (event, url) => {
+    if (!url || url.startsWith("file://")) return;
+    if (!isInAppUrl(url)) {
+      event.preventDefault();
+      shell.openExternal(url).catch(() => {});
+    }
+  });
   // Handle target="_blank" links cleanly (uploaded files, Zoom Huddles, Drive links -> OS browser)
   wc.setWindowOpenHandler(({ url: nextUrl }) => {
     if (!nextUrl) return { action: "deny" };
@@ -4845,6 +5332,29 @@ function openPopoutChatWindow(opts) {
         overflow: hidden !important;
         text-overflow: ellipsis !important;
       }
+      #zxd-popout-bar .zxd-pb-dock {
+        margin-left: auto !important;
+        height: 26px !important;
+        padding: 0 9px !important;
+        border-radius: 7px !important;
+        border: 1px solid rgba(103, 232, 249, 0.34) !important;
+        background: rgba(6, 188, 211, 0.16) !important;
+        color: #cffafe !important;
+        font-family: inherit !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        cursor: pointer !important;
+        -webkit-app-region: no-drag !important;
+        transition: background-color 0.13s ease, border-color 0.13s ease, color 0.13s ease !important;
+      }
+      #zxd-popout-bar .zxd-pb-dock:hover {
+        background: rgba(6, 188, 211, 0.3) !important;
+        border-color: #67e8f9 !important;
+        color: #ffffff !important;
+      }
     `;
     cssJobs.push(wc.insertCSS(popBarCss, { cssOrigin: "author" }).catch(() => {}));
     Promise.all(cssJobs).then(() => {
@@ -4862,7 +5372,7 @@ function openPopoutChatWindow(opts) {
         const r = JSON.stringify(appState.theme === "dark" ? "dark" : "light");
         const ca = (appState.desktopNotifications !== false && appState.liveChatAlerts !== false && !appState.focusMute) ? "1" : "0";
         const lUri = JSON.stringify(logoDataUrl);
-        wc.executeJavaScript(`(function(){try{document.documentElement.classList.add("zx-is-electron");document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";b.appendChild(img);b.appendChild(t);document.body.insertBefore(b,document.body.firstChild);}window.dispatchEvent(new Event("resize"));setTimeout(function(){window.dispatchEvent(new Event("resize"));},120);}catch(_){}})()`, false).catch(() => {});
+        wc.executeJavaScript(`(function(){try{document.documentElement.classList.add("zx-is-electron");document.documentElement.setAttribute("data-zx-theme-mode",${m});document.documentElement.setAttribute("data-zx-theme",${r});document.documentElement.setAttribute("data-zx-chat-alerts","${ca}");if(!document.getElementById("zxd-popout-bar")&&document.body){var b=document.createElement("header");b.id="zxd-popout-bar";var img=document.createElement("img");img.className="zxd-pb-logo";img.alt="One Zenvarex";if(${lUri})img.src=${lUri};var t=document.createElement("span");t.className="zxd-pb-title";t.textContent="Live Chat";var d=document.createElement("button");d.type="button";d.className="zxd-pb-dock";d.title="Dock back into One Zenvarex right drawer";d.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg><span>Dock</span>';d.addEventListener("click",function(){if(window.OneZenvarexDesktop&&typeof window.OneZenvarexDesktop.dockChatDrawer==="function")window.OneZenvarexDesktop.dockChatDrawer();});b.appendChild(img);b.appendChild(t);b.appendChild(d);document.body.insertBefore(b,document.body.firstChild);}window.dispatchEvent(new Event("resize"));setTimeout(function(){window.dispatchEvent(new Event("resize"));},120);}catch(_){}})()`, false).catch(() => {});
       }
     }).catch(() => {});
   });
@@ -4873,14 +5383,6 @@ function openPopoutChatWindow(opts) {
     }
   });
   wc.loadURL(targetUrl).catch(() => {});
-}
-
-function prewarmPopoutChatInBackground() {
-  if (!hasAuthenticatedSession || isQuitting || splitDragActive) return;
-  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) return;
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (net && typeof net.isOnline === "function" && !net.isOnline()) return;
-  openPopoutChatWindow({ silent: true });
 }
 
 function popOutRouteWindow(routeKey) {
@@ -5007,6 +5509,9 @@ function applyGlobalZoom(nextFactor) {
       try { pop.webContents.setZoomFactor(clamped); } catch (_) {}
     }
   }
+  if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) {
+    try { chatDrawerView.webContents.setZoomFactor(clamped); } catch (_) {}
+  }
   pushShellState();
   sendHudToast(`Zoom ${Math.round(clamped * 100)}%`);
   saveAppState();
@@ -5041,6 +5546,7 @@ const VERA_TOGGLE_JS = `(function(){
 
 function openVeraInActiveTab() {
   if (notifPanelOpen) hideNotifPanel(false, true);
+  if (chatDrawerOpen) hideChatDrawer(false, true);
   const wasOverlay = !!(settingsOpen || shortcutsOpen);
   if (wasOverlay) {
     settingsOpen = false;
@@ -5214,6 +5720,12 @@ function attachShortcuts(wc, ownerTabKey) {
       if (notifPanelOpen) {
         event.preventDefault();
         hideNotifPanel(true);
+        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+        return;
+      }
+      if (chatDrawerOpen) {
+        event.preventDefault();
+        hideChatDrawer(true);
         try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
         return;
       }
@@ -5476,6 +5988,9 @@ function createTabView(tabKey, overrideUrl) {
   }
   if (notifPanelView) {
     try { mainWindow.contentView.addChildView(notifPanelView); } catch (_) {}
+  }
+  if (chatDrawerView) {
+    try { mainWindow.contentView.addChildView(chatDrawerView); } catch (_) {}
   }
 
   const entry = {
@@ -5851,9 +6366,9 @@ function scheduleCorePrewarm() {
   prewarmTimers.push(firstT);
   // Pre-warm hidden Pop-Out Live Chat window in background so clicking the topbar message icon opens in <20ms
   const popWarmT = setTimeout(() => {
-    if (!hasAnyTabLoading()) prewarmPopoutChatInBackground();
+    if (!hasAnyTabLoading()) prewarmChatDrawerInBackground();
     else {
-      const retryPopT = setTimeout(() => prewarmPopoutChatInBackground(), 5000);
+      const retryPopT = setTimeout(() => prewarmChatDrawerInBackground(), 5000);
       prewarmTimers.push(retryPopT);
     }
   }, 5000);
@@ -5868,7 +6383,8 @@ function switchToTab(tabKey, overrideUrl) {
   hideSplitResizeOverlay();
   hideSplitTip();
   hideSplitMenu(false);
-  hideNotifPanel(false);
+  hideNotifPanel(false, true);
+  hideChatDrawer(false, true);
   if (splitTab && tabKey === splitTab && tabKey !== activeTab) {
     const oldActive = activeTab;
     previousTab = oldActive;
@@ -6413,7 +6929,7 @@ function createTray() {
 
     const menu = Menu.buildFromTemplate([
       { label: "Open", click: () => showAndFocusMain() },
-      { label: `Live Chat (${chatLbl})`, click: () => openPopoutChatWindow({}) },
+      { label: `Live Chat (${chatLbl})`, click: () => { showAndFocusMain(); if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()) { popoutChatWindow.focus(); } else { openChatDrawer({}); } } },
       { label: `Quick Vera (${qvLbl})`, click: () => toggleQuickVeraWindow(true) },
       { type: "separator" },
       {
@@ -6612,10 +7128,12 @@ function createWindow(startHidden) {
     hideSplitMenu(false);
     updateAllViewBounds();
     if (notifPanelOpen) repositionNotifPanel();
+    if (chatDrawerOpen) repositionChatDrawer();
     pushShellState();
     setTimeout(() => {
       updateAllViewBounds();
       if (notifPanelOpen) repositionNotifPanel();
+      if (chatDrawerOpen) repositionChatDrawer();
     }, 60);
   };
   let resizePushTimer = null;
@@ -6624,6 +7142,7 @@ function createWindow(startHidden) {
     if (splitMenuOpen) hideSplitMenu(true);
     updateAllViewBounds();
     if (notifPanelOpen) repositionNotifPanel();
+    if (chatDrawerOpen) repositionChatDrawer();
     if (splitTab && !resizePushTimer) {
       resizePushTimer = setTimeout(() => {
         resizePushTimer = null;
@@ -6676,11 +7195,17 @@ function createWindow(startHidden) {
   mainWindow.on("closed", () => {
     hideSplitTip();
     hideSplitMenu(false);
-    hideNotifPanel(false);
+    hideNotifPanel(false, true);
+    hideChatDrawer(false, true);
     if (notifPanelView) {
       try { notifPanelView.webContents.close(); } catch (_) {}
       notifPanelView = null;
       notifPanelReady = false;
+    }
+    if (chatDrawerView) {
+      try { chatDrawerView.webContents.close(); } catch (_) {}
+      chatDrawerView = null;
+      chatDrawerReady = false;
     }
     if (splitMenuView) {
       try { splitMenuView.webContents.close(); } catch (_) {}
@@ -6927,7 +7452,18 @@ ipcMain.on("zx-toggle-wp-chrome", async (ev) => {
 
 ipcMain.on("zx-open-popout-chat", (ev, opts) => {
   if (!isTrustedLmsEvent(ev)) return;
-  openPopoutChatWindow(opts);
+  const o = (opts && typeof opts === "object") ? opts : {};
+  if (o.detach) {
+    destroyChatDrawerView();
+    openPopoutChatWindow(o);
+    return;
+  }
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()) {
+    openPopoutChatWindow(o);
+  } else {
+    showAndFocusMain();
+    openChatDrawer(o);
+  }
 });
 
 
@@ -6992,12 +7528,13 @@ function showChatAlertStrip(payload) {
 
 function focusLiveChatFromNotification() {
   dismissChatAlertStrip();
-  if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible()) {
     if (popoutChatWindow.isMinimized()) popoutChatWindow.restore();
     popoutChatWindow.show();
     popoutChatWindow.focus();
   } else {
-    openPopoutChatWindow({});
+    showAndFocusMain();
+    openChatDrawer({});
   }
 }
 
@@ -7018,7 +7555,7 @@ function dispatchDesktopChatNotification(opts) {
   playDesktopChime(kind, !!o.force);
 
   // Tier 2 In-App Alert Strip inside main window (always visible even under Windows Focus Assist!)
-  const inChatAlready = (activeTab === "chat" && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused() && !settingsOpen && !shortcutsOpen);
+  const inChatAlready = ((activeTab === "chat" || chatDrawerOpen) && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused() && !settingsOpen && !shortcutsOpen) || !!(popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isFocused());
   if (o.force || !inChatAlready) {
     showChatAlertStrip({ title, body, kind });
   }
@@ -7139,18 +7676,47 @@ ipcMain.on("zx-update-shortcut", (ev, payload) => {
 });
 
 function togglePopoutChatWindow() {
-  if (notifPanelOpen) hideNotifPanel(true);
   if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.isVisible() && !popoutChatWindow.isMinimized()) {
     try { popoutChatWindow.hide(); } catch (_) {}
     pushShellState();
     return;
   }
-  openPopoutChatWindow({});
+  if (chatDrawerOpen) {
+    hideChatDrawer(true);
+    return;
+  }
+  openChatDrawer({});
 }
 
 ipcMain.on("zx-shell-popout-chat", (ev) => {
   if (!isTrustedShellEvent(ev, false)) return;
   togglePopoutChatWindow();
+});
+
+ipcMain.on("zx-shell-detach-chat", (ev) => {
+  if (!isTrustedShellEvent(ev, false)) return;
+  const curUrl = (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed())
+    ? (chatDrawerView.webContents.getURL() || "")
+    : "";
+  destroyChatDrawerView();
+  openPopoutChatWindow(isPrimarySiteUrl(curUrl) ? { url: curUrl } : {});
+});
+
+ipcMain.on("zx-chat-drawer-close", (ev) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  hideChatDrawer(true);
+  try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus(); } catch (_) {}
+});
+
+ipcMain.on("zx-chat-drawer-dock", (ev) => {
+  if (!isTrustedLmsEvent(ev)) return;
+  let curUrl = "";
+  if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.webContents && !popoutChatWindow.webContents.isDestroyed()) {
+    curUrl = popoutChatWindow.webContents.getURL() || "";
+  }
+  destroyPopoutChatWindow();
+  showAndFocusMain();
+  openChatDrawer(isPrimarySiteUrl(curUrl) ? { url: curUrl } : {});
 });
 
 ipcMain.on("zx-chat-notify", (ev, opts) => {
@@ -7225,7 +7791,8 @@ ipcMain.on("zx-vera-state", (ev, isOpen) => {
   for (const [k, entry] of tabPool.entries()) {
     if (entry && entry.view && !entry.view.webContents.isDestroyed() && entry.view.webContents === sender) {
       entry.veraOpen = !!isOpen;
-      if (entry.veraOpen && notifPanelOpen) hideNotifPanel(false);
+      if (entry.veraOpen && notifPanelOpen) hideNotifPanel(false, true);
+      if (entry.veraOpen && chatDrawerOpen) hideChatDrawer(false, true);
       if (k === activeTab) pushShellState();
       break;
     }
@@ -7234,6 +7801,10 @@ ipcMain.on("zx-vera-state", (ev, isOpen) => {
 
 ipcMain.on("zx-retry-online", (ev) => {
   if (!isTrustedShellEvent(ev, true)) return;
+  if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed() && chatDrawerView.webContents === ev.sender) {
+    chatDrawerView.webContents.loadURL(ROUTES.chat + "&zx_popout=1").catch(() => {});
+    return;
+  }
   let targetKey = activeTab;
   let entry = getActiveEntry();
   for (const [k, e] of tabPool.entries()) {
@@ -7720,5 +8291,11 @@ ipcMain.on("zx-clear-cache", async (ev) => {
     pushShellState();
     sendHudToast("Cache cleared — reloading...");
     reloadActiveTab(true);
+    if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) {
+      try { chatDrawerView.webContents.reloadIgnoringCache(); } catch (_) {}
+    }
+    if (popoutChatWindow && !popoutChatWindow.isDestroyed() && popoutChatWindow.webContents && !popoutChatWindow.webContents.isDestroyed()) {
+      try { popoutChatWindow.webContents.reloadIgnoringCache(); } catch (_) {}
+    }
   } catch (_) {}
 });
