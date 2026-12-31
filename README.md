@@ -1,3 +1,12 @@
+# One Zenvarex — Windows & macOS Executive Desktop App (v3.6.0 — Go-Live Release)
+
+## What's New in v3.6.0 (Production Go-Live Milestone)
+- **1:1 Unified Right-Side Drawers (`main.js`, `notif-panel.html`):** Removed the 24px shadow gutter and hard-clipped gray vertical bar from both **Live Chat** and **Notifications**, locking both drawers to Vera's exact `440px` (`max-width: 92vw`) zoom-synced dimensions, `16px 0 0 16px` left corners, and crisp `1px` Light (`#dbe4ef`) / OLED Dark (`rgba(148, 163, 184, 0.18)`) borders.
+- **Global Zoom Sync Across All Drawers (`main.js`):** Synced `appState.zoomFactor` and live repositioning across `notifPanelView` and `chatDrawerView` so Vera, Live Chat, and Notifications scale identically at every zoom level.
+- **Full LMS v18.18.0 Go-Live Parity:** Paired with One Zenvarex LMS `v18.18.0` for unified Calm Surface tooltips (`#zx-gtip`), App Card View 2.0, and 3-tier OLED Dark Mode.
+
+---
+
 ### v3.4.8 — Live Brand/Holiday Theme Sync, Native Tour Mic Voice Input & Spacious Prompt Cards
 - **Live Brand & Holiday Theme Sync (`preload.js`, `main.js`, `shell.html`):** Synced all 10 live `--zx-g-*` Theme Studio / Seasonal Holiday CSS variables from the active LMS page into the Desktop App shell (persisted in `appState.brandTokens`), bringing the Spotlight Tour card into 1:1 visual parity with the Mobile App's active theme (e.g., Holiday Emerald, Default Cyan, Dark Mode).
 - **Working Native Microphone Button in Spotlight Tour (`shell.html`, `main.js`):** Added a `40px × 40px` **Microphone** button right inside the aligned Follow-Up form that records crisp 16 kHz mono PCM WAV natively via `AudioContext` (reliable on Windows & macOS Electron without Chromium Web Speech API keys), grants `microphone`/`media` cleanly to `shell.html` across all profiles, and sends the voice clip via `zx-tour-ask` → `zx_cm_mobile_tour_ask` (LMS `v18.14.14+`) for English/Taglish transcription + spoken Vera answers.

@@ -2107,6 +2107,7 @@ function ensureNotifPanelView() {
   notifPanelView.webContents.on("will-navigate", (ev) => ev.preventDefault());
   attachShortcuts(notifPanelView.webContents);
   notifPanelView.webContents.once("did-finish-load", () => {
+    try { notifPanelView.webContents.setZoomFactor(appState.zoomFactor || 1.0); } catch (_) {}
     if (!notifPanelReady) {
       notifPanelReady = true;
       if (notifPanelOpen) openNotifPanel(notifPanelAnchor);
@@ -2120,10 +2121,10 @@ function ensureNotifPanelView() {
 function computeNotifPanelBounds() {
   const [cw, ch] = mainWindow.getContentSize();
   const topY = mainWindow.isFullScreen() ? 0 : TOPBAR_HEIGHT;
-  // Exact 440px drawer matching Vera (.zx-vcmd-drawer) + 24px transparent left shadow gutter
-  const shadowGutter = 24;
-  const drawerW = Math.min(440, Math.round(cw * 0.92));
-  const panelW = Math.min(cw, drawerW + shadowGutter);
+  const contentRect = getContentRect();
+  const zoom = appState.zoomFactor || 1.0;
+  // v3.5.13: Exact 1:1 Vera (.zx-vcmd-drawer) dimensions (440px / 92vw scaled by zoom, zero left shadow gutter)
+  const panelW = Math.min(cw, Math.min(Math.round(440 * zoom), Math.round(contentRect.width * 0.92)));
   const panelH = Math.max(320, ch - topY);
   const panelX = Math.max(0, cw - panelW);
   return { x: panelX, y: topY, width: panelW, height: panelH };
@@ -2231,7 +2232,7 @@ function buildChatDrawerCss() {
       background: transparent !important;
     }
     html.zx-chat-popout.zx-chat-drawer-mode body {
-      padding-left: 24px !important;
+      padding-left: 0 !important;
       box-sizing: border-box !important;
     }
     html.zx-chat-popout.zx-chat-drawer-mode body.wp-admin #wpwrap {
@@ -2242,10 +2243,10 @@ function buildChatDrawerCss() {
       margin: 0 !important;
       padding-top: ${CHAT_DRAWER_HEADER_HEIGHT}px !important;
       box-sizing: border-box !important;
-      border-radius: 18px 0 0 18px !important;
+      border-radius: 16px 0 0 16px !important;
       border-left: 1px solid #dbe4ef !important;
       background: #f4f7fa !important;
-      box-shadow: -18px 0 50px rgba(12, 27, 36, 0.22) !important;
+      box-shadow: none !important;
       overflow: hidden !important;
       transform: translateX(100%);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2253,8 +2254,8 @@ function buildChatDrawerCss() {
     }
     html.zx-chat-popout.zx-chat-drawer-mode[data-zx-theme="dark"] body.wp-admin #wpwrap {
       background: #0c1b24 !important;
-      border-left-color: #243c4f !important;
-      box-shadow: -18px 0 50px rgba(0, 0, 0, 0.62) !important;
+      border-left-color: rgba(148, 163, 184, 0.18) !important;
+      box-shadow: none !important;
     }
     html.zx-chat-popout.zx-chat-drawer-mode.is-drawer-open body.wp-admin #wpwrap {
       transform: translateX(0) !important;
@@ -5512,6 +5513,11 @@ function applyGlobalZoom(nextFactor) {
   if (chatDrawerView && chatDrawerView.webContents && !chatDrawerView.webContents.isDestroyed()) {
     try { chatDrawerView.webContents.setZoomFactor(clamped); } catch (_) {}
   }
+  if (notifPanelView && notifPanelView.webContents && !notifPanelView.webContents.isDestroyed()) {
+    try { notifPanelView.webContents.setZoomFactor(clamped); } catch (_) {}
+  }
+  repositionNotifPanel();
+  repositionChatDrawer();
   pushShellState();
   sendHudToast(`Zoom ${Math.round(clamped * 100)}%`);
   saveAppState();
