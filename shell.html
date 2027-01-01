@@ -721,6 +721,12 @@
       background-color: var(--zx-skel-card);
     }
     html[data-zx-theme="dark"] .zxd-skel-kpi { border-color: #203647; }
+    .zxd-skel-chat { display: none; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 460px; }
+    .zxd-skel-chat-list, .zxd-skel-chat-main { border-radius: 14px; min-height: 460px; }
+    #zxd-canvas.is-chat-skel .zxd-skel-kpis,
+    #zxd-canvas.is-chat-skel .zxd-skel-bar,
+    #zxd-canvas.is-chat-skel .zxd-skel-table { display: none !important; }
+    #zxd-canvas.is-chat-skel .zxd-skel-chat { display: grid; }
     .zxd-skel-bar { height: 46px; }
     .zxd-skel-table { height: 340px; }
 
@@ -4468,6 +4474,10 @@
       </div>
       <div class="zxd-skel zxd-skel-bar"></div>
       <div class="zxd-skel zxd-skel-table"></div>
+      <div class="zxd-skel-chat">
+        <div class="zxd-skel zxd-skel-chat-list"></div>
+        <div class="zxd-skel zxd-skel-chat-main"></div>
+      </div>
     </div>
   </main>
   <!-- Calm Brand Pane-Exact Loading Canvas (Right Split View Pane) -->
@@ -6082,6 +6092,7 @@
           prevShellSync.title = st.title;
           crumbEl.textContent = st.title;
           skelTitle.textContent = "Loading " + st.title + "...";
+          if (canvasEl) canvasEl.classList.toggle("is-chat-skel", /live chat/i.test(st.title || "") || (st.activeKey === "chat"));
         }
         if (st.version && prevShellSync.version !== st.version) {
           prevShellSync.version = st.version;
