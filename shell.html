@@ -914,7 +914,7 @@
     }
     /* Shared Compact Hairline Layout Across Settings & Keyboard Shortcuts (Eliminates Nested Box Clutter) */
     #zxd-settings-panel, #zxd-shortcuts-panel { padding: 18px 24px 28px; }
-    #zxd-settings-panel .zxd-set-hdr, #zxd-shortcuts-panel .zxd-set-hdr { padding: 13px 18px; margin-bottom: 11px; }
+    #zxd-settings-panel .zxd-set-hdr, #zxd-shortcuts-panel .zxd-set-hdr { padding: 13px 16px; margin-bottom: 11px; }
     #zxd-settings-panel .zxd-set-grid, #zxd-shortcuts-panel .zxd-set-grid { gap: 12px; align-items: start; }
     #zxd-settings-panel .zxd-set-card, #zxd-shortcuts-panel .zxd-set-card { padding: 13px 16px; gap: 0; }
     #zxd-settings-panel .zxd-set-card-t, #zxd-shortcuts-panel .zxd-set-card-t {
@@ -3659,14 +3659,34 @@
       }
     }
 
-    /* v3.6.12 — System & Updates Button Alignment Parity */
+    /* v3.6.17 — Unified 152px Slot Grid (2-slot = 312px, 3-slot = 472px) across Header & System Controls */
+    #zxd-settings-panel .zxd-set-hdr-acts {
+      width: 312px;
+      min-width: 312px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #zxd-settings-panel .zxd-set-hdr-acts > button {
+      flex: 0 0 152px;
+      width: 152px;
+      height: 34px;
+      min-height: 34px;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 10px;
+      box-sizing: border-box;
+    }
     #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track {
-      width: 286px;
-      min-width: 286px;
+      width: 312px;
+      min-width: 312px;
       height: 34px;
       display: inline-flex;
       align-items: center;
       flex-shrink: 0;
+      box-sizing: border-box;
     }
     #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track .zxd-set-btn {
       flex: 1 1 0;
@@ -3675,7 +3695,6 @@
       justify-content: center;
       white-space: nowrap;
     }
-    /* v3.6.16: Pixel-matched 456px 3-slot alignment across Updates & Diagnostics + full-width progress strip */
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar {
       display: flex;
       flex-direction: column;
@@ -3706,8 +3725,8 @@
     }
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg,
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg {
-      width: 456px;
-      min-width: 456px;
+      width: 472px;
+      min-width: 472px;
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
@@ -3717,15 +3736,24 @@
     }
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg .zxd-set-btn,
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg .zxd-set-btn {
-      flex: 0 0 calc((456px - 16px) / 3);
-      width: calc((456px - 16px) / 3);
+      flex: 0 0 152px;
+      width: 152px;
       height: 34px;
       min-height: 34px;
       justify-content: center;
       white-space: nowrap;
       padding: 0 10px;
+      box-sizing: border-box;
     }
     @media (max-width: 900px) {
+      #zxd-settings-panel .zxd-set-hdr-acts {
+        width: auto;
+        min-width: 0;
+      }
+      #zxd-settings-panel .zxd-set-hdr-acts > button {
+        flex: 1 1 auto;
+        width: auto;
+      }
       #zxd-settings-panel [data-set-pane="system"] .zxd-upd-top {
         flex-direction: column;
         align-items: stretch;
@@ -4574,7 +4602,7 @@
               <div class="zxd-upd-top">
                 <div class="zxd-set-row-l">
                   <strong>App Version &amp; Update Status</strong>
-                  <span id="set-upd-status" class="zxd-set-status">v3.6.16 &middot; Ready</span>
+                  <span id="set-upd-status" class="zxd-set-status">v3.6.17 &middot; Ready</span>
                 </div>
                 <div class="zxd-set-seg">
                   <button type="button" class="zxd-set-btn" id="set-clear-cache" data-zx-tip="Clear cached CSS/JS while keeping your login session">
