@@ -104,14 +104,14 @@ const SIDEBAR_COLLAPSED = 64;
 const CORE_PREWARM_QUEUE = ["registrations", "attendance", "materials", "exams"];
 function getMaxWarmTabs() {
   const gb = getSystemRamGb();
-  if (gb >= 15.5) return 10;
-  if (gb >= 11.5) return 8;
-  return 6;
+  if (gb >= 15.5) return 6;
+  if (gb >= 11.5) return 5;
+  return 4;
 }
 function getCorePrewarmTargetCount() {
   const gb = getSystemRamGb();
-  if (gb >= 15.5) return 4;
-  if (gb >= 11.5) return 3;
+  if (gb >= 15.5) return 3;
+  if (gb >= 11.5) return 2;
   return 2;
 }
 
@@ -644,7 +644,7 @@ let appState = {
   splitTab: "",
   lastSplitTab: "chat",
   idleTabTrimEnabled: true,
-  idleTabTrimMinutes: 30,
+  idleTabTrimMinutes: 15,
   updateChannel: "stable",
   theme: "light",
   themeMode: "light",
@@ -8406,7 +8406,7 @@ ipcMain.on("zx-reset-settings", (ev) => {
   appState.primaryTimezone = "Asia/Manila";
   appState.worldClockZones = DEFAULT_WORLD_CLOCK_ZONES.slice();
   appState.idleTabTrimEnabled = true;
-  appState.idleTabTrimMinutes = 30;
+  appState.idleTabTrimMinutes = 15;
   appState.updateChannel = "stable";
   applyLoginItemSettings();
   syncGlobalShortcut();
