@@ -4104,13 +4104,25 @@
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Display Zoom</strong>
-                  <span>Auto-fits laptop screens or lock a manual zoom across all 26 modules</span>
+                  <span id="set-display-meta">5% precision steps · remembers zoom per monitor</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" title="Automatically scale to fit laptop &amp; external monitors">Auto</button>
-                  <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out">&minus;</button>
+                  <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out 5%">&minus;</button>
                   <button type="button" class="zxd-set-btn" id="set-zoom-reset" title="Reset Zoom to 100%">100%</button>
-                  <button type="button" class="zxd-set-btn" id="set-zoom-in" aria-label="Zoom In">+</button>
+                  <button type="button" class="zxd-set-btn" id="set-zoom-in" aria-label="Zoom In 5%">+</button>
+                </div>
+              </div>
+              <div class="zxd-set-row">
+                <div class="zxd-set-row-l">
+                  <strong>Color &amp; HDR Profile</strong>
+                  <span>Wide-gamut P3 &amp; Windows HDR compositing (restart to switch GPU profile)</span>
+                </div>
+                <div class="zxd-seg-track">
+                  <button type="button" class="zxd-set-btn is-active" id="set-cp-auto">Auto</button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-srgb">sRGB</button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-p3">Vivid P3</button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-hdr">HDR+</button>
                 </div>
               </div>
             </div>
@@ -4622,6 +4634,11 @@
       const btnClearSnap = document.getElementById("btn-clear-snap");
       const setAutoUpd = document.getElementById("set-auto-upd");
       const setZoomAuto = document.getElementById("set-zoom-auto");
+      const setDisplayMeta = document.getElementById("set-display-meta");
+      const setCpAuto = document.getElementById("set-cp-auto");
+      const setCpSrgb = document.getElementById("set-cp-srgb");
+      const setCpP3 = document.getElementById("set-cp-p3");
+      const setCpHdr = document.getElementById("set-cp-hdr");
       const setZoomOut = document.getElementById("set-zoom-out");
       const setZoomReset = document.getElementById("set-zoom-reset");
       const setZoomIn = document.getElementById("set-zoom-in");
@@ -5746,6 +5763,10 @@
       });
       setAutoUpd.addEventListener("change", () => api.updateSettings({ autoCheckUpdates: !!setAutoUpd.checked }));
       if (setZoomAuto) setZoomAuto.addEventListener("click", () => api.zoom("auto"));
+      if (setCpAuto) setCpAuto.addEventListener("click", () => api.updateSettings({ displayColorProfile: "auto" }));
+      if (setCpSrgb) setCpSrgb.addEventListener("click", () => api.updateSettings({ displayColorProfile: "srgb" }));
+      if (setCpP3) setCpP3.addEventListener("click", () => api.updateSettings({ displayColorProfile: "p3" }));
+      if (setCpHdr) setCpHdr.addEventListener("click", () => api.updateSettings({ displayColorProfile: "hdr" }));
       setZoomOut.addEventListener("click", () => api.zoom("out"));
       setZoomReset.addEventListener("click", () => api.zoom("reset"));
       setZoomIn.addEventListener("click", () => api.zoom("in"));
@@ -6030,6 +6051,14 @@
           setZoomAuto.classList.toggle("is-active", isAutoZoom);
           setZoomReset.classList.toggle("is-active", !isAutoZoom);
         }
+        if (setDisplayMeta && st.displayInfo && st.displayInfo.label) {
+          setDisplayMeta.textContent = st.displayInfo.label + " · 5% steps & per-monitor memory";
+        }
+        const cp = st.displayColorProfile || "auto";
+        if (setCpAuto) setCpAuto.classList.toggle("is-active", cp === "auto");
+        if (setCpSrgb) setCpSrgb.classList.toggle("is-active", cp === "srgb");
+        if (setCpP3) setCpP3.classList.toggle("is-active", cp === "p3");
+        if (setCpHdr) setCpHdr.classList.toggle("is-active", cp === "hdr");
         if (st.update) {
           const u = st.update;
           const verStr = "v" + (st.version || "3.3.0");

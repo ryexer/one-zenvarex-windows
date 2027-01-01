@@ -27,6 +27,25 @@ try { app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"
 // v3.4.0: Global V8 bytecode caching across shell, Quick-Vera & tab WebContentsViews for instant cold/repeat starts
 try { app.commandLine.appendSwitch("v8-cache-options", "code"); } catch (_) {}
 try { app.commandLine.appendSwitch("high-dpi-support", "1"); } catch (_) {}
+try { app.commandLine.appendSwitch("enable-gpu-rasterization"); } catch (_) {}
+try { app.commandLine.appendSwitch("enable-zero-copy"); } catch (_) {}
+// v3.6.7: Apply saved Display Color / HDR Profile early before Chromium GPU init
+try {
+  const _bootFs = require("fs");
+  const _bootPath = require("path").join(app.getPath("userData"), "window-state.json");
+  if (_bootFs.existsSync(_bootPath)) {
+    const _bootState = JSON.parse(_bootFs.readFileSync(_bootPath, "utf8"));
+    const _prof = _bootState && typeof _bootState.displayColorProfile === "string" ? _bootState.displayColorProfile : "auto";
+    if (_prof === "srgb") {
+      app.commandLine.appendSwitch("force-color-profile", "srgb");
+    } else if (_prof === "p3") {
+      app.commandLine.appendSwitch("force-color-profile", "display-p3-d65");
+    } else if (_prof === "hdr") {
+      app.commandLine.appendSwitch("force-color-profile", "scrgb-linear");
+      app.commandLine.appendSwitch("enable-features", "WindowsHdrCompositing");
+    }
+  }
+} catch (_) {}
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
 let autoUpdater = null;
@@ -650,7 +669,9 @@ let appState = {
   themeMode: "light",
   brandTokens: {},
   zoomFactor: 1.0,
-  autoFitZoom: true
+  autoFitZoom: true,
+  monitorZoomMap: {},
+  displayColorProfile: "auto"
 };
 
 function getStatePath() {
@@ -752,6 +773,17 @@ function loadAppState() {
       } else if (typeof parsed.zoomFactor === "number" && Math.abs(parsed.zoomFactor - 1.0) >= 0.01) {
         appState.autoFitZoom = false;
       }
+      if (parsed.monitorZoomMap && typeof parsed.monitorZoomMap === "object" && !Array.isArray(parsed.monitorZoomMap)) {
+        const cleanMap = {};
+        for (const mk of Object.keys(parsed.monitorZoomMap).slice(0, 12)) {
+          const v = parsed.monitorZoomMap[mk];
+          if (typeof v === "number" && isFinite(v)) cleanMap[mk] = Math.max(0.7, Math.min(1.5, Math.round(v * 100) / 100));
+        }
+        appState.monitorZoomMap = cleanMap;
+      }
+      if (["auto", "srgb", "p3", "hdr"].includes(parsed.displayColorProfile)) {
+        appState.displayColorProfile = parsed.displayColorProfile;
+      }
     }
   } catch (_) {}
 }
@@ -800,7 +832,9 @@ function flushAppStateToDisk(sync) {
       themeMode: appState.themeMode || appState.theme || "light",
       brandTokens: appState.brandTokens || {},
       zoomFactor: appState.zoomFactor || 1.0,
-      autoFitZoom: appState.autoFitZoom !== false
+      autoFitZoom: appState.autoFitZoom !== false,
+      monitorZoomMap: appState.monitorZoomMap || {},
+      displayColorProfile: ["auto", "srgb", "p3", "hdr"].includes(appState.displayColorProfile) ? appState.displayColorProfile : "auto"
     }, null, 2);
     const target = getStatePath();
     if (sync) {
@@ -1146,6 +1180,8 @@ function flushShellStateNow() {
     brandTokens: appState.brandTokens || {},
     zoomFactor: appState.zoomFactor || 1.0,
     autoFitZoom: appState.autoFitZoom !== false,
+    displayColorProfile: appState.displayColorProfile || "auto",
+    displayInfo: getActiveDisplayTelemetry(),
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
     tourOpen: !!tourOpen,
@@ -5565,6 +5601,40 @@ function showSidebarContextMenu(routeKey) {
   Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
 
+function getActiveDisplayObj() {
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      return screen.getDisplayMatching(mainWindow.getBounds());
+    }
+    return screen.getPrimaryDisplay();
+  } catch (_) {
+    return null;
+  }
+}
+
+function getActiveDisplayKey() {
+  const d = getActiveDisplayObj();
+  if (!d || !d.size) return "default";
+  return `${d.id || 0}:${d.size.width}x${d.size.height}@${d.scaleFactor || 1}`;
+}
+
+function getActiveDisplayTelemetry() {
+  const d = getActiveDisplayObj();
+  if (!d || !d.size) return { label: "Standard Display", isHdr: false, physW: 0, physH: 0, scalePct: 100, hz: 0 };
+  const sf = Number(d.scaleFactor || 1);
+  const physW = Math.round(d.size.width * sf);
+  const physH = Math.round(d.size.height * sf);
+  const scalePct = Math.round(sf * 100);
+  const hz = Number(d.displayFrequency || 0);
+  const dpc = Number(d.depthPerComponent || 8);
+  const cs = String(d.colorSpace || "");
+  const isHdr = dpc >= 10 || /hdr|scrgb|bt2020|p3/i.test(cs);
+  const parts = [`${physW}×${physH}`, `${scalePct}% DPI`];
+  if (hz > 0) parts.push(`${hz}Hz`);
+  if (isHdr) parts.push("HDR/Wide Gamut");
+  return { label: parts.join(" · "), isHdr, physW, physH, scalePct, hz };
+}
+
 function computeAutoFitZoom() {
   if (!mainWindow || mainWindow.isDestroyed()) return 1.0;
   const [cw, ch] = mainWindow.getContentSize();
@@ -5588,6 +5658,8 @@ function applyGlobalZoom(nextFactor, opts) {
     }
   } else {
     appState.autoFitZoom = false;
+    if (!appState.monitorZoomMap || typeof appState.monitorZoomMap !== "object") appState.monitorZoomMap = {};
+    appState.monitorZoomMap[getActiveDisplayKey()] = clamped;
   }
   appState.zoomFactor = clamped;
   for (const entry of tabPool.values()) {
@@ -5805,12 +5877,12 @@ function attachShortcuts(wc, ownerTabKey) {
     if (cmdOrCtrl && !alt) {
       if (key === "+" || key === "=" || (shift && code === "equal") || code === "numpadadd") {
         event.preventDefault();
-        applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
+        applyGlobalZoom((appState.zoomFactor || 1.0) + 0.05);
         return;
       }
       if (!shift && (key === "-" || code === "minus" || code === "numpadsubtract")) {
         event.preventDefault();
-        applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
+        applyGlobalZoom((appState.zoomFactor || 1.0) - 0.05);
         return;
       }
       if (!shift && (key === "0" || code === "digit0" || code === "numpad0")) {
@@ -7279,9 +7351,23 @@ function createWindow(startHidden) {
   try {
     screen.on("display-metrics-changed", () => scheduleAutoFitZoom(180, true));
   } catch (_) {}
+  let lastMonitorKey = getActiveDisplayKey();
   mainWindow.on("move", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
+  });
+  mainWindow.on("moved", () => {
+    const nextKey = getActiveDisplayKey();
+    if (nextKey !== lastMonitorKey) {
+      lastMonitorKey = nextKey;
+      if (appState.autoFitZoom !== false) {
+        scheduleAutoFitZoom(100, true);
+      } else if (appState.monitorZoomMap && typeof appState.monitorZoomMap[nextKey] === "number") {
+        applyGlobalZoom(appState.monitorZoomMap[nextKey], { fromAutoFit: false, silent: true });
+      } else {
+        pushShellState();
+      }
+    }
   });
   mainWindow.on("minimize", () => resetTransientSplitUI(true));
   mainWindow.on("maximize", refreshBounds);
@@ -7542,9 +7628,9 @@ ipcMain.on("zx-zoom", (ev, dir) => {
     appState.autoFitZoom = true;
     applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: false });
   } else if (dir === "in") {
-    applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
+    applyGlobalZoom((appState.zoomFactor || 1.0) + 0.05);
   } else if (dir === "out") {
-    applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
+    applyGlobalZoom((appState.zoomFactor || 1.0) - 0.05);
   } else {
     applyGlobalZoom(1.0);
   }
@@ -8104,6 +8190,14 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
     appState.offlineSnapshotEnabled = patch.offlineSnapshotEnabled;
     if (!patch.offlineSnapshotEnabled) clearOfflineSnapshot();
   }
+  if (typeof patch.displayColorProfile === "string" && ["auto", "srgb", "p3", "hdr"].includes(patch.displayColorProfile)) {
+    const changed = appState.displayColorProfile !== patch.displayColorProfile;
+    appState.displayColorProfile = patch.displayColorProfile;
+    if (changed) {
+      const labels = { auto: "Auto", srgb: "Standard sRGB", p3: "Vivid Display P3", hdr: "HDR+" };
+      sendHudToast(`Color Profile: ${labels[patch.displayColorProfile]} · Restart app for GPU pipeline`);
+    }
+  }
   if (typeof patch.primaryTimezone === "string" && (patch.primaryTimezone === "auto" || ALLOWED_WORLD_CLOCK_ZONES.has(patch.primaryTimezone))) {
     appState.primaryTimezone = patch.primaryTimezone;
   }
@@ -8411,6 +8505,8 @@ ipcMain.on("zx-reset-settings", (ev) => {
   applyLoginItemSettings();
   syncGlobalShortcut();
   appState.autoFitZoom = true;
+  appState.monitorZoomMap = {};
+  appState.displayColorProfile = "auto";
   applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: true });
   broadcastChatAlertsToTabs(true);
   saveAppState();
