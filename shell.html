@@ -4550,7 +4550,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.6.14 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.6.15 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -6414,7 +6414,7 @@
           prevShellSync.title = st.title;
           crumbEl.textContent = st.title;
           skelTitle.textContent = "Loading " + st.title + "...";
-          if (canvasEl) canvasEl.classList.toggle("is-chat-skel", /live chat/i.test(st.title || "") || (st.activeKey === "chat"));
+          if (mainCanvasEl) mainCanvasEl.classList.toggle("is-chat-skel", /live chat/i.test(st.title || "") || (st.activeRoute === "chat"));
         }
         if (st.version && prevShellSync.version !== st.version) {
           prevShellSync.version = st.version;
