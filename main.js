@@ -26,6 +26,7 @@ const {
 try { app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); } catch (_) {}
 // v3.4.0: Global V8 bytecode caching across shell, Quick-Vera & tab WebContentsViews for instant cold/repeat starts
 try { app.commandLine.appendSwitch("v8-cache-options", "code"); } catch (_) {}
+try { app.commandLine.appendSwitch("high-dpi-support", "1"); } catch (_) {}
 
 // Lazy-loaded on demand after first paint so startup never blocks on electron-updater CJS tree
 let autoUpdater = null;
@@ -648,7 +649,8 @@ let appState = {
   theme: "light",
   themeMode: "light",
   brandTokens: {},
-  zoomFactor: 1.0
+  zoomFactor: 1.0,
+  autoFitZoom: true
 };
 
 function getStatePath() {
@@ -745,6 +747,11 @@ function loadAppState() {
         appState.seenNotifUids = cleanSeen;
       }
       if (typeof parsed.zoomFactor === "number" && isFinite(parsed.zoomFactor)) appState.zoomFactor = Math.max(0.7, Math.min(1.5, Math.round(parsed.zoomFactor * 100) / 100));
+      if (typeof parsed.autoFitZoom === "boolean") {
+        appState.autoFitZoom = parsed.autoFitZoom;
+      } else if (typeof parsed.zoomFactor === "number" && Math.abs(parsed.zoomFactor - 1.0) >= 0.01) {
+        appState.autoFitZoom = false;
+      }
     }
   } catch (_) {}
 }
@@ -792,7 +799,8 @@ function flushAppStateToDisk(sync) {
       theme: appState.theme === "dark" ? "dark" : "light",
       themeMode: appState.themeMode || appState.theme || "light",
       brandTokens: appState.brandTokens || {},
-      zoomFactor: appState.zoomFactor || 1.0
+      zoomFactor: appState.zoomFactor || 1.0,
+      autoFitZoom: appState.autoFitZoom !== false
     }, null, 2);
     const target = getStatePath();
     if (sync) {
@@ -1137,6 +1145,7 @@ function flushShellStateNow() {
     themeMode: appState.themeMode || appState.theme || "light",
     brandTokens: appState.brandTokens || {},
     zoomFactor: appState.zoomFactor || 1.0,
+    autoFitZoom: appState.autoFitZoom !== false,
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
     tourOpen: !!tourOpen,
@@ -1498,6 +1507,7 @@ function exportSupportLog() {
         primaryTimezone: appState.primaryTimezone,
         worldClockZones: appState.worldClockZones,
         zoomFactor: appState.zoomFactor,
+        autoFitZoom: appState.autoFitZoom !== false,
         theme: appState.theme,
         autoCheckUpdates: appState.autoCheckUpdates !== false,
         protocolRegistered: !!protocolRegistered
@@ -5555,8 +5565,30 @@ function showSidebarContextMenu(routeKey) {
   Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
 
-function applyGlobalZoom(nextFactor) {
+function computeAutoFitZoom() {
+  if (!mainWindow || mainWindow.isDestroyed()) return 1.0;
+  const [cw, ch] = mainWindow.getContentSize();
+  const topY = mainWindow.isFullScreen() ? 0 : TOPBAR_HEIGHT;
+  const usableH = Math.max(0, ch - topY);
+  const usableW = Math.max(0, cw);
+  if (usableH < 720 || usableW < 1260) return 0.9;
+  if (usableH < 810 || usableW < 1420) return 0.94;
+  return 1.0;
+}
+
+function applyGlobalZoom(nextFactor, opts) {
+  const o = opts && typeof opts === "object" ? opts : {};
   const clamped = Math.max(0.7, Math.min(1.5, Math.round(Number(nextFactor || 1.0) * 100) / 100));
+  const prevZoom = appState.zoomFactor || 1.0;
+  const prevAuto = appState.autoFitZoom !== false;
+  if (o.fromAutoFit) {
+    appState.autoFitZoom = true;
+    if (Math.abs(clamped - prevZoom) < 0.001 && prevAuto === true && o.silent) {
+      return;
+    }
+  } else {
+    appState.autoFitZoom = false;
+  }
   appState.zoomFactor = clamped;
   for (const entry of tabPool.values()) {
     if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
@@ -5577,8 +5609,24 @@ function applyGlobalZoom(nextFactor) {
   repositionNotifPanel();
   repositionChatDrawer();
   pushShellState();
-  sendHudToast(`Zoom ${Math.round(clamped * 100)}%`);
+  if (!o.silent) {
+    const lbl = appState.autoFitZoom
+      ? `Auto-Fit Zoom · ${Math.round(clamped * 100)}%`
+      : `Zoom ${Math.round(clamped * 100)}%`;
+    sendHudToast(lbl);
+  }
   saveAppState();
+}
+
+let autoFitZoomTimer = null;
+function scheduleAutoFitZoom(delayMs, silent) {
+  if (appState.autoFitZoom === false) return;
+  if (autoFitZoomTimer) clearTimeout(autoFitZoomTimer);
+  autoFitZoomTimer = setTimeout(() => {
+    autoFitZoomTimer = null;
+    if (appState.autoFitZoom === false) return;
+    applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: silent !== false });
+  }, Math.max(0, Number(delayMs || 0)));
 }
 
 const VERA_TOGGLE_JS = `(function(){
@@ -7204,6 +7252,7 @@ function createWindow(startHidden) {
     updateAllViewBounds();
     if (notifPanelOpen) repositionNotifPanel();
     if (chatDrawerOpen) repositionChatDrawer();
+    scheduleAutoFitZoom(80, true);
     pushShellState();
     setTimeout(() => {
       updateAllViewBounds();
@@ -7218,6 +7267,7 @@ function createWindow(startHidden) {
     updateAllViewBounds();
     if (notifPanelOpen) repositionNotifPanel();
     if (chatDrawerOpen) repositionChatDrawer();
+    scheduleAutoFitZoom(140, true);
     if (splitTab && !resizePushTimer) {
       resizePushTimer = setTimeout(() => {
         resizePushTimer = null;
@@ -7225,6 +7275,10 @@ function createWindow(startHidden) {
       }, 24);
     }
   });
+  scheduleAutoFitZoom(0, true);
+  try {
+    screen.on("display-metrics-changed", () => scheduleAutoFitZoom(180, true));
+  } catch (_) {}
   mainWindow.on("move", () => {
     hideSplitTip();
     if (splitMenuOpen) hideSplitMenu(true);
@@ -7484,9 +7538,16 @@ ipcMain.on("zx-nav-action", (ev, act) => {
 
 ipcMain.on("zx-zoom", (ev, dir) => {
   if (!isTrustedShellEvent(ev, false)) return;
-  if (dir === "in") applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
-  else if (dir === "out") applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
-  else applyGlobalZoom(1.0);
+  if (dir === "auto") {
+    appState.autoFitZoom = true;
+    applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: false });
+  } else if (dir === "in") {
+    applyGlobalZoom((appState.zoomFactor || 1.0) + 0.1);
+  } else if (dir === "out") {
+    applyGlobalZoom((appState.zoomFactor || 1.0) - 0.1);
+  } else {
+    applyGlobalZoom(1.0);
+  }
 });
 
 ipcMain.on("zx-toggle-sidebar", (ev) => {
@@ -8349,7 +8410,8 @@ ipcMain.on("zx-reset-settings", (ev) => {
   appState.updateChannel = "stable";
   applyLoginItemSettings();
   syncGlobalShortcut();
-  applyGlobalZoom(1.0);
+  appState.autoFitZoom = true;
+  applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: true });
   broadcastChatAlertsToTabs(true);
   saveAppState();
   if (typeof trayRebuildFn === "function") trayRebuildFn();
