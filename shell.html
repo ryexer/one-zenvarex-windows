@@ -3595,7 +3595,8 @@
       text-overflow: ellipsis;
     }
     .zxd-disp-grid .zxd-seg-track {
-      min-width: 224px;
+      width: 264px;
+      min-width: 264px;
       display: inline-flex;
       align-items: center;
       flex-shrink: 0;
@@ -3606,7 +3607,29 @@
       white-space: nowrap;
       height: 28px;
       min-height: 28px;
-      padding: 0 8px;
+      padding: 0 7px;
+      gap: 4px;
+    }
+    #set-zoom-auto,
+    #set-gpu-auto {
+      flex: 0 0 76px !important;
+      width: 76px;
+    }
+    #set-zoom-out,
+    #set-zoom-in {
+      flex: 0 0 34px !important;
+      width: 34px;
+      padding: 0 !important;
+    }
+    #set-zoom-reset {
+      flex: 1 1 auto !important;
+    }
+    #set-gpu-eco {
+      flex: 0 0 72px !important;
+      width: 72px;
+    }
+    #set-gpu-high {
+      flex: 1 1 auto !important;
     }
     .zxd-sc-grid {
       display: grid;
@@ -4257,7 +4280,7 @@
                   <span id="set-display-meta">5% steps &middot; per-monitor memory</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" title="Automatically scale to fit laptop &amp; external monitors">Auto</button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" title="Automatically scale to fit laptop &amp; external monitors"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg><span>Auto</span></button>
                   <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out 5%">&minus;</button>
                   <button type="button" class="zxd-set-btn" id="set-zoom-reset" title="Reset Zoom to 100%">100%</button>
                   <button type="button" class="zxd-set-btn" id="set-zoom-in" aria-label="Zoom In 5%">+</button>
@@ -4269,10 +4292,10 @@
                   <span>Wide-gamut P3 &amp; Windows HDR (restart to apply)</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-cp-auto">Auto</button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-srgb">sRGB</button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-p3">Vivid P3</button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-hdr">HDR+</button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-cp-auto"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path></svg><span>Auto</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-srgb"><span>sRGB</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-p3"><span>Vivid P3</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-hdr"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>HDR+</span></button>
                 </div>
               </div>
               <div class="zxd-set-row">
@@ -4281,9 +4304,9 @@
                   <span id="set-gpu-meta">Choose balanced, battery, or NVIDIA GPU</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto">Auto</button>
-                  <button type="button" class="zxd-set-btn" id="set-gpu-eco">Eco</button>
-                  <button type="button" class="zxd-set-btn" id="set-gpu-high">High-Perf</button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Auto</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-eco"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg><span>Eco</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-high"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>High-Perf</span></button>
                 </div>
               </div>
             </div>
