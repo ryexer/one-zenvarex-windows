@@ -2206,15 +2206,16 @@ function isTrustedNotifPanelEvent(ev) {
 }
 
 function closeVeraInActiveTab() {
-  const curE = getActiveEntry();
-  if (curE && curE.veraOpen && curE.view && !curE.view.webContents.isDestroyed()) {
-    curE.veraOpen = false;
-    try {
-      curE.view.webContents.executeJavaScript(
-        '(function(){if(typeof window.zxCloseVera==="function"){window.zxCloseVera(true);return;}var o1=document.getElementById("zx-vcmd-ov");if(o1){o1.classList.remove("is-open","is-closing");o1.setAttribute("aria-hidden","true");}var o2=document.getElementById("zxm-ops-copilot-sheet");if(o2)o2.classList.remove("is-open");})()',
-        false
-      ).catch(() => {});
-    } catch (_) {}
+  const closeJs = '(function(){if(typeof window.zxCloseVera==="function"){window.zxCloseVera(true);return;}var o1=document.getElementById("zx-vcmd-ov");if(o1){o1.classList.remove("is-open","is-closing");o1.setAttribute("aria-hidden","true");}var o2=document.getElementById("zxm-ops-copilot-sheet");if(o2)o2.classList.remove("is-open");})()';
+  const targets = [getActiveEntry()];
+  if (splitTab && splitTab !== activeTab && tabPool.has(splitTab)) {
+    targets.push(tabPool.get(splitTab));
+  }
+  for (const entry of targets) {
+    if (entry && entry.view && !entry.view.webContents.isDestroyed()) {
+      entry.veraOpen = false;
+      try { entry.view.webContents.executeJavaScript(closeJs, false).catch(() => {}); } catch (_) {}
+    }
   }
 }
 
@@ -2634,7 +2635,15 @@ function openChatDrawer(opts) {
   hideSplitMenu(false);
   if (notifPanelOpen) hideNotifPanel(false, true);
   closeVeraInActiveTab();
-  // Enforce strict single-instance Live Chat (destroys detached window so RAM & polling never double)
+  // Enforce strict single-instance Live Chat across Drawer, Pop-Out, and Split View
+  if (splitTab === "chat") {
+    if (findBarOpen && findTargetTab === splitTab) closeFindBar(false);
+    splitTab = "";
+    appState.splitTab = "";
+    focusedSplitPane = "left";
+    updateAllViewBounds();
+    saveAppState();
+  }
   if (popoutChatWindow && !popoutChatWindow.isDestroyed()) {
     destroyPopoutChatWindow();
   }
@@ -2767,6 +2776,9 @@ function openSplitMenu(anchor) {
     return;
   }
   hideSplitTip();
+  if (notifPanelOpen) hideNotifPanel(false, true);
+  if (chatDrawerOpen) hideChatDrawer(false, true);
+  closeVeraInActiveTab();
   splitMenuAnchor = anchor && typeof anchor === "object" ? anchor : splitMenuAnchor;
   splitMenuOpen = true;
   const view = ensureSplitMenuView();
@@ -2954,6 +2966,12 @@ function handleSplitAction(payload) {
     target = (activeTab === "chat") ? "registrations" : "chat";
   }
   if (!ROUTES[target] || target === "verify") target = "chat";
+  if (chatDrawerOpen) hideChatDrawer(false, true);
+  if (notifPanelOpen) hideNotifPanel(false, true);
+  if (target === "chat" && popoutChatWindow && !popoutChatWindow.isDestroyed()) {
+    destroyPopoutChatWindow();
+  }
+  closeVeraInActiveTab();
   settingsOpen = false;
   shortcutsOpen = false;
   splitTab = target;
@@ -5593,10 +5611,21 @@ const VERA_TOGGLE_JS = `(function(){
 function openVeraInActiveTab() {
   if (notifPanelOpen) hideNotifPanel(false, true);
   if (chatDrawerOpen) hideChatDrawer(false, true);
-  const wasOverlay = !!(settingsOpen || shortcutsOpen);
-  if (wasOverlay) {
+  let layoutChanged = false;
+  if (splitTab) {
+    if (findBarOpen && findTargetTab === splitTab) closeFindBar(false);
+    splitTab = "";
+    appState.splitTab = "";
+    focusedSplitPane = "left";
+    layoutChanged = true;
+    saveAppState();
+  }
+  if (settingsOpen || shortcutsOpen) {
     settingsOpen = false;
     shortcutsOpen = false;
+    layoutChanged = true;
+  }
+  if (layoutChanged) {
     updateAllViewBounds();
     pushShellState();
   }

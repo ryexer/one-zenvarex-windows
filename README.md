@@ -1,3 +1,8 @@
+### v3.6.2 — Full Mutual Exclusion Across Split View, Live Chat, Notifications & Vera
+- **Single-Instance Live Chat (`main.js`):** Opening the topbar **Live Chat** drawer automatically closes Split View when Live Chat is open in the right pane (and vice versa), preventing duplicate Live Chat panels.
+- **Clean Split View Handoffs (`main.js`):** Opening **Split View** (or the Split View module menu) automatically closes **Live Chat**, **Notifications**, and **Vera** so no drawer overlaps or gets pushed into the middle of the window.
+- **Right-Edge Vera Lock & Unconditional Close (`main.js`):** Clicking **Vera** while Split View is active automatically closes Split View first so Vera always docks cleanly on the right edge, and `closeVeraInActiveTab()` now closes Vera even when it was launched via an in-page **Ask Vera** button or `Ctrl+K`.
+
 ### v3.6.1 — Unified Drawer Slide Transitions (Online & Offline) & Clean Handoffs
 - **Flash-Free Live Chat Slide-In (`main.js`):** Reset the Live Chat drawer off-screen before revealing the view (`setVisible(true)`) and extended the `0.22s` slide-in / `0.18s` slide-out animation to `offline.html` (`html.zx-chat-drawer-offline`), eliminating the instant-pop mismatch when offline or reopening.
 - **Clean Mutual-Exclusion Switch (`main.js`):** Uses `window.zxCloseVera(true)` when switching directly from Vera to Live Chat or Notifications so the incoming drawer slides cleanly without overlapping Vera's slide-out.
