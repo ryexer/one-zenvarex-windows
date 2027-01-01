@@ -7940,7 +7940,8 @@
       }
       if (tourOv) {
         tourOv.addEventListener("click", (ev) => {
-          if (ev.target === tourOv || ev.target.tagName === "svg" || ev.target.tagName === "rect") {
+          if (tourCard && tourCard.contains(ev.target)) return;
+          if (ev.target === tourOv || (ev.target && typeof ev.target.closest === "function" && ev.target.closest(".zxd-tour-svg"))) {
             closeTourUi(true);
           }
         });
