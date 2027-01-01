@@ -45,8 +45,10 @@ try {
       // and let Windows DWM HDR compositing preserve full brightness + wide-gamut P3 highlights.
       app.commandLine.appendSwitch("enable-features", "WindowsHdrCompositing");
     }
-    const _gpuMode = _bootState && _bootState.gpuMode === "high" ? "high" : "auto";
-    if (_gpuMode === "high") {
+    const _gpuMode = _bootState && ["auto", "eco", "high"].includes(_bootState.gpuMode) ? _bootState.gpuMode : "auto";
+    if (_gpuMode === "eco") {
+      app.commandLine.appendSwitch("force_low_power_gpu");
+    } else if (_gpuMode === "high") {
       app.commandLine.appendSwitch("force_high_performance_gpu");
       app.commandLine.appendSwitch("use-angle", "d3d11");
       app.commandLine.appendSwitch("enable-accelerated-2d-canvas");
@@ -793,7 +795,7 @@ function loadAppState() {
       if (["auto", "srgb", "p3", "hdr"].includes(parsed.displayColorProfile)) {
         appState.displayColorProfile = parsed.displayColorProfile;
       }
-      if (parsed.gpuMode === "high" || parsed.gpuMode === "auto") {
+      if (["auto", "eco", "high"].includes(parsed.gpuMode)) {
         appState.gpuMode = parsed.gpuMode;
       }
     }
@@ -847,7 +849,7 @@ function flushAppStateToDisk(sync) {
       autoFitZoom: appState.autoFitZoom !== false,
       monitorZoomMap: appState.monitorZoomMap || {},
       displayColorProfile: ["auto", "srgb", "p3", "hdr"].includes(appState.displayColorProfile) ? appState.displayColorProfile : "auto",
-      gpuMode: appState.gpuMode === "high" ? "high" : "auto"
+      gpuMode: ["auto", "eco", "high"].includes(appState.gpuMode) ? appState.gpuMode : "auto"
     }, null, 2);
     const target = getStatePath();
     if (sync) {
@@ -1194,7 +1196,7 @@ function flushShellStateNow() {
     zoomFactor: appState.zoomFactor || 1.0,
     autoFitZoom: appState.autoFitZoom !== false,
     displayColorProfile: appState.displayColorProfile || "auto",
-    gpuMode: appState.gpuMode === "high" ? "high" : "auto",
+    gpuMode: ["auto", "eco", "high"].includes(appState.gpuMode) ? appState.gpuMode : "auto",
     activeGpuLabel: activeGpuLabel || "",
     displayInfo: getActiveDisplayTelemetry(),
     settingsOpen: !!settingsOpen,
@@ -8238,15 +8240,16 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
     appState.offlineSnapshotEnabled = patch.offlineSnapshotEnabled;
     if (!patch.offlineSnapshotEnabled) clearOfflineSnapshot();
   }
-  if (patch.gpuMode === "high" || patch.gpuMode === "auto") {
+  if (["auto", "eco", "high"].includes(patch.gpuMode)) {
     const changed = appState.gpuMode !== patch.gpuMode;
     appState.gpuMode = patch.gpuMode;
     if (changed) {
-      sendHudToast(
-        patch.gpuMode === "high"
-          ? "GPU Mode: High-Performance (NVIDIA/Discrete) · Restart app to apply"
-          : "GPU Mode: Auto (Balanced) · Restart app to apply"
-      );
+      const gLabels = {
+        auto: "GPU Mode: Auto (Balanced) · Restart app to apply",
+        eco: "GPU Mode: Eco (Integrated GPU) · Restart app to apply",
+        high: "GPU Mode: High-Perf (NVIDIA/Discrete) · Restart app to apply"
+      };
+      sendHudToast(gLabels[patch.gpuMode]);
     }
   }
   if (typeof patch.displayColorProfile === "string" && ["auto", "srgb", "p3", "hdr"].includes(patch.displayColorProfile)) {

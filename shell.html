@@ -3524,6 +3524,117 @@
         background: color(display-p3 0.94 0.22 0.34);
       }
     }
+
+    /* v3.6.10 — Balanced Desktop Settings General Layout & Uniform Button Alignment */
+    #zxd-settings-panel .zxd-set-shell,
+    #zxd-settings-panel .zxd-set-wrap {
+      max-width: 1120px !important;
+    }
+    #zxd-settings-panel [data-set-pane="general"] .zxd-set-grid {
+      align-items: stretch;
+    }
+    #zxd-settings-panel .zxd-set-card-t {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .zxd-hw-badge {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+      background: #f1f5f9;
+      border: 1px solid #dbe4ef;
+      color: #475569;
+    }
+    .zxd-hw-badge i {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    html[data-zx-theme="dark"] .zxd-hw-badge {
+      background: #0b1623;
+      border-color: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+    .zxd-disp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding-top: 8px;
+    }
+    .zxd-disp-grid > .zxd-set-row {
+      background: #f8fafc;
+      border: 1px solid #e2eaf3 !important;
+      border-radius: 11px;
+      padding: 10px 13px !important;
+      gap: 12px;
+      min-height: 58px;
+    }
+    html[data-zx-theme="dark"] .zxd-disp-grid > .zxd-set-row {
+      background: #0b1623;
+      border-color: rgba(148, 163, 184, 0.16) !important;
+    }
+    .zxd-disp-grid > .zxd-set-row .zxd-set-row-l {
+      min-width: 0;
+    }
+    .zxd-disp-grid > .zxd-set-row .zxd-set-row-l span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .zxd-disp-grid .zxd-seg-track {
+      min-width: 224px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .zxd-disp-grid .zxd-seg-track .zxd-set-btn {
+      flex: 1 1 0;
+      justify-content: center;
+      white-space: nowrap;
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+    }
+    .zxd-sc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 12px;
+      padding-top: 8px;
+    }
+    .zxd-sc-grid > .zxd-set-row {
+      background: #f8fafc;
+      border: 1px solid #e2eaf3 !important;
+      border-radius: 11px;
+      padding: 10px 13px !important;
+      gap: 10px;
+      min-height: 56px;
+    }
+    html[data-zx-theme="dark"] .zxd-sc-grid > .zxd-set-row {
+      background: #0b1623;
+      border-color: rgba(148, 163, 184, 0.16) !important;
+    }
+    @media (max-width: 960px) {
+      .zxd-disp-grid,
+      .zxd-sc-grid {
+        grid-template-columns: 1fr;
+      }
+      .zxd-disp-grid .zxd-seg-track {
+        min-width: 0;
+      }
+    }
   </style>
 </head>
 <body>
@@ -4031,60 +4142,99 @@
       <!-- TAB 1: GENERAL -->
       <div class="zxd-set-pane is-active" data-set-pane="general" role="tabpanel">
         <div class="zxd-set-grid">
-          <div class="zxd-set-col">
-            <div class="zxd-set-card">
-              <h3 class="zxd-set-card-t">
-                <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></span>
-                <span id="set-life-title">Startup &amp; Window</span>
-              </h3>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong id="set-launch-lbl">Start with Windows</strong>
-                  <span>Launch automatically on PC sign-in</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-launch-login" /><i></i></label>
+          <!-- ROW 1 LEFT: STARTUP & WINDOW -->
+          <div class="zxd-set-card">
+            <h3 class="zxd-set-card-t">
+              <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></span>
+              <span id="set-life-title">Startup &amp; Window</span>
+            </h3>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong id="set-launch-lbl">Start with Windows</strong>
+                <span>Launch automatically on PC sign-in</span>
               </div>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>Start Silently in System Tray</strong>
-                  <span>Boot quietly into the tray and monitor queues</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-start-hidden" /><i></i></label>
+              <label class="zxd-sw"><input type="checkbox" id="set-launch-login" /><i></i></label>
+            </div>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>Start Silently in System Tray</strong>
+                <span>Boot quietly into the tray and monitor queues</span>
               </div>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>Minimize to Tray on Close</strong>
-                  <span>Keep alerts &amp; auto-heal active when clicking X</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-min-tray" /><i></i></label>
+              <label class="zxd-sw"><input type="checkbox" id="set-start-hidden" /><i></i></label>
+            </div>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>Minimize to Tray on Close</strong>
+                <span>Keep alerts &amp; auto-heal active when clicking X</span>
               </div>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>Default Startup View</strong>
-                  <span>First tab opened on launch</span>
-                </div>
-                <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn" id="set-start-home">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-                    <span>Home</span>
-                  </button>
-                  <button type="button" class="zxd-set-btn" id="set-start-app">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
-                    <span>App Cards</span>
-                  </button>
-                </div>
+              <label class="zxd-sw"><input type="checkbox" id="set-min-tray" /><i></i></label>
+            </div>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>Default Startup View</strong>
+                <span>First tab opened on launch</span>
+              </div>
+              <div class="zxd-seg-track">
+                <button type="button" class="zxd-set-btn" id="set-start-home">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                  <span>Home</span>
+                </button>
+                <button type="button" class="zxd-set-btn" id="set-start-app">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+                  <span>App Cards</span>
+                </button>
               </div>
             </div>
+          </div>
 
-            <div class="zxd-set-card">
-              <h3 class="zxd-set-card-t">
-                <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line></svg></span>
-                <span>Appearance &amp; Display</span>
-              </h3>
+          <!-- ROW 1 RIGHT: ALERTS & SOUND -->
+          <div class="zxd-set-card">
+            <h3 class="zxd-set-card-t">
+              <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
+              <span>Alerts &amp; Sound</span>
+            </h3>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>Proactive Desktop Toasts</strong>
+                <span>Master Windows alerts for signups, proofs &amp; queues</span>
+              </div>
+              <label class="zxd-sw"><input type="checkbox" id="set-notif" /><i></i></label>
+            </div>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>Live Chat Alerts &amp; Chime</strong>
+                <span>Popup &amp; sound for Direct &amp; Team chat (incl. minimized)</span>
+              </div>
+              <label class="zxd-sw"><input type="checkbox" id="set-chat-alerts" /><i></i></label>
+            </div>
+            <div class="zxd-set-row">
+              <div class="zxd-set-row-l">
+                <strong>T-15m Class &amp; Coaching Alerts</strong>
+                <span>Notify 15 minutes before live classes or 1-on-1 slots</span>
+              </div>
+              <label class="zxd-sw"><input type="checkbox" id="set-class-rem" /><i></i></label>
+            </div>
+            <div class="zxd-set-row" id="set-focus-mute-row">
+              <div class="zxd-set-row-l">
+                <strong>Focus Mute (Do Not Disturb)</strong>
+                <span>Silence chimes &amp; pop-ups during live classes (counts stay live)</span>
+              </div>
+              <label class="zxd-sw"><input type="checkbox" id="set-focus-mute" /><i></i></label>
+            </div>
+          </div>
+
+          <!-- ROW 2 FULL-WIDTH 2x2: APPEARANCE & DISPLAY -->
+          <div class="zxd-set-card is-full">
+            <h3 class="zxd-set-card-t">
+              <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line></svg></span>
+              <span>Appearance &amp; Display</span>
+              <span class="zxd-hw-badge" id="set-hw-badge"><i></i><span id="set-hw-badge-txt">Detecting display &amp; GPU...</span></span>
+            </h3>
+            <div class="zxd-disp-grid">
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Appearance Theme</strong>
-                  <span>Synced across shell, modules, Split View &amp; Vera</span>
+                  <span>Synced across shell, modules &amp; Vera</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn" id="set-theme-light">
@@ -4104,7 +4254,7 @@
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Display Zoom</strong>
-                  <span id="set-display-meta">5% precision steps · remembers zoom per monitor</span>
+                  <span id="set-display-meta">5% steps &middot; per-monitor memory</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" title="Automatically scale to fit laptop &amp; external monitors">Auto</button>
@@ -4116,7 +4266,7 @@
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Color &amp; HDR Profile</strong>
-                  <span>Wide-gamut P3 &amp; Windows HDR compositing (restart to switch GPU profile)</span>
+                  <span>Wide-gamut P3 &amp; Windows HDR (restart to apply)</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn is-active" id="set-cp-auto">Auto</button>
@@ -4128,75 +4278,42 @@
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>GPU Acceleration</strong>
-                  <span id="set-gpu-meta">Route rendering to dedicated NVIDIA GPU (restart to switch)</span>
+                  <span id="set-gpu-meta">Choose balanced, battery, or NVIDIA GPU</span>
                 </div>
                 <div class="zxd-seg-track">
                   <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto">Auto</button>
-                  <button type="button" class="zxd-set-btn" id="set-gpu-high">High-Perf GPU</button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-eco">Eco</button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-high">High-Perf</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="zxd-set-col">
-            <div class="zxd-set-card">
-              <h3 class="zxd-set-card-t">
-                <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span>
-                <span>Alerts &amp; Sound</span>
-              </h3>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>Proactive Desktop Toasts</strong>
-                  <span>Master Windows alerts for signups, proofs &amp; queues</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-notif" /><i></i></label>
-              </div>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>Live Chat Alerts &amp; Chime</strong>
-                  <span>Popup &amp; sound for Direct &amp; Team chat (incl. minimized)</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-chat-alerts" /><i></i></label>
-              </div>
-              <div class="zxd-set-row">
-                <div class="zxd-set-row-l">
-                  <strong>T-15m Class &amp; Coaching Alerts</strong>
-                  <span>Notify 15 minutes before live classes or 1-on-1 slots</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-class-rem" /><i></i></label>
-              </div>
-              <div class="zxd-set-row" id="set-focus-mute-row">
-                <div class="zxd-set-row-l">
-                  <strong>Focus Mute (Do Not Disturb)</strong>
-                  <span>Silence chimes &amp; pop-ups during live classes (counts stay live)</span>
-                </div>
-                <label class="zxd-sw"><input type="checkbox" id="set-focus-mute" /><i></i></label>
-              </div>
-            </div>
-
-            <div class="zxd-set-card">
-              <h3 class="zxd-set-card-t">
-                <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="6" y1="10" x2="6.01" y2="10"></line><line x1="10" y1="10" x2="10.01" y2="10"></line><line x1="14" y1="10" x2="14.01" y2="10"></line><line x1="18" y1="10" x2="18.01" y2="10"></line><line x1="8" y1="15" x2="16" y2="15"></line></svg></span>
-                <span>Shortcuts &amp; Quick-Vera</span>
-              </h3>
+          <!-- ROW 3 FULL-WIDTH 3-COLUMN: SHORTCUTS & QUICK-VERA -->
+          <div class="zxd-set-card is-full">
+            <h3 class="zxd-set-card-t">
+              <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="6" y1="10" x2="6.01" y2="10"></line><line x1="10" y1="10" x2="10.01" y2="10"></line><line x1="14" y1="10" x2="14.01" y2="10"></line><line x1="18" y1="10" x2="18.01" y2="10"></line><line x1="8" y1="15" x2="16" y2="15"></line></svg></span>
+              <span>Shortcuts &amp; Quick-Vera</span>
+            </h3>
+            <div class="zxd-sc-grid">
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Global Quick-Summon</strong>
-                  <span id="set-global-hk-desc">Press Ctrl+Shift+Space from any app to focus/hide</span>
+                  <span id="set-global-hk-desc">Ctrl+Shift+Space from any app</span>
                 </div>
                 <label class="zxd-sw"><input type="checkbox" id="set-global-hk" /><i></i></label>
               </div>
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
-                  <strong id="set-qv-hk-title">Floating Quick-Vera Launcher (Ctrl+Alt+V)</strong>
-                  <span>Summon Vera over any app with clipboard &amp; receipt triage</span>
+                  <strong id="set-qv-hk-title">Floating Quick-Vera (Ctrl+Alt+V)</strong>
+                  <span>Clipboard &amp; receipt triage over any app</span>
                 </div>
                 <label class="zxd-sw"><input type="checkbox" id="set-qv-hk" /><i></i></label>
               </div>
               <div class="zxd-set-row">
                 <div class="zxd-set-row-l">
                   <strong>Keyboard Shortcuts</strong>
-                  <span>View or manually edit all 22 in-app &amp; global keybindings</span>
+                  <span>Edit all 22 in-app &amp; global keybindings</span>
                 </div>
                 <button type="button" class="zxd-set-btn" id="btn-set-open-shortcuts">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -4206,11 +4323,12 @@
             </div>
           </div>
 
+          <!-- ROW 4 FULL-WIDTH: RESET PREFERENCES -->
           <div class="zxd-set-card is-full" style="padding:11px 16px;">
             <div class="zxd-set-row" style="padding:2px 0;border:none;">
               <div class="zxd-set-row-l">
                 <strong>Reset Desktop Preferences</strong>
-                <span>Restore startup, alerts, Focus Mute, zoom, and World Clock settings to defaults &middot; Does not change your app version or sign you out</span>
+                <span>Restore startup, alerts, Focus Mute, zoom, HDR, GPU, and World Clock settings to defaults &middot; Does not change your app version or sign you out</span>
               </div>
               <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" title="Reset Desktop Preferences to recommended defaults">
                 <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
@@ -4651,7 +4769,9 @@
       const setCpHdr = document.getElementById("set-cp-hdr");
       const setGpuMeta = document.getElementById("set-gpu-meta");
       const setGpuAuto = document.getElementById("set-gpu-auto");
+      const setGpuEco = document.getElementById("set-gpu-eco");
       const setGpuHigh = document.getElementById("set-gpu-high");
+      const setHwBadgeTxt = document.getElementById("set-hw-badge-txt");
       const setZoomOut = document.getElementById("set-zoom-out");
       const setZoomReset = document.getElementById("set-zoom-reset");
       const setZoomIn = document.getElementById("set-zoom-in");
@@ -5781,6 +5901,7 @@
       if (setCpP3) setCpP3.addEventListener("click", () => api.updateSettings({ displayColorProfile: "p3" }));
       if (setCpHdr) setCpHdr.addEventListener("click", () => api.updateSettings({ displayColorProfile: "hdr" }));
       if (setGpuAuto) setGpuAuto.addEventListener("click", () => api.updateSettings({ gpuMode: "auto" }));
+      if (setGpuEco) setGpuEco.addEventListener("click", () => api.updateSettings({ gpuMode: "eco" }));
       if (setGpuHigh) setGpuHigh.addEventListener("click", () => api.updateSettings({ gpuMode: "high" }));
       setZoomOut.addEventListener("click", () => api.zoom("out"));
       setZoomReset.addEventListener("click", () => api.zoom("reset"));
@@ -6066,16 +6187,20 @@
           setZoomAuto.classList.toggle("is-active", isAutoZoom);
           setZoomReset.classList.toggle("is-active", !isAutoZoom);
         }
-        if (setDisplayMeta && st.displayInfo && st.displayInfo.label) {
-          setDisplayMeta.textContent = st.displayInfo.label + " · 5% steps & per-monitor memory";
+        const hwParts = [];
+        if (st.displayInfo && st.displayInfo.label) hwParts.push(st.displayInfo.label);
+        if (st.activeGpuLabel) hwParts.push(st.activeGpuLabel);
+        if (setHwBadgeTxt && hwParts.length) {
+          setHwBadgeTxt.textContent = hwParts.join(" · ");
         }
         const cp = st.displayColorProfile || "auto";
         if (setCpAuto) setCpAuto.classList.toggle("is-active", cp === "auto");
         if (setCpSrgb) setCpSrgb.classList.toggle("is-active", cp === "srgb");
         if (setCpP3) setCpP3.classList.toggle("is-active", cp === "p3");
         if (setCpHdr) setCpHdr.classList.toggle("is-active", cp === "hdr");
-        const gm = st.gpuMode === "high" ? "high" : "auto";
+        const gm = ["auto", "eco", "high"].includes(st.gpuMode) ? st.gpuMode : "auto";
         if (setGpuAuto) setGpuAuto.classList.toggle("is-active", gm === "auto");
+        if (setGpuEco) setGpuEco.classList.toggle("is-active", gm === "eco");
         if (setGpuHigh) setGpuHigh.classList.toggle("is-active", gm === "high");
         if (setGpuMeta && st.activeGpuLabel) {
           setGpuMeta.textContent = "Active: " + st.activeGpuLabel + " · Restart to switch";
