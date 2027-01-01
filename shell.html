@@ -3398,7 +3398,7 @@
     }
     #zxd-settings-panel.is-searching .zxd-set-pane { display: block !important; margin-bottom: 12px; }
     #zxd-settings-panel.is-searching .zxd-set-pane:last-of-type { margin-bottom: 0; }
-    #zxd-settings-panel.is-searching .zxd-set-grid { grid-template-columns: 1fr !important; }
+    #zxd-settings-panel.is-searching .zxd-set-grid, #zxd-settings-panel.is-searching .zxd-disp-grid, #zxd-settings-panel.is-searching .zxd-sc-grid { grid-template-columns: 1fr !important; }
     #zxd-settings-panel.is-searching .zxd-set-tabs { opacity: 0.55; pointer-events: none; }
     #zxd-settings-panel.is-searching .zxd-set-row.is-srch-hide,
     #zxd-settings-panel.is-searching .zxd-set-card.is-srch-hide,
@@ -3656,6 +3656,70 @@
       }
       .zxd-disp-grid .zxd-seg-track {
         min-width: 0;
+      }
+    }
+
+    /* v3.6.12 — System & Updates Button Alignment Parity */
+    #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track {
+      width: 286px;
+      min-width: 286px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track .zxd-set-btn {
+      flex: 1 1 0;
+      height: 28px;
+      min-height: 28px;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg {
+      width: 286px;
+      min-width: 286px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg .zxd-set-btn {
+      height: 34px;
+      min-height: 34px;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 10px;
+    }
+    #set-check-upd,
+    #set-install-upd {
+      flex: 1.28 1 0;
+    }
+    #set-clear-cache {
+      flex: 0.92 1 0;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg {
+      width: 456px;
+      min-width: 456px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg .zxd-set-btn {
+      flex: 1 1 0;
+      height: 34px;
+      min-height: 34px;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 10px;
+    }
+    @media (max-width: 820px) {
+      #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track,
+      #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg,
+      #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg {
+        width: auto;
+        min-width: 0;
+        flex-wrap: wrap;
       }
     }
   </style>
@@ -4198,11 +4262,11 @@
                 <span>First tab opened on launch</span>
               </div>
               <div class="zxd-seg-track">
-                <button type="button" class="zxd-set-btn" id="set-start-home">
+                <button type="button" class="zxd-set-btn" id="set-start-home" data-zx-tip="Open Home — Action Inbox on launch">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
                   <span>Home</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="set-start-app">
+                <button type="button" class="zxd-set-btn" id="set-start-app" data-zx-tip="Open App Card View on launch">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
                   <span>App Cards</span>
                 </button>
@@ -4251,7 +4315,7 @@
             <h3 class="zxd-set-card-t">
               <span class="zxd-sec-ico" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line></svg></span>
               <span>Appearance &amp; Display</span>
-              <span class="zxd-hw-badge" id="set-hw-badge"><i></i><span id="set-hw-badge-txt">Detecting display &amp; GPU...</span></span>
+              <span class="zxd-hw-badge" id="set-hw-badge" data-zx-tip="Active monitor resolution, refresh rate &amp; GPU adapter"><i></i><span id="set-hw-badge-txt">Detecting display &amp; GPU...</span></span>
             </h3>
             <div class="zxd-disp-grid">
               <div class="zxd-set-row">
@@ -4260,15 +4324,15 @@
                   <span>Synced across shell, modules &amp; Vera</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn" id="set-theme-light">
+                  <button type="button" class="zxd-set-btn" id="set-theme-light" data-zx-tip="Bright ZenUI Calm Surface theme">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="22"></line><line x1="2" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="22" y2="12"></line></svg>
                     <span>Light</span>
                   </button>
-                  <button type="button" class="zxd-set-btn" id="set-theme-dark">
+                  <button type="button" class="zxd-set-btn" id="set-theme-dark" data-zx-tip="3-tier OLED Dark Mode">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                     <span>Dark</span>
                   </button>
-                  <button type="button" class="zxd-set-btn" id="set-theme-system">
+                  <button type="button" class="zxd-set-btn" id="set-theme-system" data-zx-tip="Follow Windows Light/Dark mode automatically">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line></svg>
                     <span>System</span>
                   </button>
@@ -4280,10 +4344,10 @@
                   <span id="set-display-meta">5% steps &middot; per-monitor memory</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" title="Automatically scale to fit laptop &amp; external monitors"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg><span>Auto</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out 5%">&minus;</button>
-                  <button type="button" class="zxd-set-btn" id="set-zoom-reset" title="Reset Zoom to 100%">100%</button>
-                  <button type="button" class="zxd-set-btn" id="set-zoom-in" aria-label="Zoom In 5%">+</button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-zoom-auto" data-zx-tip="Auto-scale for laptop &amp; external monitors"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg><span>Auto</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-zoom-out" aria-label="Zoom Out 5%" data-zx-tip="Zoom out 5% (Ctrl+-)">&minus;</button>
+                  <button type="button" class="zxd-set-btn" id="set-zoom-reset" data-zx-tip="Reset zoom to 100% (Ctrl+0)">100%</button>
+                  <button type="button" class="zxd-set-btn" id="set-zoom-in" aria-label="Zoom In 5%" data-zx-tip="Zoom in 5% (Ctrl++)">+</button>
                 </div>
               </div>
               <div class="zxd-set-row">
@@ -4292,10 +4356,10 @@
                   <span>Wide-gamut P3 &amp; Windows HDR (restart to apply)</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-cp-auto"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path></svg><span>Auto</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-srgb"><span>sRGB</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-p3"><span>Vivid P3</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-cp-hdr"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>HDR+</span></button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-cp-auto" data-zx-tip="Use Windows default color space"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path></svg><span>Auto</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-srgb" data-zx-tip="Standard 8-bit sRGB color profile"><span>sRGB</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-p3" data-zx-tip="Wide-gamut Display P3 colors (restart to apply)"><span>Vivid P3</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-cp-hdr" data-zx-tip="Windows HDR compositing with full white brightness (restart to apply)"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>HDR+</span></button>
                 </div>
               </div>
               <div class="zxd-set-row">
@@ -4304,9 +4368,9 @@
                   <span id="set-gpu-meta">Choose balanced, battery, or NVIDIA GPU</span>
                 </div>
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Auto</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-gpu-eco"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg><span>Eco</span></button>
-                  <button type="button" class="zxd-set-btn" id="set-gpu-high"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>High-Perf</span></button>
+                  <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto" data-zx-tip="Let Windows choose the best GPU automatically"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg><span>Auto</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-eco" data-zx-tip="Force integrated GPU for longer laptop battery (restart to apply)"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg><span>Eco</span></button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-high" data-zx-tip="Force dedicated NVIDIA GPU for max smoothness &amp; RTX Video (restart to apply)"><svg width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>High-Perf</span></button>
                 </div>
               </div>
             </div>
@@ -4338,7 +4402,7 @@
                   <strong>Keyboard Shortcuts</strong>
                   <span>Edit all 22 in-app &amp; global keybindings</span>
                 </div>
-                <button type="button" class="zxd-set-btn" id="btn-set-open-shortcuts">
+                <button type="button" class="zxd-set-btn" id="btn-set-open-shortcuts" data-zx-tip="View and customize all 22 keyboard shortcuts">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                   <span>Customize</span>
                 </button>
@@ -4353,7 +4417,7 @@
                 <strong>Reset Desktop Preferences</strong>
                 <span>Restore startup, alerts, Focus Mute, zoom, HDR, GPU, and World Clock settings to defaults &middot; Does not change your app version or sign you out</span>
               </div>
-              <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" title="Reset Desktop Preferences to recommended defaults">
+              <button type="button" class="zxd-set-btn is-danger-soft" id="set-reset-defaults" data-zx-tip="Reset Desktop Preferences to recommended defaults">
                 <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                 <span>Reset Preferences</span>
               </button>
@@ -4376,15 +4440,15 @@
                 <span>Switch Admin, Facilitator, or Sandbox without logging out of SSO</span>
               </div>
               <div class="zxd-seg-track is-full">
-                <button type="button" class="zxd-set-btn" id="set-prof-primary">
+                <button type="button" class="zxd-set-btn" id="set-prof-primary" data-zx-tip="Primary Admin workspace session">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                   <span>Primary</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="set-prof-facilitator">
+                <button type="button" class="zxd-set-btn" id="set-prof-facilitator" data-zx-tip="Isolated Facilitator workspace session">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                   <span>Facilitator</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="set-prof-staging">
+                <button type="button" class="zxd-set-btn" id="set-prof-staging" data-zx-tip="Isolated Sandbox / testing workspace session">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 2v7.31"></path><path d="M14 9.3V1.99"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path></svg>
                   <span>Sandbox</span>
                 </button>
@@ -4397,9 +4461,9 @@
               </div>
               <div class="zxd-set-hib-bar">
                 <div class="zxd-seg-track">
-                  <button type="button" class="zxd-set-btn" id="set-trim-15">15m</button>
-                  <button type="button" class="zxd-set-btn" id="set-trim-30">30m</button>
-                  <button type="button" class="zxd-set-btn" id="set-trim-60">60m</button>
+                  <button type="button" class="zxd-set-btn" id="set-trim-15" data-zx-tip="Hibernate idle background tabs after 15 minutes">15m</button>
+                  <button type="button" class="zxd-set-btn" id="set-trim-30" data-zx-tip="Hibernate idle background tabs after 30 minutes">30m</button>
+                  <button type="button" class="zxd-set-btn" id="set-trim-60" data-zx-tip="Hibernate idle background tabs after 60 minutes">60m</button>
                 </div>
                 <label class="zxd-sw"><input type="checkbox" id="set-trim-en" /><i></i></label>
               </div>
@@ -4410,7 +4474,7 @@
                 <span id="set-off-snap-status">Read-only Home &amp; Queue snapshot via Windows DPAPI</span>
               </div>
               <div class="zxd-set-ctrl-pair">
-                <button type="button" class="zxd-set-btn" id="btn-clear-snap">
+                <button type="button" class="zxd-set-btn" id="btn-clear-snap" data-zx-tip="Delete the local encrypted offline snapshot">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
                   <span>Clear</span>
                 </button>
@@ -4473,11 +4537,11 @@
                 <span>Stable delivers verified production builds; Beta includes early previews</span>
               </div>
               <div class="zxd-seg-track">
-                <button type="button" class="zxd-set-btn" id="set-ch-stable">
+                <button type="button" class="zxd-set-btn" id="set-ch-stable" data-zx-tip="Verified production builds">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
                   <span>Stable</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="set-ch-beta">
+                <button type="button" class="zxd-set-btn" id="set-ch-beta" data-zx-tip="Early preview builds with newest features">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 2v7.31"></path><path d="M14 9.3V1.99"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path></svg>
                   <span>Beta</span>
                 </button>
@@ -4486,7 +4550,7 @@
             <div class="zxd-set-row zxd-set-upd-bar">
               <div class="zxd-set-row-l">
                 <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.6.2 &middot; Ready</span>
+                <span id="set-upd-status" class="zxd-set-status">v3.6.14 &middot; Ready</span>
                 <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
                   <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
                   <div class="zxd-upd-prog-meta">
@@ -4496,15 +4560,15 @@
                 </div>
               </div>
               <div class="zxd-set-seg">
-                <button type="button" class="zxd-set-btn is-primary" id="set-check-upd">
+                <button type="button" class="zxd-set-btn is-primary" id="set-check-upd" data-zx-tip="Check GitHub Releases for a newer Desktop build">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                   <span class="zxd-btn-lbl">Check for Updates</span>
                 </button>
-                <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;">
+                <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;" data-zx-tip="Install the downloaded Desktop update and restart">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   <span class="zxd-btn-lbl">Install &amp; Restart</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="set-clear-cache" title="Clears cached CSS/JS while keeping you signed in">
+                <button type="button" class="zxd-set-btn" id="set-clear-cache" data-zx-tip="Clear cached CSS/JS while keeping your login session">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
                   <span>Clear Cache</span>
                 </button>
@@ -4525,7 +4589,7 @@
               </div>
               <div class="zxd-diag-kpi">
                 <div class="zxd-diag-kpi-top"><span>Warm Tabs</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline></svg></div>
-                <strong id="diag-tabs">-- / 10</strong>
+                <strong id="diag-tabs">-- / 6</strong>
               </div>
               <div class="zxd-diag-kpi">
                 <div class="zxd-diag-kpi-top"><span>Hibernated</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></div>
@@ -4542,15 +4606,15 @@
                 <span id="diag-meta">Sanitized logs never include cookies, passwords, or learner data</span>
               </div>
               <div class="zxd-set-seg">
-                <button type="button" class="zxd-set-btn" id="btn-diag-hib">
+                <button type="button" class="zxd-set-btn" id="btn-diag-hib" data-zx-tip="Hibernate inactive background tabs to free RAM now">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                   <span>Hibernate Inactive</span>
                 </button>
-                <button type="button" class="zxd-set-btn" id="btn-diag-ref">
+                <button type="button" class="zxd-set-btn" id="btn-diag-ref" data-zx-tip="Refresh live memory, warm tabs &amp; uptime telemetry">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                   <span>Refresh</span>
                 </button>
-                <button type="button" class="zxd-set-btn is-primary" id="btn-diag-exp">
+                <button type="button" class="zxd-set-btn is-primary" id="btn-diag-exp" data-zx-tip="Export sanitized diagnostic log (no cookies or passwords)">
                   <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
                   <span>Export Support Log</span>
                 </button>
@@ -6160,8 +6224,8 @@
           if (setProfFac) setProfFac.classList.toggle("is-active", st.settings.activeProfile === "facilitator");
           if (setProfStaging) setProfStaging.classList.toggle("is-active", st.settings.activeProfile === "staging");
           if (setTrimEn) setTrimEn.checked = st.settings.idleTabTrimEnabled !== false;
-          if (setTrim15) setTrim15.classList.toggle("is-active", st.settings.idleTabTrimMinutes === 15);
-          if (setTrim30) setTrim30.classList.toggle("is-active", (st.settings.idleTabTrimMinutes || 30) === 30);
+          if (setTrim15) setTrim15.classList.toggle("is-active", (st.settings.idleTabTrimMinutes || 15) === 15);
+          if (setTrim30) setTrim30.classList.toggle("is-active", st.settings.idleTabTrimMinutes === 30);
           if (setTrim60) setTrim60.classList.toggle("is-active", st.settings.idleTabTrimMinutes === 60);
           if (setChStable) setChStable.classList.toggle("is-active", (st.settings.updateChannel || "stable") !== "beta");
           if (setChBeta) setChBeta.classList.toggle("is-active", st.settings.updateChannel === "beta");
@@ -8000,7 +8064,7 @@
         }, true);
         document.addEventListener("focusout", function () { hideTip(true); }, true);
         document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hideTip(true); }, true);
-        window.addEventListener("scroll", function () { hideTip(false); }, true);
+        window.addEventListener("scroll", function () { hideTip(true); }, true);
         window.addEventListener("blur", function () { hideTip(true); });
       })();
 

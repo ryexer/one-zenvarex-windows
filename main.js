@@ -1,5 +1,7 @@
 "use strict";
 
+process.on("unhandledRejection", () => {});
+
 const {
   app,
   BrowserWindow,
@@ -4837,13 +4839,16 @@ function openFindBar(targetTabKey) {
   findBarOpen = true;
   updateAllViewBounds();
   pushShellState();
-  mainWindow.webContents.focus();
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+  try { mainWindow.webContents.focus(); } catch (_) {}
+  try {
   mainWindow.webContents.send("zx-find-state", {
     open: true,
     focus: true,
     query: findQuery,
     targetTitle: ROUTE_TITLES[findTargetTab] || ""
   });
+  } catch (_) {}
 }
 
 function closeFindBar(refocusActive) {
@@ -7398,9 +7403,23 @@ function createWindow(startHidden) {
   });
   scheduleAutoFitZoom(0, true);
   setTimeout(() => refreshActiveGpuInfo(), 600);
+  const onDisplayTopologyChanged = () => {
+    if (appState.autoFitZoom !== false) scheduleAutoFitZoom(180, true);
+    refreshActiveGpuInfo();
+    pushShellState();
+  };
   try {
-    screen.on("display-metrics-changed", () => scheduleAutoFitZoom(180, true));
+    screen.on("display-metrics-changed", onDisplayTopologyChanged);
+    screen.on("display-added", onDisplayTopologyChanged);
+    screen.on("display-removed", onDisplayTopologyChanged);
   } catch (_) {}
+  mainWindow.once("closed", () => {
+    try {
+      screen.removeListener("display-metrics-changed", onDisplayTopologyChanged);
+      screen.removeListener("display-added", onDisplayTopologyChanged);
+      screen.removeListener("display-removed", onDisplayTopologyChanged);
+    } catch (_) {}
+  });
   let lastMonitorKey = getActiveDisplayKey();
   mainWindow.on("move", () => {
     hideSplitTip();
@@ -7412,6 +7431,7 @@ function createWindow(startHidden) {
       lastMonitorKey = nextKey;
       if (appState.autoFitZoom !== false) {
         scheduleAutoFitZoom(100, true);
+        pushShellState();
       } else if (appState.monitorZoomMap && typeof appState.monitorZoomMap[nextKey] === "number") {
         applyGlobalZoom(appState.monitorZoomMap[nextKey], { fromAutoFit: false, silent: true });
       } else {
@@ -7615,6 +7635,7 @@ if (!gotLock) {
     if (popoutChatWindow && !popoutChatWindow.isDestroyed()) { try { popoutChatWindow.destroy(); } catch (_) {} popoutChatWindow = null; }
     if (saveStateTimer) saveAppState(true);
     clearPrewarmTimers();
+    if (autoFitZoomTimer) { clearTimeout(autoFitZoomTimer); autoFitZoomTimer = null; }
     if (pollTimer) clearInterval(pollTimer);
     if (updateTimer) clearInterval(updateTimer);
     if (idleTrimTimer) clearInterval(idleTrimTimer);
@@ -8564,6 +8585,15 @@ ipcMain.on("zx-reset-settings", (ev) => {
   appState.idleTabTrimEnabled = true;
   appState.idleTabTrimMinutes = 15;
   appState.updateChannel = "stable";
+  if (autoUpdaterInitialized) {
+    const u = getAutoUpdater();
+    if (u) {
+      try {
+        u.allowPrerelease = false;
+        u.channel = "latest";
+      } catch (_) {}
+    }
+  }
   applyLoginItemSettings();
   syncGlobalShortcut();
   appState.autoFitZoom = true;
