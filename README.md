@@ -1,3 +1,7 @@
+### v3.6.1 — Unified Drawer Slide Transitions (Online & Offline) & Clean Handoffs
+- **Flash-Free Live Chat Slide-In (`main.js`):** Reset the Live Chat drawer off-screen before revealing the view (`setVisible(true)`) and extended the `0.22s` slide-in / `0.18s` slide-out animation to `offline.html` (`html.zx-chat-drawer-offline`), eliminating the instant-pop mismatch when offline or reopening.
+- **Clean Mutual-Exclusion Switch (`main.js`):** Uses `window.zxCloseVera(true)` when switching directly from Vera to Live Chat or Notifications so the incoming drawer slides cleanly without overlapping Vera's slide-out.
+
 # One Zenvarex — Windows & macOS Executive Desktop App (v3.6.0 — Go-Live Release)
 
 ## What's New in v3.6.0 (Production Go-Live Milestone)

@@ -2211,7 +2211,7 @@ function closeVeraInActiveTab() {
     curE.veraOpen = false;
     try {
       curE.view.webContents.executeJavaScript(
-        '(function(){var c=document.getElementById("zx-vcmd-close-btn")||document.getElementById("zx-vc-close")||document.getElementById("zxm-ops-close");if(c){c.click();return;}var o1=document.getElementById("zx-vcmd-ov");if(o1)o1.classList.remove("is-open");var o2=document.getElementById("zxm-ops-copilot-sheet");if(o2)o2.classList.remove("is-open");})()',
+        '(function(){if(typeof window.zxCloseVera==="function"){window.zxCloseVera(true);return;}var o1=document.getElementById("zx-vcmd-ov");if(o1){o1.classList.remove("is-open","is-closing");o1.setAttribute("aria-hidden","true");}var o2=document.getElementById("zxm-ops-copilot-sheet");if(o2)o2.classList.remove("is-open");})()',
         false
       ).catch(() => {});
     } catch (_) {}
@@ -2264,8 +2264,33 @@ function buildChatDrawerCss() {
       transform: translateX(100%) !important;
       transition: transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
     }
+    html.zx-chat-drawer-offline {
+      background: transparent !important;
+      overflow: hidden !important;
+    }
+    html.zx-chat-drawer-offline body {
+      height: 100vh !important;
+      overflow-y: auto !important;
+      border-radius: 16px 0 0 16px !important;
+      border-left: 1px solid #dbe4ef !important;
+      box-shadow: none !important;
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    html.zx-chat-drawer-offline[data-zx-theme="dark"] body {
+      border-left-color: rgba(148, 163, 184, 0.18) !important;
+    }
+    html.zx-chat-drawer-offline.is-drawer-open body {
+      transform: translateX(0) !important;
+    }
+    html.zx-chat-drawer-offline.is-drawer-closing body {
+      transform: translateX(100%) !important;
+      transition: transform 0.18s cubic-bezier(0.4, 0, 1, 1) !important;
+    }
     @media (prefers-reduced-motion: reduce) {
-      html.zx-chat-popout.zx-chat-drawer-mode body.wp-admin #wpwrap { transition: none !important; }
+      html.zx-chat-popout.zx-chat-drawer-mode body.wp-admin #wpwrap,
+      html.zx-chat-drawer-offline body { transition: none !important; }
     }
     html.zx-chat-popout.zx-chat-drawer-mode #wpcontent,
     html.zx-chat-popout.zx-chat-drawer-mode #wpbody,
@@ -2509,7 +2534,12 @@ function ensureChatDrawerView(overrideUrl) {
     cssJobs.push(wc.insertCSS(buildChatDrawerCss(), { cssOrigin: "author" }).catch(() => {}));
     Promise.all(cssJobs).then(() => {
       if (!chatDrawerView || wc.isDestroyed()) return;
-      if (isPrimarySiteUrl(curUrl)) injectChatDrawerHeaderScript(wc);
+      if (isPrimarySiteUrl(curUrl)) {
+        injectChatDrawerHeaderScript(wc);
+      } else {
+        const openNow = !!chatDrawerOpen;
+        wc.executeJavaScript(`(function(){try{var d=document.documentElement;d.classList.add("zx-chat-drawer-offline");d.classList.remove("is-drawer-open","is-drawer-closing");void d.offsetWidth;if(${openNow ? "true" : "false"}){requestAnimationFrame(function(){d.classList.add("is-drawer-open");});}}catch(_){}})()`, false).catch(() => {});
+      }
     }).catch(() => {});
   });
   wc.on("render-process-gone", (_ev, details) => {
@@ -2634,15 +2664,25 @@ function openChatDrawer(opts) {
   try { mainWindow.contentView.addChildView(view); } catch (_) {}
   view.setBounds(computeNotifPanelBounds());
   chatDrawerLastUsed = Date.now();
-  view.setVisible(true);
   const wc = view.webContents;
   if (wc && !wc.isDestroyed()) {
     try { wc.setBackgroundThrottling(false); } catch (_) {}
   }
   if (chatDrawerReady && wc && !wc.isDestroyed()) {
-    wc.executeJavaScript('(function(){try{var d=document.documentElement;d.classList.remove("is-drawer-open","is-drawer-closing");void d.offsetWidth;requestAnimationFrame(function(){d.classList.add("is-drawer-open");});window.dispatchEvent(new Event("resize"));}catch(_){}})()', false).catch(() => {});
+    wc.executeJavaScript('(function(){try{var d=document.documentElement;d.classList.remove("is-drawer-open","is-drawer-closing");void d.offsetWidth;}catch(_){}})()', false)
+      .catch(() => {})
+      .finally(() => {
+        if (!chatDrawerOpen || chatDrawerView !== view) return;
+        try { view.setVisible(true); } catch (_) {}
+        if (wc && !wc.isDestroyed()) {
+          wc.executeJavaScript('(function(){try{var d=document.documentElement;requestAnimationFrame(function(){d.classList.add("is-drawer-open");});window.dispatchEvent(new Event("resize"));}catch(_){}})()', false).catch(() => {});
+          try { wc.focus(); } catch (_) {}
+        }
+      });
+  } else {
+    view.setVisible(true);
+    try { if (wc && !wc.isDestroyed()) wc.focus(); } catch (_) {}
   }
-  try { if (wc && !wc.isDestroyed()) wc.focus(); } catch (_) {}
   pushShellState();
 }
 
