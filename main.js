@@ -41,8 +41,16 @@ try {
     } else if (_prof === "p3") {
       app.commandLine.appendSwitch("force-color-profile", "display-p3-d65");
     } else if (_prof === "hdr") {
-      app.commandLine.appendSwitch("force-color-profile", "scrgb-linear");
+      // v3.6.8: Omit force-color-profile=scrgb-linear (which dims SDR whites to ~80 nits on Windows HDR)
+      // and let Windows DWM HDR compositing preserve full brightness + wide-gamut P3 highlights.
       app.commandLine.appendSwitch("enable-features", "WindowsHdrCompositing");
+    }
+    const _gpuMode = _bootState && _bootState.gpuMode === "high" ? "high" : "auto";
+    if (_gpuMode === "high") {
+      app.commandLine.appendSwitch("force_high_performance_gpu");
+      app.commandLine.appendSwitch("use-angle", "d3d11");
+      app.commandLine.appendSwitch("enable-accelerated-2d-canvas");
+      app.commandLine.appendSwitch("ignore-gpu-blocklist");
     }
   }
 } catch (_) {}
@@ -671,7 +679,8 @@ let appState = {
   zoomFactor: 1.0,
   autoFitZoom: true,
   monitorZoomMap: {},
-  displayColorProfile: "auto"
+  displayColorProfile: "auto",
+  gpuMode: "auto"
 };
 
 function getStatePath() {
@@ -784,6 +793,9 @@ function loadAppState() {
       if (["auto", "srgb", "p3", "hdr"].includes(parsed.displayColorProfile)) {
         appState.displayColorProfile = parsed.displayColorProfile;
       }
+      if (parsed.gpuMode === "high" || parsed.gpuMode === "auto") {
+        appState.gpuMode = parsed.gpuMode;
+      }
     }
   } catch (_) {}
 }
@@ -834,7 +846,8 @@ function flushAppStateToDisk(sync) {
       zoomFactor: appState.zoomFactor || 1.0,
       autoFitZoom: appState.autoFitZoom !== false,
       monitorZoomMap: appState.monitorZoomMap || {},
-      displayColorProfile: ["auto", "srgb", "p3", "hdr"].includes(appState.displayColorProfile) ? appState.displayColorProfile : "auto"
+      displayColorProfile: ["auto", "srgb", "p3", "hdr"].includes(appState.displayColorProfile) ? appState.displayColorProfile : "auto",
+      gpuMode: appState.gpuMode === "high" ? "high" : "auto"
     }, null, 2);
     const target = getStatePath();
     if (sync) {
@@ -1181,6 +1194,8 @@ function flushShellStateNow() {
     zoomFactor: appState.zoomFactor || 1.0,
     autoFitZoom: appState.autoFitZoom !== false,
     displayColorProfile: appState.displayColorProfile || "auto",
+    gpuMode: appState.gpuMode === "high" ? "high" : "auto",
+    activeGpuLabel: activeGpuLabel || "",
     displayInfo: getActiveDisplayTelemetry(),
     settingsOpen: !!settingsOpen,
     shortcutsOpen: !!shortcutsOpen,
@@ -5601,6 +5616,38 @@ function showSidebarContextMenu(routeKey) {
   Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
 
+let activeGpuLabel = "";
+function refreshActiveGpuInfo() {
+  if (!app || typeof app.getGPUInfo !== "function") return;
+  app.getGPUInfo("basic").then((info) => {
+    try {
+      const devs = info && Array.isArray(info.gpuDevice) ? info.gpuDevice : [];
+      const active = devs.find((d) => d && d.active) || devs[0];
+      let label = "";
+      if (active) {
+        const desc = String(active.description || active.deviceString || "").trim();
+        if (desc) {
+          label = desc;
+        } else {
+          const vid = Number(active.vendorId || 0);
+          if (vid === 0x10de) label = "NVIDIA Dedicated GPU";
+          else if (vid === 0x1002) label = "AMD Radeon GPU";
+          else if (vid === 0x8086) label = "Intel Graphics";
+          else label = "Hardware GPU";
+        }
+      }
+      if (!label && info && info.auxAttributes && info.auxAttributes.glRenderer) {
+        const m = String(info.auxAttributes.glRenderer).match(/(NVIDIA[^,)]+|AMD Radeon[^,)]+|Intel[^,)]+)/i);
+        if (m) label = m[1].trim();
+      }
+      if (label && label !== activeGpuLabel) {
+        activeGpuLabel = label;
+        pushShellState();
+      }
+    } catch (_) {}
+  }).catch(() => {});
+}
+
 function getActiveDisplayObj() {
   try {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -7348,6 +7395,7 @@ function createWindow(startHidden) {
     }
   });
   scheduleAutoFitZoom(0, true);
+  setTimeout(() => refreshActiveGpuInfo(), 600);
   try {
     screen.on("display-metrics-changed", () => scheduleAutoFitZoom(180, true));
   } catch (_) {}
@@ -8190,6 +8238,17 @@ ipcMain.on("zx-update-settings", (ev, patch) => {
     appState.offlineSnapshotEnabled = patch.offlineSnapshotEnabled;
     if (!patch.offlineSnapshotEnabled) clearOfflineSnapshot();
   }
+  if (patch.gpuMode === "high" || patch.gpuMode === "auto") {
+    const changed = appState.gpuMode !== patch.gpuMode;
+    appState.gpuMode = patch.gpuMode;
+    if (changed) {
+      sendHudToast(
+        patch.gpuMode === "high"
+          ? "GPU Mode: High-Performance (NVIDIA/Discrete) · Restart app to apply"
+          : "GPU Mode: Auto (Balanced) · Restart app to apply"
+      );
+    }
+  }
   if (typeof patch.displayColorProfile === "string" && ["auto", "srgb", "p3", "hdr"].includes(patch.displayColorProfile)) {
     const changed = appState.displayColorProfile !== patch.displayColorProfile;
     appState.displayColorProfile = patch.displayColorProfile;
@@ -8507,6 +8566,7 @@ ipcMain.on("zx-reset-settings", (ev) => {
   appState.autoFitZoom = true;
   appState.monitorZoomMap = {};
   appState.displayColorProfile = "auto";
+  appState.gpuMode = "auto";
   applyGlobalZoom(computeAutoFitZoom(), { fromAutoFit: true, silent: true });
   broadcastChatAlertsToTabs(true);
   saveAppState();

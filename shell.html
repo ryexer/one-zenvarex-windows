@@ -4125,6 +4125,16 @@
                   <button type="button" class="zxd-set-btn" id="set-cp-hdr">HDR+</button>
                 </div>
               </div>
+              <div class="zxd-set-row">
+                <div class="zxd-set-row-l">
+                  <strong>GPU Acceleration</strong>
+                  <span id="set-gpu-meta">Route rendering to dedicated NVIDIA GPU (restart to switch)</span>
+                </div>
+                <div class="zxd-seg-track">
+                  <button type="button" class="zxd-set-btn is-active" id="set-gpu-auto">Auto</button>
+                  <button type="button" class="zxd-set-btn" id="set-gpu-high">High-Perf GPU</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -4639,6 +4649,9 @@
       const setCpSrgb = document.getElementById("set-cp-srgb");
       const setCpP3 = document.getElementById("set-cp-p3");
       const setCpHdr = document.getElementById("set-cp-hdr");
+      const setGpuMeta = document.getElementById("set-gpu-meta");
+      const setGpuAuto = document.getElementById("set-gpu-auto");
+      const setGpuHigh = document.getElementById("set-gpu-high");
       const setZoomOut = document.getElementById("set-zoom-out");
       const setZoomReset = document.getElementById("set-zoom-reset");
       const setZoomIn = document.getElementById("set-zoom-in");
@@ -5767,6 +5780,8 @@
       if (setCpSrgb) setCpSrgb.addEventListener("click", () => api.updateSettings({ displayColorProfile: "srgb" }));
       if (setCpP3) setCpP3.addEventListener("click", () => api.updateSettings({ displayColorProfile: "p3" }));
       if (setCpHdr) setCpHdr.addEventListener("click", () => api.updateSettings({ displayColorProfile: "hdr" }));
+      if (setGpuAuto) setGpuAuto.addEventListener("click", () => api.updateSettings({ gpuMode: "auto" }));
+      if (setGpuHigh) setGpuHigh.addEventListener("click", () => api.updateSettings({ gpuMode: "high" }));
       setZoomOut.addEventListener("click", () => api.zoom("out"));
       setZoomReset.addEventListener("click", () => api.zoom("reset"));
       setZoomIn.addEventListener("click", () => api.zoom("in"));
@@ -6059,6 +6074,12 @@
         if (setCpSrgb) setCpSrgb.classList.toggle("is-active", cp === "srgb");
         if (setCpP3) setCpP3.classList.toggle("is-active", cp === "p3");
         if (setCpHdr) setCpHdr.classList.toggle("is-active", cp === "hdr");
+        const gm = st.gpuMode === "high" ? "high" : "auto";
+        if (setGpuAuto) setGpuAuto.classList.toggle("is-active", gm === "auto");
+        if (setGpuHigh) setGpuHigh.classList.toggle("is-active", gm === "high");
+        if (setGpuMeta && st.activeGpuLabel) {
+          setGpuMeta.textContent = "Active: " + st.activeGpuLabel + " · Restart to switch";
+        }
         if (st.update) {
           const u = st.update;
           const verStr = "v" + (st.version || "3.3.0");
