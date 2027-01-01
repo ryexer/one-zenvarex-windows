@@ -3675,51 +3675,74 @@
       justify-content: center;
       white-space: nowrap;
     }
-    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg {
-      width: 286px;
-      min-width: 286px;
-      display: inline-flex;
+    /* v3.6.16: Pixel-matched 456px 3-slot alignment across Updates & Diagnostics + full-width progress strip */
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-upd-top {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
     }
-    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg .zxd-set-btn {
-      height: 34px;
-      min-height: 34px;
-      justify-content: center;
-      white-space: nowrap;
-      padding: 0 10px;
+    #zxd-settings-panel [data-set-pane="system"] .zxd-upd-top .zxd-set-row-l {
+      flex: 1 1 auto;
+      min-width: 0;
     }
-    #set-check-upd,
-    #set-install-upd {
-      flex: 1.28 1 0;
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-upd-prog-wrap {
+      margin-top: 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
     }
-    #set-clear-cache {
-      flex: 0.92 1 0;
+    html[data-zx-theme="dark"] #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-upd-prog-wrap {
+      background: #0b1623;
+      border-color: #1e334a;
     }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg,
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg {
       width: 456px;
       min-width: 456px;
       display: inline-flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       flex-shrink: 0;
+      flex-wrap: nowrap;
     }
+    #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg .zxd-set-btn,
     #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg .zxd-set-btn {
-      flex: 1 1 0;
+      flex: 0 0 calc((456px - 16px) / 3);
+      width: calc((456px - 16px) / 3);
       height: 34px;
       min-height: 34px;
       justify-content: center;
       white-space: nowrap;
       padding: 0 10px;
     }
-    @media (max-width: 820px) {
+    @media (max-width: 900px) {
+      #zxd-settings-panel [data-set-pane="system"] .zxd-upd-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
       #zxd-settings-panel [data-set-pane="system"] .zxd-seg-track,
       #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg,
       #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg {
-        width: auto;
+        width: 100%;
         min-width: 0;
         flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      #zxd-settings-panel [data-set-pane="system"] .zxd-set-upd-bar .zxd-set-seg .zxd-set-btn,
+      #zxd-settings-panel [data-set-pane="system"] .zxd-set-card:nth-of-type(2) .zxd-set-seg .zxd-set-btn {
+        flex: 1 1 130px;
+        width: auto;
       }
     }
   </style>
@@ -4548,31 +4571,32 @@
               </div>
             </div>
             <div class="zxd-set-row zxd-set-upd-bar">
-              <div class="zxd-set-row-l">
-                <strong>App Version &amp; Update Status</strong>
-                <span id="set-upd-status" class="zxd-set-status">v3.6.15 &middot; Ready</span>
-                <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
-                  <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
-                  <div class="zxd-upd-prog-meta">
-                    <span id="set-upd-prog-bytes">Preparing download...</span>
-                    <span id="set-upd-prog-pct">0%</span>
-                  </div>
+              <div class="zxd-upd-top">
+                <div class="zxd-set-row-l">
+                  <strong>App Version &amp; Update Status</strong>
+                  <span id="set-upd-status" class="zxd-set-status">v3.6.16 &middot; Ready</span>
+                </div>
+                <div class="zxd-set-seg">
+                  <button type="button" class="zxd-set-btn" id="set-clear-cache" data-zx-tip="Clear cached CSS/JS while keeping your login session">
+                    <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                    <span>Clear Cache</span>
+                  </button>
+                  <button type="button" class="zxd-set-btn is-primary" id="set-check-upd" data-zx-tip="Check GitHub Releases for a newer Desktop build">
+                    <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    <span class="zxd-btn-lbl">Check for Updates</span>
+                  </button>
+                  <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;" data-zx-tip="Install the downloaded Desktop update and restart">
+                    <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span class="zxd-btn-lbl">Install &amp; Restart</span>
+                  </button>
                 </div>
               </div>
-              <div class="zxd-set-seg">
-                <button type="button" class="zxd-set-btn is-primary" id="set-check-upd" data-zx-tip="Check GitHub Releases for a newer Desktop build">
-                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                  <span class="zxd-btn-lbl">Check for Updates</span>
-                </button>
-                <button type="button" class="zxd-set-btn is-primary" id="set-install-upd" style="display:none;" data-zx-tip="Install the downloaded Desktop update and restart">
-                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  <span class="zxd-btn-lbl">Install &amp; Restart</span>
-                </button>
-                <button type="button" class="zxd-set-btn" id="set-clear-cache" data-zx-tip="Clear cached CSS/JS while keeping your login session">
-                  <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
-                  <span>Clear Cache</span>
-                </button>
-
+              <div id="set-upd-prog-wrap" class="zxd-upd-prog-wrap" aria-hidden="true">
+                <div class="zxd-upd-prog-track"><div id="set-upd-prog-fill" class="zxd-upd-prog-fill"></div></div>
+                <div class="zxd-upd-prog-meta">
+                  <span id="set-upd-prog-bytes">Preparing download...</span>
+                  <span id="set-upd-prog-pct">0%</span>
+                </div>
               </div>
             </div>
           </div>
@@ -6360,6 +6384,7 @@
           setInstallUpd.style.display = showInstall ? "inline-flex" : "none";
           setInstallUpd.classList.toggle("is-ready", installReadyStyle);
           setInstallUpd.classList.toggle("is-primary", !installReadyStyle);
+          setCheckUpd.classList.toggle("is-primary", !showInstall);
           if (setUpdDot) setUpdDot.classList.toggle("is-show", u.status === "available" || u.status === "downloading" || u.status === "downloaded");
 
           if (setUpdProgWrap && setUpdProgFill && setUpdProgBytes && setUpdProgPct) {
